@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/bunk_bed"},"facing=east":{"model":"ot:block/bunk_bed","y":90},"facing=south":{"model":"ot:block/bunk_bed","y":180},"facing=west":{"model":"ot:block/bunk_bed","y":270}}}

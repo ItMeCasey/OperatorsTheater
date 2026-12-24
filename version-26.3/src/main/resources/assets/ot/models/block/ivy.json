@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"all":"ot:block/ivy","particle":"ot:block/ivy"},"elements":[{"from":[0,0,0.5],"to":[16,16,0.5],"faces":{"north":{"uv":[16,0,0,16],"texture":"#all"},"south":{"uv":[0,0,16,16],"texture":"#all"}}}]}

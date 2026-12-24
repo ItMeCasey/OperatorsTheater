@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/warning_sign"},"facing=east":{"model":"ot:block/warning_sign","y":90},"facing=south":{"model":"ot:block/warning_sign","y":180},"facing=west":{"model":"ot:block/warning_sign","y":270}}}

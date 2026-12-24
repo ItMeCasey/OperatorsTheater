@@ -1,0 +1,9 @@
+{
+  "type": "ot:factory",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:factory",
+    "biome": "minecraft:the_void",
+    "surround": true
+  }
+}

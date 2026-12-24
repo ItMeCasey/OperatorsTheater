@@ -1,6 +1,7 @@
 """Runs the dev screenshot tour on a real client, hidden and muted, and leaves the frames in <module>/run/screenshots.
 
 The client runs through the studio's isolated launcher (its own hidden Windows desktop) and quits by itself when the tour ends.
+With the word factory it shows the factory's blocks and the map instead of a raid.
 """
 import os
 import subprocess
@@ -28,7 +29,7 @@ def launcher(*args):
                    stdout=subprocess.DEVNULL, check=False)
 
 
-command = f'cd /d "{FOLDER}" && set "OT_TOUR=1"&& {GRADLE} runClient -PdevTools --offline --no-daemon'
+command = f'cd /d "{FOLDER}" && set "OT_TOUR={sys.argv[1] if len(sys.argv) > 1 else 1}"&& {GRADLE} runClient -PdevTools --offline --no-daemon'
 if LOG.exists():
     LOG.unlink()
 launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)

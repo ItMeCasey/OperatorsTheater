@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/conveyor"},"facing=east":{"model":"ot:block/conveyor","y":90},"facing=south":{"model":"ot:block/conveyor","y":180},"facing=west":{"model":"ot:block/conveyor","y":270}}}

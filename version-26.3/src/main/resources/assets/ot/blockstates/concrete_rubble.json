@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/concrete_rubble"},"facing=east":{"model":"ot:block/concrete_rubble","y":90},"facing=south":{"model":"ot:block/concrete_rubble","y":180},"facing=west":{"model":"ot:block/concrete_rubble","y":270}}}

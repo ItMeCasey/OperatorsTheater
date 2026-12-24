@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/tire_stack"},"facing=east":{"model":"ot:block/tire_stack","y":90},"facing=south":{"model":"ot:block/tire_stack","y":180},"facing=west":{"model":"ot:block/tire_stack","y":270}}}

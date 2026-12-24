@@ -74,12 +74,31 @@ The whole raid loop on NeoForge 26.3, in this order:
 |---|---|---|
 | `minutes` | length of a raid | required |
 | `squads`, `squad_size` | how many squads fit, and how big they may be | 1, 4 |
+| `players` | most players in one raid, all squads together | no limit |
 | `countdown` | seconds a ready squad waits for others | 15 |
 | `pvp`, `friendly_fire` | may squads hurt each other, may squad mates | true, true |
 | `spawns` | `pos`, `yaw`; each squad gets its own while there are enough | required |
 | `extracts` | `id`, corners `from` and `to`, `seconds` to stand in it (7), and optionally `chance` (open only in some raids, marked by smoke), `lever` (must be on), `key` (item carried and kept), `price` (`item`, `count`: use the item inside, then it leaves once with everybody in it) | required |
 
 Names are the language keys `raid_map.<namespace>.<map>` and `raid_map.<namespace>.<map>.way.<id>`. If no extract would be open in a raid, the first one is.
+
+In the map's dimension file, the generator's `"surround": true` repeats the map's outermost chunks around it, so that nobody sees the edge of the world.
+
+## The factory
+Built by script; `python scripts/factory_map.py` writes `raid_map/factory.zip` and `raid_settings/factory.json`, and stops if a player could not walk to every building, spawn, extract and the power switch. `--picture` draws it from above to `build/factory_map.png`. `scripts/mapkit.py` holds what the next maps can use too. `scripts/surfaces.py` and `scripts/factory.py` make the blocks' textures and models.
+
+- **North:** rail yard with wagons, a platform and an engine shed; the tracks leave through tunnels in both hills.
+- **Middle:** boiler house and chimney, main hall with a walkway and foreman's rooms, a bridge to the three-floor office, the tank farm.
+- **South:** workers' quarters, warehouse, container yard, main gate with a guard house.
+- **Below:** tunnels between the boiler house, hall, office, warehouse and container yard, with a cellar, a shelter and a pump room.
+
+| Extract | Where | Needs |
+|---|---|---|
+| Rail Tunnel | east end of the tracks | nothing |
+| Storm Drain | west end of the tunnels | nothing |
+| Wall Breach | west wall | open in half of the raids |
+| Main Gate | south | power, switched on in the boiler house |
+| Van | south road | 5 emeralds, until there is raid money |
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.

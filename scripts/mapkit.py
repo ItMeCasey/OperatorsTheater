@@ -1,0 +1,290 @@
+"""Builds a raid map as a grid of block states, checks it, and writes it in the mod's map format (see MapFile and MapChunks)."""
+import gzip
+import io
+import math
+import struct
+import zipfile
+from collections import deque
+
+import numpy as np
+
+AIR = "air"
+DIRS = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up"}
+PANES = ("industrial_window", "broken_industrial_window", "chain_link_fence", "barbed_wire")
+TUBES = ("rusted_pipe", "painted_pipe", "thin_pipe", "air_duct", "dead_branch")
+PLANTS = ("dead_grass", "tall_dead_grass", "weeds", "brambles", "bare_shrub")
+# things without a full side, which fences and windows do not hold on to
+OPEN = PLANTS + ("ivy", "railing", "catwalk", "steel_ladder", "pallet", "railway_track", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "thin_pipe",
+                 "concrete_rubble", "brick_rubble", "metal_scrap", "steel_beam", "work_light", "office_chair", "office_desk", "blue_drum", "rusted_drum", "fallen_drum", "tire_stack", "radiator",
+                 "lathe", "press", "control_panel", "conveyor", "workbench", "metal_shelf", "electrical_cabinet", "gas_cylinders", "cinder_blocks", "concrete_barrier", "cable_reel", "buffer_stop",
+                 "steel_door", "office_door", "rolling_door", "catwalk_stairs", "bunk_bed", "lever", "dead_branch", "dead_log", "air_duct", "rusted_pipe", "painted_pipe")
+# what a player walks through
+PASS = PLANTS + ("ivy", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "steel_door", "office_door", "rolling_door", "barbed_wire", "lever", "steel_ladder")
+LOW = ("pallet", "railway_track", "concrete_rubble", "brick_rubble", "metal_scrap")
+
+
+def state(name, **props):
+    return name + ("[" + ",".join(f"{k}={str(v).lower()}" for k, v in sorted(props.items())) + "]" if props else "")
+
+
+def split(s):
+    name, _, rest = s.partition("[")
+    return name, dict(p.split("=") for p in rest.rstrip("]").split(",")) if rest else {}
+
+
+class World:
+    def __init__(self, width, length, low, high, seed):
+        self.w, self.l, self.low, self.h = width, length, low, high - low
+        self.states, self.ids = [AIR], {AIR: 0}
+        self.a = np.zeros((width, self.h, length), np.uint16)
+        self.r = np.random.default_rng(seed)
+        # patches a few blocks wide with ragged edges: where walls crack and moss grows
+        coarse = self.r.random((width // 5 + 2, self.h // 5 + 2, length // 5 + 2))
+        field = coarse
+        for axis, n in enumerate((width, self.h, length)):
+            at = np.arange(n) / 5
+            i, f = at.astype(int), at - at.astype(int)
+            shape = [1, 1, 1]
+            shape[axis] = n
+            field = np.take(field, i, axis) * (1 - f.reshape(shape)) + np.take(field, i + 1, axis) * f.reshape(shape)
+        field = field + self.r.random(field.shape) * 0.22
+        order = np.argsort(field, axis=None)
+        rank = np.empty(field.size, np.float32)
+        rank[order] = np.linspace(0, 1, field.size, dtype=np.float32)
+        self.patch = rank.reshape(field.shape)
+
+    def id(self, s):
+        if s not in self.ids:
+            self.ids[s] = len(self.states)
+            self.states.append(s)
+        return self.ids[s]
+
+    def inside(self, x, y, z):
+        return 0 <= x < self.w and 0 <= y - self.low < self.h and 0 <= z < self.l
+
+    def get(self, x, y, z):
+        return self.states[self.a[x, y - self.low, z]] if self.inside(x, y, z) else AIR
+
+    def name(self, x, y, z):
+        return self.get(x, y, z).partition("[")[0]
+
+    def set(self, x, y, z, s, over=True):
+        if self.inside(x, y, z) and (over or self.a[x, y - self.low, z] == 0):
+            self.a[x, y - self.low, z] = self.id(s)
+            return True
+        return False
+
+    def free(self, x, y, z):
+        return self.inside(x, y, z) and self.a[x, y - self.low, z] == 0
+
+    def fill(self, x0, y0, z0, x1, y1, z1, what):
+        """Both corners are filled. {@code what} is a state or a list of (state, share); the first takes what is left."""
+        x0, x1, z0, z1 = max(0, min(x0, x1)), min(self.w - 1, max(x0, x1)), max(0, min(z0, z1)), min(self.l - 1, max(z0, z1))
+        y0, y1 = max(self.low, min(y0, y1)) - self.low, min(self.low + self.h - 1, max(y0, y1)) - self.low
+        if x0 > x1 or y0 > y1 or z0 > z1:
+            return
+        at = np.s_[x0:x1 + 1, y0:y1 + 1, z0:z1 + 1]
+        if isinstance(what, str):
+            self.a[at] = self.id(what)
+            return
+        patch = self.patch[at]
+        out = np.full(patch.shape, self.id(what[0][0]), np.uint16)
+        # shares are taken from both ends in turn, so that different kinds of damage are in different places
+        low, high = 0.0, 1.0
+        for i, (s, share) in enumerate(what[1:]):
+            if i % 2 == 0:
+                out[(patch >= low) & (patch < low + share)] = self.id(s)
+                low += share
+            else:
+                out[(patch < high) & (patch >= high - share)] = self.id(s)
+                high -= share
+        self.a[at] = out
+
+    def walls(self, x0, y0, z0, x1, y1, z1, what):
+        self.fill(x0, y0, z0, x1, y1, z0, what)
+        self.fill(x0, y0, z1, x1, y1, z1, what)
+        self.fill(x0, y0, z0, x0, y1, z1, what)
+        self.fill(x1, y0, z0, x1, y1, z1, what)
+
+    def clear(self, x0, y0, z0, x1, y1, z1):
+        self.fill(x0, y0, z0, x1, y1, z1, AIR)
+
+    def door(self, x, y, z, facing, name="steel_door", hinge="left", is_open=False):
+        for half, dy in (("lower", 0), ("upper", 1)):
+            self.set(x, y + dy, z, state(name, facing=facing, half=half, hinge=hinge, open=is_open, powered=False))
+
+    def gate(self, x0, y0, z0, x1, y1, z1, facing, is_open=False):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for z in range(min(z0, z1), max(z0, z1) + 1):
+                for y in range(y0, y1 + 1):
+                    self.set(x, y, z, state("rolling_door", facing=facing, open=is_open, top=y == y1))
+
+    def flight(self, x, y, z, way, steps, wide=2, kind="stained_concrete_stairs", under="stained_concrete"):
+        """Stairs that start at (x, y, z) and go up {@code way}; they widen to the right of it. Makes room above."""
+        dx, dz = DIRS[way]
+        rx, rz = -dz, dx
+        for i in range(steps):
+            for k in range(wide):
+                px, pz = x + dx * i + rx * k, z + dz * i + rz * k
+                s = state(kind, facing=way) if kind == "catwalk_stairs" else state(kind, facing=way, half="bottom", shape="straight", waterlogged=False)
+                self.set(px, y + i, pz, s)
+                for up in range(1, 4):
+                    self.set(px, y + i + up, pz, AIR)
+                if under:
+                    for down in range(y, y + i):
+                        self.set(px, down, pz, under)
+
+    def connect(self):
+        """What blocks do when a player places them: fences, windows, pipes and branches take hold of what is beside them."""
+        kind = np.array([s.partition("[")[0] for s in self.states])
+        for i, name in enumerate(list(kind)):
+            if name not in PANES and name not in TUBES:
+                continue
+            for x, y, z in np.argwhere(self.a == i):
+                props = {}
+                for side, (dx, dz) in DIRS.items():
+                    nx, nz = x + dx, z + dz
+                    other = self.states[self.a[nx, y, nz]].partition("[")[0] if 0 <= nx < self.w and 0 <= nz < self.l else name
+                    if name in PANES:
+                        props[side] = other in PANES or other != AIR and other not in OPEN and not other.endswith(("_slab", "_stairs"))
+                    else:
+                        props[side] = other == name
+                if name in PANES:
+                    props["waterlogged"] = False
+                else:
+                    for side, dy in (("up", 1), ("down", -1)):
+                        other = self.states[self.a[x, y + dy, z]].partition("[")[0] if 0 <= y + dy < self.h else AIR
+                        props[side] = other == name or name == "dead_branch" and other == "dead_log"
+                    if name == "dead_branch":
+                        for side, (dx, dz) in DIRS.items():
+                            if 0 <= x + dx < self.w and 0 <= z + dz < self.l:
+                                props[side] |= self.states[self.a[x + dx, y, z + dz]].startswith("dead_log")
+                    held = split(self.states[i])[1]
+                    for side, v in held.items():
+                        props[side] |= v == "true"
+                self.a[x, y, z] = self.id(state(name, **props))
+
+    # ---------------------------------------------------------------- checks
+
+    def height(self, x, y, z):
+        """How much of a block stands in the way: 0 nothing, 0.5 something to step on, 1 all of it."""
+        s = self.get(x, y, z)
+        name, props = split(s)
+        if s == AIR or name in PASS or name == "railing":
+            return 0
+        if name in LOW or name.endswith("_slab") and props.get("type") == "bottom":
+            return 0.5
+        if name.endswith("_stairs"):
+            return 0.5
+        return 1
+
+    def stands(self, x, y, z):
+        """Whether a player can stand with their feet in this block."""
+        here = self.height(x, y, z)
+        return here < 1 and self.height(x, y + 1, z) == 0 and (here > 0 or self.height(x, y - 1, z) > 0 or self.name(x, y, z) == "steel_ladder")
+
+    def fenced(self, x, y, z, side):
+        name, props = split(self.get(x, y, z))
+        return name == "railing" and props.get(side) == "true"
+
+    def reach(self, start):
+        """Every block a player can walk, jump, climb or drop three blocks to from {@code start}."""
+        seen, todo = {start}, deque([start])
+        while todo:
+            x, y, z = todo.popleft()
+            to = []
+            for side, (dx, dz) in DIRS.items():
+                nx, nz = x + dx, z + dz
+                if not (0 <= nx < self.w and 0 <= nz < self.l) or self.fenced(x, y, z, side) or self.fenced(nx, y, nz, OPPOSITE[side]):
+                    continue
+                if self.height(x, y + 2, z) == 0 and self.stands(nx, y + 1, nz):
+                    to.append((nx, y + 1, nz))
+                if self.height(nx, y + 1, nz) == 0:
+                    for ny in range(y, y - 4, -1):
+                        if self.height(nx, ny, nz) >= 1:
+                            break
+                        if self.stands(nx, ny, nz):
+                            to.append((nx, ny, nz))
+                            break
+            if "steel_ladder" in (self.name(x, y, z), self.name(x, y - 1, z)):
+                to += [(x, ny, z) for ny in (y + 1, y - 1) if self.height(x, ny, z) == 0]
+            for at in to:
+                if at not in seen:
+                    seen.add(at)
+                    todo.append(at)
+        return seen
+
+    # ---------------------------------------------------------------- output
+
+    def save(self, path):
+        assert self.w % 16 == 0 and self.l % 16 == 0 and self.low % 16 == 0 and self.h % 16 == 0
+        cw, cl = self.w // 16, self.l // 16
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+            def entry(name, data):
+                info = zipfile.ZipInfo(name, (2000, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(info, data)
+            entry("map", struct.pack(">iii", 1, cw, cl))
+            for cz in range(cl):
+                for cx in range(cw):
+                    sections = []
+                    for s in range(self.h // 16):
+                        block = self.a[cx * 16:cx * 16 + 16, s * 16:s * 16 + 16, cz * 16:cz * 16 + 16]
+                        if block.any():
+                            sections.append({"y": ("int", self.low // 16 + s), "blocks": self.palette(block), "biomes": {"palette": ["minecraft:the_void"]}})
+                    if sections:
+                        entry(str(cz * cw + cx), nbt({"sections": sections, "block_entities": [], "entities": []}))
+
+    def palette(self, block):
+        flat = block.transpose(1, 2, 0).reshape(-1)  # y, z, x
+        used, index = np.unique(flat, return_inverse=True)
+        palette = []
+        for i in used:
+            name, props = split(self.states[i])
+            entry = {"id": name if ":" in name else ("minecraft:" if name in VANILLA else "ot:") + name}
+            if props:
+                entry["properties"] = props
+            palette.append(entry)
+        out = {"palette": palette}
+        if len(used) > 1:
+            bits = max(4, math.ceil(math.log2(len(used))))
+            per = 64 // bits
+            index = np.concatenate([index, np.zeros(-len(index) % per, index.dtype)]).reshape(-1, per).astype(np.uint64)
+            out["data"] = np.bitwise_or.reduce(index << (np.arange(per, dtype=np.uint64) * np.uint64(bits)), axis=1)
+        return out
+
+
+VANILLA = {"air", "lever", "coarse_dirt", "water", "stone"}
+
+
+def nbt(root):
+    out = io.BytesIO()
+
+    def text(s):
+        b = s.encode()
+        out.write(struct.pack(">H", len(b)) + b)
+
+    def kind(v):
+        return 10 if isinstance(v, dict) else 9 if isinstance(v, list) else 8 if isinstance(v, str) else 12 if isinstance(v, np.ndarray) else 3
+
+    def value(v):
+        if isinstance(v, dict):
+            for k, e in v.items():
+                out.write(bytes([kind(e)]))
+                text(k)
+                value(e)
+            out.write(b"\0")
+        elif isinstance(v, list):
+            out.write(struct.pack(">bi", kind(v[0]) if v else 0, len(v)))
+            for e in v:
+                value(e)
+        elif isinstance(v, str):
+            text(v)
+        elif isinstance(v, np.ndarray):
+            out.write(struct.pack(">i", len(v)) + v.astype(">u8").tobytes())
+        else:
+            out.write(struct.pack(">i", v[1]))
+    out.write(b"\x0a\0\0")
+    value(root)
+    return gzip.compress(out.getvalue(), 9, mtime=0)

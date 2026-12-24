@@ -1,6 +1,7 @@
 package com.itmecasey.ot.map;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.IOException;
@@ -35,21 +36,27 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
-/** Fills every plot of a map's dimension with the saved map, chunk by chunk as they are loaded. Everything else stays empty. */
+/**
+ * Fills every plot of a map's dimension with the saved map, chunk by chunk as they are loaded. Around it is nothing, or with
+ * {@code surround} its outermost chunks over and over, so that nobody looks over the edge of the world.
+ */
 public final class MapGenerator extends ChunkGenerator {
     public static final MapCodec<MapGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
         Identifier.CODEC.fieldOf("map").forGetter(MapGenerator::map),
-        Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome)
+        Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome),
+        Codec.BOOL.optionalFieldOf("surround", false).forGetter(g -> g.surround)
     ).apply(i, i.stable(MapGenerator::new)));
     private static final Logger LOG = LogUtils.getLogger();
 
     private final Identifier map;
     private final Holder<Biome> biome;
+    private final boolean surround;
 
-    public MapGenerator(Identifier map, Holder<Biome> biome) {
+    public MapGenerator(Identifier map, Holder<Biome> biome, boolean surround) {
         super(new FixedBiomeSource(biome));
         this.map = map;
         this.biome = biome;
+        this.surround = surround;
     }
 
     /** The map of a dimension, or null when it is not a raid map. */
@@ -81,10 +88,19 @@ public final class MapGenerator extends ChunkGenerator {
         int plot = Plots.at(at.x(), at.z());
         int mapX = Plots.mapX(plot);
         int mapZ = Plots.mapZ(plot);
-        byte[] packed = MapStore.of(level.getServer()).forPlot(map, plot).map(file -> file.chunk(at.x() - mapX, at.z() - mapZ)).orElse(null);
+        MapFile file = MapStore.of(level.getServer()).forPlot(map, plot).orElse(null);
+        if (file == null) {
+            return;
+        }
+        int x = at.x() - mapX;
+        int z = at.z() - mapZ;
+        // the chunk that is shown here: outside of the map the nearest one inside
+        int fromX = surround ? Math.clamp(x, 0, file.width() - 1) : x;
+        int fromZ = surround ? Math.clamp(z, 0, file.length() - 1) : z;
+        byte[] packed = file.chunk(fromX, fromZ);
         if (packed != null) {
             try {
-                MapChunks.unpack(level, chunk, packed, mapX, mapZ);
+                MapChunks.unpack(level, chunk, packed, at.x() - fromX, at.z() - fromZ, file.contains(x, z));
             } catch (IOException e) {
                 LOG.error("Chunk {} of the map {} is damaged", at, map, e);
             }

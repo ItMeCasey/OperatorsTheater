@@ -1,0 +1,1 @@
+{"multipart":[{"apply":{"model":"ot:block/ivy"},"when":{"north":"true"}},{"apply":{"model":"ot:block/ivy","y":90},"when":{"east":"true"}},{"apply":{"model":"ot:block/ivy","y":180},"when":{"south":"true"}},{"apply":{"model":"ot:block/ivy","y":270},"when":{"west":"true"}},{"apply":{"model":"ot:block/ivy","x":270},"when":{"up":"true"}}]}

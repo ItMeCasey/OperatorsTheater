@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/control_panel"},"facing=east":{"model":"ot:block/control_panel","y":90},"facing=south":{"model":"ot:block/control_panel","y":180},"facing=west":{"model":"ot:block/control_panel","y":270}}}

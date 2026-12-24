@@ -74,8 +74,8 @@ final class MapChunks {
         return bytes.toByteArray();
     }
 
-    /** Runs on a chunk thread. */
-    static void unpack(ServerLevel level, ChunkAccess chunk, byte[] packed, int mapX, int mapZ) throws IOException {
+    /** Runs on a chunk thread. Scenery outside of the map has no entities. */
+    static void unpack(ServerLevel level, ChunkAccess chunk, byte[] packed, int mapX, int mapZ, boolean entities) throws IOException {
         CompoundTag all = NbtIo.readCompressed(new ByteArrayInputStream(packed), NbtAccounter.unlimitedHeap());
         PalettedContainerFactory containers = level.palettedContainerFactory();
         int dx = mapX * 16;
@@ -92,7 +92,7 @@ final class MapChunks {
         for (CompoundTag tag : tags(all, "block_entities")) {
             chunk.setBlockEntityNbt(moveBlock(tag, dx, dz));
         }
-        if (chunk instanceof ProtoChunk proto) {
+        if (entities && chunk instanceof ProtoChunk proto) {
             for (CompoundTag tag : tags(all, "entities")) {
                 proto.addEntity(moveEntity(tag, dx, dz));
             }

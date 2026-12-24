@@ -118,7 +118,7 @@ public final class TerminalScreen extends CoreScreen {
         canvas.text(RaidView.mapName(map.id()), x + INFO, y + TOP - 11, canvas.color(Color.ACCENT));
         List<Component[]> lines = List.of(
             line("time", text("minutes", map.minutes())),
-            line("squads", Component.literal(Integer.toString(map.squads()))),
+            line("max_players", Component.literal(Integer.toString(map.players()))),
             line("squad_size", Component.literal(Integer.toString(map.squadSize()))),
             line("pvp", text(map.pvp() ? "on" : "off")),
             line("running", Component.literal(Integer.toString(map.running()))),

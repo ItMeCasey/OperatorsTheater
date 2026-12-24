@@ -34,6 +34,23 @@ MATERIALS = {
     "red": ((168, 52, 40), 6, "soft", False),
     "screen": ((22, 40, 34), 1, None, False),
     "lamp": ((120, 210, 130), 6, "soft", False),
+    "wood": ((134, 106, 74), 9, "soft", False),
+    "old_wood": ((104, 88, 70), 9, "soft", False),
+    "rust": ((124, 72, 44), 10, "bevel", False),
+    "blue": ((68, 92, 110), 6, "bevel", True),
+    "green": ((84, 106, 92), 5, "bevel", True),
+    "gray": ((122, 126, 122), 5, "bevel", True),
+    "rubber": ((34, 34, 35), 4, "soft", False),
+    "copper": ((150, 92, 62), 6, "soft", False),
+    "white": ((196, 194, 182), 5, "bevel", False),
+    "cloth": ((74, 78, 82), 6, "soft", False),
+    "concrete": ((134, 131, 124), 8, "soft", False),
+    "brick": ((132, 78, 60), 10, "soft", False),
+    "light": ((255, 240, 204), 2, "soft", False),
+    "tube_off": ((150, 150, 142), 5, "soft", False),
+    "exit": ((60, 150, 96), 4, None, False),
+    "warning": ((206, 168, 60), 5, "soft", False),
+    "bark": ((92, 78, 66), 9, None, False),
 }
 
 
@@ -73,6 +90,21 @@ def patch(material, width, height, rng):
         for y in range(3, height - 3, 4):
             d.rectangle([3, y, width - 4, y + 1], fill=(20, 21, 20, 255))
             d.line([3, y + 2, width - 4, y + 2], fill=shade(base, 30) + (255,))
+    if material in ("wood", "old_wood", "bark"):
+        for y in range(height) if width >= height else range(width):
+            tone = rng.randint(-12, 12)
+            for x in range(max(width, height)):
+                at = (x, y) if width >= height else (y, x)
+                if at[0] < width and at[1] < height:
+                    image.putpixel(at, shade(image.getpixel(at), tone) + (255,))
+    if material == "exit" and width > 20 and height > 8:
+        for i in range(4):
+            left = 4 + i * (width - 8) // 4
+            d.rectangle([left, 3, left + (width - 8) // 4 - 2, height - 4], outline=(226, 240, 226, 255))
+    if material == "warning" and width > 24 and height > 24:
+        d.polygon([(width // 2, 5), (5, height - 8), (width - 6, height - 8)], outline=(30, 28, 24, 255))
+        d.rectangle([width // 2 - 1, height // 2 - 4, width // 2, height // 2 + 4], fill=(30, 28, 24, 255))
+        d.rectangle([width // 2 - 1, height // 2 + 7, width // 2, height // 2 + 8], fill=(30, 28, 24, 255))
     if edge and width > 2 and height > 2:
         s = 1.0 if edge == "bevel" else 0.5
         d.line([1, 1, width - 2, 1], fill=shade(base, 34 * s) + (255,))
@@ -85,7 +117,7 @@ def patch(material, width, height, rng):
             for y in (4, height - 6):
                 d.rectangle([x, y, x + 1, y + 1], fill=shade(base, -30) + (255,))
                 d.point((x, y), fill=shade(base, 50) + (255,))
-    if material in ("olive", "olive_flat", "steel"):
+    if material in ("olive", "olive_flat", "steel", "blue", "green", "gray"):
         for _ in range(width * height // 150):
             x, y = rng.randint(1, max(1, width - 2)), rng.randint(1, max(1, height - 2))
             if x < width and y < height:

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/broken_tube_light"},"facing=east":{"model":"ot:block/broken_tube_light","y":90},"facing=south":{"model":"ot:block/broken_tube_light","y":180},"facing=west":{"model":"ot:block/broken_tube_light","y":270}}}

@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -13,13 +14,20 @@ import net.minecraft.world.level.block.Block;
 
 /** Names what there is to register, and only touches {@link OtContent} once the registries ask for it. */
 final class Registration {
+    private static final String TERMINAL = "raid_terminal";
+    private static final List<String> NAMES = Stream.concat(Stream.of(TERMINAL), FactoryBlocks.names().stream()).toList();
+
     private Registration() {
     }
 
     static void init() {
-        BarelyCoreRegistrations.registerAll(Registries.BLOCK, List.of(new Entry<Block>(ModInfo.ID, "raid_terminal", key -> OtContent.TERMINAL)));
-        BarelyCoreRegistrations.registerAll(Registries.ITEM, List.of(new Entry<Item>(ModInfo.ID, "raid_terminal",
-            key -> new BlockItem(OtContent.TERMINAL, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id("raid_terminal"))).useBlockDescriptionPrefix()))));
-        BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.ot"), () -> OtContent.TERMINAL, output -> output.accept(OtContent.TERMINAL));
+        BarelyCoreRegistrations.registerAll(Registries.BLOCK, NAMES.stream().map(name -> new Entry<Block>(ModInfo.ID, name, key -> block(name))).toList());
+        BarelyCoreRegistrations.registerAll(Registries.ITEM, NAMES.stream().map(name -> new Entry<Item>(ModInfo.ID, name,
+            key -> new BlockItem(block(name), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(name))).useBlockDescriptionPrefix()))).toList());
+        BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.ot"), () -> OtContent.TERMINAL, output -> NAMES.forEach(name -> output.accept(block(name))));
+    }
+
+    private static Block block(String name) {
+        return name.equals(TERMINAL) ? OtContent.TERMINAL : FactoryBlocks.get(name);
     }
 }

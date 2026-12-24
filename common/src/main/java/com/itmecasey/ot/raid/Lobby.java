@@ -14,8 +14,8 @@ import java.util.function.Function;
  * belongs to the server players live on and knows nothing about where a raid runs: that is up to whoever gets the launch.
  */
 public final class Lobby {
-    /** What a map allows, and how many ticks a raid on it waits for more squads. */
-    public record Limits(int squads, int squadSize, int countdown) {
+    /** What a map allows, and how many ticks a raid on it waits for more squads. {@code players} counts all squads together. */
+    public record Limits(int squads, int squadSize, int players, int countdown) {
     }
 
     /** What is left of the countdown once no more squads fit. */
@@ -85,7 +85,7 @@ public final class Lobby {
 
     public boolean fits(Squad squad) {
         Limits limit = limits.apply(squad.map);
-        return limit != null && squad.members.size() <= limit.squadSize;
+        return limit != null && squad.members.size() <= Math.min(limit.squadSize, limit.players);
     }
 
     /** Once everybody in the squad is ready it waits for its raid; as soon as one is not, it does not. */
@@ -107,7 +107,7 @@ public final class Lobby {
                 raid.ticks = limit.countdown;
             }
             raid.squads.add(squad);
-            if (raid.squads.size() >= limit.squads) {
+            if (raid.squads.size() >= limit.squads || players(raid.squads) >= limit.players) {
                 raid.ticks = Math.min(raid.ticks, FULL_COUNTDOWN);
             }
         }
@@ -133,7 +133,7 @@ public final class Lobby {
                 waiting.remove(entry.getKey());
             } else if (--raid.ticks <= 0) {
                 Limits limit = limits.apply(entry.getKey());
-                List<Squad> going = limit == null ? List.of() : List.copyOf(raid.squads.subList(0, Math.min(raid.squads.size(), limit.squads)));
+                List<Squad> going = limit == null ? List.of() : fitting(raid.squads, limit);
                 raid.squads.removeAll(going);
                 if (limit == null) {
                     raid.squads.forEach(squad -> squad.ready.clear());
@@ -149,6 +149,21 @@ public final class Lobby {
                 }
             }
         }
+    }
+
+    private static int players(List<Squad> squads) {
+        return squads.stream().mapToInt(squad -> squad.members.size()).sum();
+    }
+
+    /** The longest waiting go first; one that is too big for what is left lets smaller ones past. */
+    private static List<Squad> fitting(List<Squad> waiting, Limits limit) {
+        List<Squad> going = new ArrayList<>();
+        for (Squad squad : waiting) {
+            if (going.size() < limit.squads && players(going) + squad.members.size() <= limit.players) {
+                going.add(squad);
+            }
+        }
+        return going;
     }
 
     private void leaveQueue(Squad squad) {

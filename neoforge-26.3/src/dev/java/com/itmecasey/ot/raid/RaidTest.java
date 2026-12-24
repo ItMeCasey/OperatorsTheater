@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.locale.Language;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -47,6 +48,7 @@ public final class RaidTest {
     private static final Map<String, RaidPayload> TOLD = new HashMap<>();
     private static MinecraftServer server;
     private static ServerLevel gray;
+    private static ServerLevel factory;
     private static Raid raid;
 
     private RaidTest() {
@@ -99,13 +101,21 @@ public final class RaidTest {
     }
 
     private static Raid begin(String... names) {
+        return beginOn("gray", names);
+    }
+
+    private static Raid beginOn(String map, String... names) {
         UUID id = UUID.randomUUID();
-        RaidHost.start(server, new Ticket(id, Ids.id("gray"), Arrays.stream(names).map(name -> List.of(IDS.get(name))).toList()));
+        RaidHost.start(server, new Ticket(id, Ids.id(map), Arrays.stream(names).map(name -> List.of(IDS.get(name))).toList()));
         return RaidHost.raidOf(IDS.get(names[0]));
     }
 
     private static List<Mannequin> bodies() {
         return gray.getEntitiesOfClass(Mannequin.class, new AABB(raid.cornerX, -10, raid.cornerZ, raid.cornerX + 48, 50, raid.cornerZ + 48));
+    }
+
+    private static boolean free(BlockPos pos) {
+        return factory.getBlockState(pos).getCollisionShape(factory, pos).isEmpty();
     }
 
     /** Lets a few ticks pass. */
@@ -237,6 +247,32 @@ public final class RaidTest {
         then("key and lever", after(50), () -> {
             check("the key opens the cellar and is kept", home("Bob") && has(who("Bob"), Items.TRIPWIRE_HOOK) == 1);
             check("the lever starts the elevator", home("Cal"));
+            factory = RaidHost.level(server, Ids.id("factory"));
+            raid = beginOn("factory", "Bob", "Cal");
+            check("a raid on the factory starts", raid != null && who("Bob").level() == factory && who("Bob").distanceTo(who("Cal")) > 60);
+        });
+        then("factory entered", after(20), () -> {
+            MapSettings settings = SettingsLoader.all().get(Ids.id("factory"));
+            BlockPos corner = new BlockPos(raid.cornerX, 0, raid.cornerZ);
+            for (MapSettings.Spawn spawn : settings.spawns()) {
+                BlockPos feet = BlockPos.containing(spawn.pos()).offset(corner);
+                check("room to start at " + spawn.pos(), free(feet) && free(feet.above()) && !free(feet.below()));
+            }
+            for (MapSettings.Extract way : settings.extracts()) {
+                check("a name for " + way.id(), Language.getInstance().has("raid_map.ot.factory.way." + way.id()));
+            }
+            check("the woods go on outside of the map", !free(corner.offset(-20, 62, 100)));
+            check("nobody fell", who("Bob").getY() >= 64 && who("Cal").getY() >= 64);
+            BlockPos lever = corner.offset(76, 65, 136);
+            check("the power switch is there", factory.getBlockState(lever).is(Blocks.LEVER));
+            factory.setBlockAndUpdate(lever, factory.getBlockState(lever).setValue(LeverBlock.POWERED, true));
+            check("the power switch stays on its wall", factory.getBlockState(lever).is(Blocks.LEVER));
+            who("Bob").teleportTo(raid.cornerX + 160, 64, raid.cornerZ + 296);
+            who("Cal").teleportTo(raid.cornerX + 308, 64, raid.cornerZ + 62);
+        });
+        then("factory left", after(165), () -> {
+            check("the main gate opens with the power on", home("Bob"));
+            check("the rail tunnel leads out", home("Cal"));
             raid = begin("Bob", "Cal");
             raid.ticksLeft = 3;
         });

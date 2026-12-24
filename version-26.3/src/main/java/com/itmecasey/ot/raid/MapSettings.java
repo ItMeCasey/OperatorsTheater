@@ -13,11 +13,12 @@ import net.minecraft.world.phys.Vec3;
  * How raids on a map work, from {@code data/<namespace>/raid_settings/<map>.json}. Positions count from the lowest corner of the map; the
  * height is the real one.
  */
-public record MapSettings(int minutes, int squads, int squadSize, int countdown, boolean pvp, boolean friendlyFire, List<Spawn> spawns, List<Extract> extracts) {
+public record MapSettings(int minutes, int squads, int squadSize, int players, int countdown, boolean pvp, boolean friendlyFire, List<Spawn> spawns, List<Extract> extracts) {
     public static final Codec<MapSettings> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.intRange(1, 1440).fieldOf("minutes").forGetter(MapSettings::minutes),
         Codec.intRange(1, 100).optionalFieldOf("squads", 1).forGetter(MapSettings::squads),
         Codec.intRange(1, 20).optionalFieldOf("squad_size", 4).forGetter(MapSettings::squadSize),
+        Codec.intRange(1, 1000).optionalFieldOf("players", 1000).forGetter(MapSettings::players),
         Codec.intRange(0, 600).optionalFieldOf("countdown", 15).forGetter(MapSettings::countdown),
         Codec.BOOL.optionalFieldOf("pvp", true).forGetter(MapSettings::pvp),
         Codec.BOOL.optionalFieldOf("friendly_fire", true).forGetter(MapSettings::friendlyFire),

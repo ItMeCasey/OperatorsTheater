@@ -12,9 +12,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
 /** Everything the terminal's screen shows. {@code open} is true for the one that opens it. */
 // core-bypass: the payload type BarelyCorePayloads takes
 public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, List<Person> squad, List<Person> others, int countdown) implements CustomPacketPayload {
-    public record MapInfo(String id, int minutes, int squads, int squadSize, boolean pvp, int running, int waiting) {
+    public record MapInfo(String id, int minutes, int players, int squadSize, boolean pvp, int running, int waiting) {
         static final StreamCodec<RegistryFriendlyByteBuf, MapInfo> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, MapInfo::id, ByteBufCodecs.VAR_INT, MapInfo::minutes,
-            ByteBufCodecs.VAR_INT, MapInfo::squads, ByteBufCodecs.VAR_INT, MapInfo::squadSize, ByteBufCodecs.BOOL, MapInfo::pvp, ByteBufCodecs.VAR_INT, MapInfo::running,
+            ByteBufCodecs.VAR_INT, MapInfo::players, ByteBufCodecs.VAR_INT, MapInfo::squadSize, ByteBufCodecs.BOOL, MapInfo::pvp, ByteBufCodecs.VAR_INT, MapInfo::running,
             ByteBufCodecs.VAR_INT, MapInfo::waiting, MapInfo::new);
     }
 

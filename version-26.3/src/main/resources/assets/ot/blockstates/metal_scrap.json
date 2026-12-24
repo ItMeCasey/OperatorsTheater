@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/metal_scrap"},"facing=east":{"model":"ot:block/metal_scrap","y":90},"facing=south":{"model":"ot:block/metal_scrap","y":180},"facing=west":{"model":"ot:block/metal_scrap","y":270}}}

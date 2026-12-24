@@ -2,9 +2,12 @@ package com.itmecasey.ot.neoforge.dev;
 
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.FactoryBlocks;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.RaidTerminalBlock;
+import com.itmecasey.ot.block.ConnectingBlock;
+import com.itmecasey.ot.block.RailingBlock;
 import com.itmecasey.ot.map.MapFile;
 import com.itmecasey.ot.map.MapStore;
 import com.itmecasey.ot.map.Plots;
@@ -37,6 +40,13 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -160,7 +170,66 @@ public final class Tour {
         minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false));
     }
 
+    /** Every block of the factory in rows, then the map itself from its workshop. */
+    private static void factory() {
+        List<String> names = FactoryBlocks.names();
+        then(1, () -> {
+            command("time set noon");
+            command("recipe give @s *");
+            command("gamemode spectator");
+            command("fill -4 " + (g - 1) + " -4 44 " + (g - 1) + " 26 minecraft:smooth_stone");
+            onServer(player -> {
+                for (int i = 0; i < names.size(); i++) {
+                    Block block = FactoryBlocks.get(names.get(i));
+                    BlockPos at = new BlockPos(i % 16 * 2 + 2, g, i / 16 * 4);
+                    BlockState state = block.defaultBlockState();
+                    if (block instanceof RailingBlock) {
+                        state = state.setValue(PipeBlock.NORTH, true).setValue(PipeBlock.EAST, true);
+                    } else if (block instanceof VineBlock) {
+                        state = state.setValue(VineBlock.SOUTH, true);
+                    } else if (block instanceof IronBarsBlock || block instanceof ConnectingBlock) {
+                        state = state.setValue(PipeBlock.WEST, true).setValue(PipeBlock.EAST, true);
+                    }
+                    player.level().setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    if (block instanceof DoorBlock) {
+                        player.level().setBlock(at.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            });
+        });
+        for (int row = 0; row * 16 < names.size(); row++) {
+            then(row == 0 ? 60 : 0, () -> Minecraft.getInstance().gui.toastManager().clear());
+            for (int half = 0; half < 2; half++) {
+                int x = 9 + half * 16;
+                int z = row * 4;
+                then(5, () -> command("tp @s " + x + " " + (g + 2.2) + " " + (z - 6.5) + " 0 22"));
+                shot(30, "shelf_" + row + (half == 0 ? "a" : "b"));
+            }
+        }
+        int cx = Plots.mapX(0) * 16;
+        int cz = Plots.mapZ(0) * 16;
+        double[][] views = {{250, 105, 300, 130, 25}, {160, 66, 300, 180, 0}, {60, 100, 100, -60, 20}, {150, 66, 120, 90, 0}, {150, 66, 150, -60, 5}, {104, 74, 140, -70, 8}, {180, 66, 172, 90, 0},
+            {74, 66, 146, 130, 0}, {100, 66, 212, -30, 5}, {214, 66, 222, -100, 0}, {150, 66, 87, 100, 0}, {60, 66, 70, -95, 0}, {240, 66, 121, 90, 0}, {58, 66, 223, -90, 0}, {60, 56, 129, 90, 0},
+            {170, 56, 138, -60, 0}, {34, 66, 150, -80, 0}, {240, 66, 190, 60, 0}, {225, 66, 72, -90, 0}, {214, 66, 140, 150, -5}, {160, 120, 160, 180, 40}, {306, 66, 62, 90, 0}};
+        then(5, () -> {
+            Minecraft.getInstance().options.renderDistance().set(16);
+        });
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            then(5, () -> command("execute in ot:factory run tp @s " + (cx + v[0]) + " " + v[1] + " " + (cz + v[2]) + " " + v[3] + " " + v[4]));
+            shot(i == 0 ? 400 : 110, String.format("map_%02d", i));
+        }
+        then(20, () -> {
+            System.out.println("OT-TOUR done");
+            Minecraft.getInstance().stop();
+        });
+    }
+
     private static void plan() {
+        if ("factory".equals(System.getenv("OT_TOUR"))) {
+            factory();
+            return;
+        }
         int x = Plots.mapX(0) * 16;
         int z = Plots.mapZ(0) * 16;
         then(1, () -> {
@@ -221,7 +290,7 @@ public final class Tour {
         then(5, () -> {
             scale(3);
             UUID me = Minecraft.getInstance().player.getUUID();
-            Raids.onTerminal.accept(new TerminalPayload(false, List.of(new MapInfo("ot:factory", 30, 5, 4, true, 2, 1), new MapInfo("ot:gray", 30, 2, 2, true, 0, 0)), "ot:factory",
+            Raids.onTerminal.accept(new TerminalPayload(false, List.of(new MapInfo("ot:factory", 30, 10, 4, true, 2, 1), new MapInfo("ot:gray", 30, 2, 2, true, 0, 0)), "ot:factory",
                 List.of(new Person(me, "Casey", true, false), new Person(UUID.randomUUID(), "Ann", false, false), new Person(UUID.randomUUID(), "ALongPlayerName1", true, false)),
                 List.of(new Person(UUID.randomUUID(), "Cal", true, false), new Person(UUID.randomUUID(), "Dee", false, true), new Person(UUID.randomUUID(), "SixteenLettersXY", false, false)), 12));
         });

@@ -9,15 +9,25 @@ import com.itmecasey.ot.map.PlotBook;
 import com.itmecasey.ot.map.Plots;
 import com.itmecasey.ot.map.RaidPlots;
 import com.itmecasey.ot.raid.RaidTest;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +47,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -127,6 +138,7 @@ public final class SelfTest {
             then("second run copy loaded", () -> loaded(a), () -> pristine("after a restart, the copy", a, Blocks.GOLD_BLOCK.defaultBlockState()));
             return;
         }
+        shippedMaps(server);
         check("a map without a file opens no raid", plots.open(level, A).isEmpty());
         try {
             MapStore.of(server).save(Ids.id("gray"), new MapFile(SIDE, SIDE, Map.of()));
@@ -178,6 +190,49 @@ public final class SelfTest {
 
     private static BlockPos at(int plot, BlockPos local) {
         return local.offset(Plots.mapX(plot) * 16, 0, Plots.mapZ(plot) * 16);
+    }
+
+    /** Reads every chunk of the maps in the jar. A block state with a wrong property would load as the block's usual state, so each is compared. */
+    private static void shippedMaps(MinecraftServer server) {
+        var blocks = level.palettedContainerFactory().blockStatesContainerCodec();
+        for (Identifier file : server.getResourceManager().listResources("raid_map", id -> id.getPath().endsWith(".zip")).keySet()) {
+            Identifier id = file.withPath(path -> path.substring("raid_map/".length(), path.length() - ".zip".length()));
+            MapFile map = MapStore.of(server).get(id).orElseThrow();
+            TreeSet<String> problems = new TreeSet<>();
+            int chunks = 0;
+            for (int i = 0; i < map.width() * map.length(); i++) {
+                byte[] packed = map.chunk(i % map.width(), i / map.width());
+                if (packed == null) {
+                    continue;
+                }
+                chunks++;
+                try {
+                    CompoundTag all = NbtIo.readCompressed(new ByteArrayInputStream(packed), NbtAccounter.unlimitedHeap());
+                    for (CompoundTag section : all.getListOrEmpty("sections").compoundStream().toList()) {
+                        CompoundTag tag = section.getCompoundOrEmpty("blocks");
+                        blocks.parse(NbtOps.INSTANCE, tag).error().ifPresent(error -> problems.add(error.message()));
+                        tag.getListOrEmpty("palette").compoundStream().forEach(entry -> state(entry, problems));
+                    }
+                } catch (IOException e) {
+                    problems.add(e.toString());
+                }
+            }
+            check("the map " + id + " can be read, " + chunks + " chunks " + problems.stream().limit(8).toList(), chunks > 0 && problems.isEmpty());
+        }
+    }
+
+    private static void state(CompoundTag entry, Set<String> problems) {
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(entry.getStringOr("id", "")));
+        CompoundTag properties = entry.getCompoundOrEmpty("properties");
+        if (block == Blocks.AIR && !entry.getStringOr("id", "").equals("minecraft:air") || properties.size() != block.getStateDefinition().getProperties().size()) {
+            problems.add(entry.toString());
+        }
+        for (String name : properties.keySet()) {
+            Property<?> property = block.getStateDefinition().getProperty(name);
+            if (property == null || property.getValue(properties.getStringOr(name, "")).isEmpty()) {
+                problems.add(entry.toString());
+            }
+        }
     }
 
     private static void build() {

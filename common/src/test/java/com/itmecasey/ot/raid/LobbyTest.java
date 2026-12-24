@@ -15,7 +15,7 @@ class LobbyTest {
     private final UUID b = UUID.randomUUID();
     private final UUID c = UUID.randomUUID();
     private final List<List<List<UUID>>> launched = new ArrayList<>();
-    private final Lobby lobby = new Lobby(map -> map.equals("two") ? new Lobby.Limits(2, 2, 100) : map.equals("solo") ? new Lobby.Limits(1, 1, 100) : null,
+    private final Lobby lobby = new Lobby(map -> map.equals("two") ? new Lobby.Limits(2, 2, 4, 100) : map.equals("solo") ? new Lobby.Limits(1, 1, 1, 100) : map.equals("three") ? new Lobby.Limits(3, 2, 3, 100) : null,
         (map, squads) -> launched.add(squads));
 
     private void ticks(int count) {
@@ -110,5 +110,23 @@ class LobbyTest {
         assertTrue(lobby.pick(a, "solo"));
         assertFalse(lobby.ready(a, true));
         assertFalse(lobby.pick(a, "unknown"));
+    }
+
+    @Test
+    void aRaidNeverHoldsMorePlayersThanTheMapAllows() {
+        UUID d = UUID.randomUUID();
+        UUID e = UUID.randomUUID();
+        for (UUID[] pair : new UUID[][] {{a, b}, {c, d}}) {
+            lobby.pick(pair[0], "three");
+            lobby.invite(pair[0], pair[1]);
+            lobby.accept(pair[1], pair[0]);
+        }
+        lobby.pick(e, "three");
+        for (UUID player : List.of(a, b, c, d, e)) {
+            lobby.ready(player, true);
+        }
+        ticks(Lobby.FULL_COUNTDOWN);
+        assertEquals(List.of(List.of(List.of(a, b), List.of(e))), launched);
+        assertTrue(lobby.countdown(c) > 0);
     }
 }
