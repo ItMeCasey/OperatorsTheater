@@ -1,0 +1,13 @@
+name: Compatibility request
+description: Ask for Operator's Theater to work with another mod
+labels: [enhancement]
+body:
+  - type: input
+    attributes: {label: Mod name and link}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Minecraft version and loader}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: What should work between the two?}
+    validations: {required: true}

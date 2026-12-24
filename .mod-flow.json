@@ -1,0 +1,10 @@
+{
+  "stage": "created",
+  "id": "ot",
+  "name": "Operator's Theater",
+  "repo": "ItMeCasey/OperatorsTheater",
+  "private": false,
+  "approved": "Create it",
+  "module": "neoforge-26.3",
+  "core": true
+}

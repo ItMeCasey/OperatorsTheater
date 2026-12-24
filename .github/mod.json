@@ -1,0 +1,20 @@
+{
+  "id": "ot",
+  "name": "Operator's Theater",
+  "curseforge": {
+    "project_id": 0,
+    "requires": [
+      "barely-core"
+    ]
+  },
+  "selftest": {
+    "task": "runServer",
+    "args": [
+      "-PdevTools"
+    ],
+    "env": {
+      "MOD_SELFTEST": "1"
+    },
+    "timeout": 600
+  }
+}

@@ -1,0 +1,26 @@
+name: Crash report
+description: The game or server crashes with Operator's Theater installed
+labels: [crash]
+body:
+  - type: input
+    attributes:
+      label: Crash report link
+      description: mclo.gs or a gist
+    validations: {required: true}
+  - type: input
+    attributes: {label: Mod version}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Minecraft version}
+    validations: {required: true}
+  - type: dropdown
+    attributes:
+      label: Loader
+      options: [NeoForge, Forge, Fabric]
+    validations: {required: true}
+  - type: dropdown
+    attributes:
+      label: Side
+      options: [Client, Dedicated server, Both]
+  - type: textarea
+    attributes: {label: What were you doing when it crashed?}

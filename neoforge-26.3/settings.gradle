@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        def imcUser = System.getenv('IMC_MAVEN_USER')
+        def imcPass = System.getenv('IMC_MAVEN_PASSWORD')
+        if (imcUser && imcPass) {
+            maven {
+                url = 'https://itmecasey.com/maven'
+                credentials { username = imcUser; password = imcPass }
+            }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'ot-neoforge-26.3'

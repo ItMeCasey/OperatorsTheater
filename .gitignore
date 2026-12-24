@@ -1,0 +1,37 @@
+# Build, IDE, and runtime outputs
+build/
+.gradle/
+run/
+run-data/
+runs/
+logs/
+crash-reports/
+out/
+dist/
+release/
+bin/
+.idea/
+.vscode/
+*.iml
+*.launch
+__pycache__/
+*.pyc
+*.log
+
+# Agent worktrees, scratchpads, temp scripts, and review artifacts
+.claude/
+worktrees/
+local-maven/
+devlibs/
+scratch/
+scratchpad/
+tmp/
+temp/
+*.tmp
+*.bak
+*_tmp.py
+*_scratch.py
+docs/frames/
+frames/
+gallery/*.mp4
+sound-review/
