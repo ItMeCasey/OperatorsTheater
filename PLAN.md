@@ -32,7 +32,7 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 **Maps and copies**
 - Each map is its own dimension with its own sky, fog, light and clock. Weather is server-wide in vanilla, so per-map weather is our own code.
 - A map is a template: its chunks, a marker file and a settings file. Largest size 2048 x 2048.
-- A raid gets a free plot in the map's dimension, far enough from others that nothing is seen or heard across. The dimension's chunk generator fills chunks from the template as they load, so there is no copy to wait for. A plot number is not used again; its chunks are deleted after the raid.
+- A raid gets a free plot in the map's dimension, far enough from others that nothing is seen or heard across. The dimension's chunk generator fills chunks from the template as they load, so there is no copy to wait for. A plot is used again only after its old chunks are erased, so raids stay near the middle of the dimension and the files do not grow.
 - Outside the map's edge is empty and cannot be entered.
 - The number of raids running at once is capped by config.
 
@@ -66,7 +66,20 @@ The whole raid loop on NeoForge 26.3, in this order:
 5. Scavs, raiders and the boss.
 6. Recipes, config, BEI/JEI/REI/EMI, SMWTI or Jade, ModJS, then the KubeJS bridge.
 
+## Room for many servers
+Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
+
+- **Two jobs.** A *home* is where players live and use the terminal. A *raid host* runs raid copies. One server does both by default; on a network, many raid hosts serve the homes.
+- **Raids are named by a UUID,** never by a player, a plot or a server. Built: `PlotBook` and `RaidPlots`.
+- **The terminal asks for a raid, it does not open one.** A request (map, squad, player ids) goes to a raid finder, which answers with a ticket: raid, host address, players, expiry. On one server the finder is local.
+- **Moving players** uses what vanilla has: the transfer packet sends a player to another address and a cookie goes with them. A cookie holds at most 5 KB, so it carries only a signed ticket, never gear. Raid hosts must accept transfers in their server settings.
+- **Gear has one owner at a time.** Everything a player carries into a raid is put in a vault under the raid's UUID and taken out once, by the raid host; what they come home with goes back the same way. On one server the vault is a file in the world. This is also what gives gear back after a crash, and what stops copies of items.
+- **Raid results** (extracted, died, missing) are a record the home reads when the player returns, so it does not matter whether the home was running when the raid ended.
+- **Every server needs the same maps.** A ticket names the map file's checksum, and a host with another version refuses it.
+- Not decided: what the servers share the finder and vault through (a database is the likely answer). That is chosen when the network version is built.
+
 ## Later
+- Cross-server raids: shared raid finder, shared vault, signed tickets, transfers.
 - Private hideout dimension with stash space.
 - Scav runs with random gear.
 - More maps: forest and logging camp, coastal town, military base.
@@ -108,6 +121,7 @@ The whole raid loop on NeoForge 26.3, in this order:
 - Q: Secure pouch? A: An item to craft or find, in sizes.
 - Q: Disconnect in a raid? A: Body stays, can rejoin.
 - Q: First playable version? A: One full raid loop.
+- Q: Many servers? A: Include space for cross-server joins, in case somebody wants to handle thousands of players (Casey, 2026-12-24).
 
 ## Compatibility (required for the first release)
 

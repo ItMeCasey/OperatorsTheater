@@ -8,9 +8,25 @@ Spend: none
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
 
 ## First iteration
-- [ ] Feature code (w:5)
-- [ ] Unit tests and headless self test pass locally (w:2)
+- [x] Map dimensions, saved maps, a fresh copy for every raid and its cleanup, server self test passed across a restart (w:5)
+- [~] Workshop commands: make, visit, save and reset a map; saving and copies tested on a server, the commands not used in a client yet (w:2)
+- [ ] Raid terminal, squads and deploy, through a raid finder that can later be on another server (w:4)
+- [ ] Raid timer, four kinds of extract, death, missing in action, disconnect (w:5)
+- [ ] Gear vault: gear saved on deploy, given back after a crash, never copied (w:3)
+- [ ] Secure pouches (w:2)
+- [ ] Marker editor and map settings file (w:4)
+- [ ] Loot containers and loose loot (w:4)
+- [ ] Factory blocks and plants (w:5)
+- [ ] Factory map, 320 x 320 (w:5)
+- [ ] Operator's Armory lets mobs fire its guns, released there (w:2)
+- [ ] Scavs, raiders and the boss (w:5)
+- [ ] Recipes and config (w:2)
+- [~] Unit tests and headless self test pass locally: they do for what is built (w:2)
 - [ ] Casey has played it and approved it (w:1)
+
+## Later
+- [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)
+- [ ] Private hideout (w:4)
 
 ## Branding and listing
 - [ ] Icon picked, banners, description and listing (w:2)

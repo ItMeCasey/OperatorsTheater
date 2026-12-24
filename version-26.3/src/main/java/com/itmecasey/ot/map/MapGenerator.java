@@ -1,0 +1,135 @@
+package com.itmecasey.ot.map;
+
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.io.IOException;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+
+/** Fills every plot of a map's dimension with the saved map, chunk by chunk as they are loaded. Everything else stays empty. */
+public final class MapGenerator extends ChunkGenerator {
+    public static final MapCodec<MapGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+        Identifier.CODEC.fieldOf("map").forGetter(MapGenerator::map),
+        Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome)
+    ).apply(i, i.stable(MapGenerator::new)));
+    private static final Logger LOG = LogUtils.getLogger();
+
+    private final Identifier map;
+    private final Holder<Biome> biome;
+
+    public MapGenerator(Identifier map, Holder<Biome> biome) {
+        super(new FixedBiomeSource(biome));
+        this.map = map;
+        this.biome = biome;
+    }
+
+    /** The map of a dimension, or null when it is not a raid map. */
+    public static @Nullable Identifier mapOf(ServerLevel level) {
+        return level.getChunkSource().getGenerator() instanceof MapGenerator generator ? generator.map : null;
+    }
+
+    public Identifier map() {
+        return map;
+    }
+
+    @Override
+    protected MapCodec<? extends ChunkGenerator> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
+            BiomeManager biomes, @Nullable WorldGenRegion region, Set<Holder<Biome>> possibleBiomes) {
+        if (region != null) {
+            fill(region.getLevel(), chunk);
+        }
+        Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+        return CompletableFuture.completedFuture(chunk);
+    }
+
+    private void fill(ServerLevel level, ChunkAccess chunk) {
+        ChunkPos at = chunk.getPos();
+        int plot = Plots.at(at.x(), at.z());
+        int mapX = Plots.mapX(plot);
+        int mapZ = Plots.mapZ(plot);
+        byte[] packed = MapStore.of(level.getServer()).forPlot(map, plot).map(file -> file.chunk(at.x() - mapX, at.z() - mapZ)).orElse(null);
+        if (packed != null) {
+            try {
+                MapChunks.unpack(level, chunk, packed, mapX, mapZ);
+            } catch (IOException e) {
+                LOG.error("Chunk {} of the map {} is damaged", at, map, e);
+            }
+        }
+    }
+
+    @Override
+    public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> sets, RandomState random, long seed) {
+        return ChunkGeneratorStructureState.createForFlat(random, seed, getOrigin(random), biomeSource, Stream.empty());
+    }
+
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+    }
+
+    @Override
+    public void spawnOriginalMobs(WorldGenRegion region) {
+    }
+
+    @Override
+    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor height, RandomState random) {
+        return height.getMinY();
+    }
+
+    @Override
+    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor height, RandomState random) {
+        return new NoiseColumn(height.getMinY(), new BlockState[0]);
+    }
+
+    @Override
+    public void addDebugScreenInfo(List<String> result, RandomState random, BlockPos feet, SamplerContext sampler) {
+    }
+
+    @Override
+    public int getMinY() {
+        return 0;
+    }
+
+    @Override
+    public int getGenDepth() {
+        return 384;
+    }
+
+    @Override
+    public int getSeaLevel() {
+        return -63;
+    }
+}

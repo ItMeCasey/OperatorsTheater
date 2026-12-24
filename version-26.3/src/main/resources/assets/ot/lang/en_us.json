@@ -1,0 +1,17 @@
+{
+  "commands.ot.busy": "That map is being saved or cleared",
+  "commands.ot.closed": "Closed raid %s",
+  "commands.ot.created": "Created the empty map %s",
+  "commands.ot.has_file": "That map already exists",
+  "commands.ot.no_file": "That map has not been made yet",
+  "commands.ot.no_raid": "There is no such raid on that map",
+  "commands.ot.none_open": "No raids are open on that map",
+  "commands.ot.not_a_map": "That dimension is not a raid map",
+  "commands.ot.not_saved": "The map could not be written to disk",
+  "commands.ot.open": "Raid %s in plot %s",
+  "commands.ot.opened": "Opened raid %s in plot %s",
+  "commands.ot.reset": "Reset the workshop of %s to the saved map",
+  "commands.ot.save_failed": "Could not save %s: %s",
+  "commands.ot.saved": "Saved %s",
+  "commands.ot.saving": "Saving %s"
+}
