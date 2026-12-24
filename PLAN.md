@@ -47,7 +47,7 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 - Death: everything but the secure pouch stays on a lootable body. The player goes home.
 - Timer at zero: missing in action, the same as death.
 - Disconnect: the body stays and can be killed. The player may rejoin until the raid ends, then is missing in action.
-- A server stop or crash during a raid ends it and gives players back what they carried in. Gear is saved on deploy for this.
+- A server stop or crash during a raid ends it and gives players back what they carried in. Gear is saved on deploy for this. Known limit: gear that was handed to somebody who extracted before the stop is then there twice, because its owner gets back all they came with.
 - A raid ends when nobody is left in it or the timer runs out.
 - Nothing can be placed or mined in a raid. Blocks in `oa:fragile` break.
 
@@ -65,6 +65,21 @@ The whole raid loop on NeoForge 26.3, in this order:
 4. Factory blocks and plants, then the factory map.
 5. Scavs, raiders and the boss.
 6. Recipes, config, BEI/JEI/REI/EMI, SMWTI or Jade, ModJS, then the KubeJS bridge.
+
+## Map settings file
+
+`data/<namespace>/raid_settings/<map>.json`, next to the map's `raid_map/<map>.zip`. A map without one is not listed at the terminal. X and Z count from the map's lowest corner, Y is the real height.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `minutes` | length of a raid | required |
+| `squads`, `squad_size` | how many squads fit, and how big they may be | 1, 4 |
+| `countdown` | seconds a ready squad waits for others | 15 |
+| `pvp`, `friendly_fire` | may squads hurt each other, may squad mates | true, true |
+| `spawns` | `pos`, `yaw`; each squad gets its own while there are enough | required |
+| `extracts` | `id`, corners `from` and `to`, `seconds` to stand in it (7), and optionally `chance` (open only in some raids, marked by smoke), `lever` (must be on), `key` (item carried and kept), `price` (`item`, `count`: use the item inside, then it leaves once with everybody in it) | required |
+
+Names are the language keys `raid_map.<namespace>.<map>` and `raid_map.<namespace>.<map>.way.<id>`. If no extract would be open in a raid, the first one is.
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.

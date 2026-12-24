@@ -8,6 +8,7 @@ import com.itmecasey.ot.map.MapStore;
 import com.itmecasey.ot.map.PlotBook;
 import com.itmecasey.ot.map.Plots;
 import com.itmecasey.ot.map.RaidPlots;
+import com.itmecasey.ot.raid.RaidTest;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
@@ -74,14 +75,14 @@ public final class SelfTest {
         BarelyCoreEvents.serverTick(SelfTest::tick);
     }
 
-    private static void check(String name, boolean ok) {
+    public static void check(String name, boolean ok) {
         if (!ok) {
             failures++;
         }
         System.out.println("SELFTEST " + (ok ? "PASS " : "FAIL ") + name);
     }
 
-    private static void then(String name, BooleanSupplier ready, Runnable run) {
+    public static void then(String name, BooleanSupplier ready, Runnable run) {
         STEPS.add(new Step(name, ready, run));
     }
 
@@ -93,6 +94,9 @@ public final class SelfTest {
         try {
             if (step.ready.getAsBoolean()) {
                 STEPS.remove();
+                if (waited > 20) {
+                    System.out.println("SELFTEST INFO " + step.name + " took " + waited + " ticks");
+                }
                 waited = 0;
                 step.run.run();
             } else if (++waited > LIMIT) {
@@ -157,6 +161,7 @@ public final class SelfTest {
             pristine("the copy in a used plot", c, Blocks.GOLD_BLOCK.defaultBlockState());
             check("the running raid keeps the map it started with", level.getBlockState(at(b, MARK)).is(Blocks.STONE));
             wreck(c);
+            RaidTest.plan(server);
         });
     }
 

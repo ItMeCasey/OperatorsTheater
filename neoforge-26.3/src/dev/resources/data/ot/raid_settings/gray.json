@@ -1,0 +1,16 @@
+{
+  "minutes": 30,
+  "squads": 2,
+  "squad_size": 2,
+  "countdown": 1,
+  "pvp": true,
+  "friendly_fire": false,
+  "spawns": [{"pos": [12.5, 1, 40.5], "yaw": 180}, {"pos": [40.5, 1, 12.5], "yaw": 90}],
+  "extracts": [
+    {"id": "gate", "from": [0, 1, 0], "to": [3, 3, 3], "seconds": 1},
+    {"id": "flare", "from": [10, 1, 0], "to": [13, 3, 3], "seconds": 1, "chance": 0.0},
+    {"id": "elevator", "from": [20, 1, 0], "to": [23, 3, 3], "seconds": 1, "lever": [24, 1, 40]},
+    {"id": "cellar", "from": [30, 1, 0], "to": [33, 3, 3], "seconds": 1, "key": "minecraft:tripwire_hook"},
+    {"id": "van", "from": [40, 1, 0], "to": [44, 3, 3], "seconds": 2, "price": {"item": "minecraft:stick", "count": 2}}
+  ]
+}

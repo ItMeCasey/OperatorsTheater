@@ -1,0 +1,36 @@
+package com.itmecasey.ot.raid;
+
+import com.itmecasey.ot.Ids;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core-bypass: the payload type BarelyCorePayloads takes
+
+/** Everything the terminal's screen shows. {@code open} is true for the one that opens it. */
+// core-bypass: the payload type BarelyCorePayloads takes
+public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, List<Person> squad, List<Person> others, int countdown) implements CustomPacketPayload {
+    public record MapInfo(String id, int minutes, int squads, int squadSize, boolean pvp, int running, int waiting) {
+        static final StreamCodec<RegistryFriendlyByteBuf, MapInfo> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, MapInfo::id, ByteBufCodecs.VAR_INT, MapInfo::minutes,
+            ByteBufCodecs.VAR_INT, MapInfo::squads, ByteBufCodecs.VAR_INT, MapInfo::squadSize, ByteBufCodecs.BOOL, MapInfo::pvp, ByteBufCodecs.VAR_INT, MapInfo::running,
+            ByteBufCodecs.VAR_INT, MapInfo::waiting, MapInfo::new);
+    }
+
+    /** In the squad the leader comes first. {@code flag}: ready in the squad; for the others, whether they invited this player. */
+    public record Person(UUID id, String name, boolean flag, boolean invited) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Person> CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Person::id, ByteBufCodecs.STRING_UTF8, Person::name,
+            ByteBufCodecs.BOOL, Person::flag, ByteBufCodecs.BOOL, Person::invited, Person::new);
+    }
+
+    public static final Type<TerminalPayload> TYPE = new Type<>(Ids.id("terminal"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, TerminalPayload> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, TerminalPayload::open,
+        MapInfo.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::maps, ByteBufCodecs.STRING_UTF8, TerminalPayload::picked, Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::squad,
+        Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::others, ByteBufCodecs.INT, TerminalPayload::countdown, TerminalPayload::new);
+
+    @Override
+    public Type<TerminalPayload> type() {
+        return TYPE;
+    }
+}

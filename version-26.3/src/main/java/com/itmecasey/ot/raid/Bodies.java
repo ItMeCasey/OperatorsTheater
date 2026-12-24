@@ -1,0 +1,158 @@
+package com.itmecasey.ot.raid;
+
+import com.itmecasey.barelycore.api.entity.BarelyCoreEntities;
+import com.itmecasey.ot.ModInfo;
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.jspecify.annotations.Nullable;
+
+/** Players who are not there: the dead, whose gear can be taken, and the ones who lost their connection, who can still be killed. */
+public final class Bodies {
+    private static final int SLOTS = 54;
+
+    /** Whose body it is. {@code alive} is somebody who can come back to it. */
+    public record Body(UUID owner, String name, boolean alive, List<ItemStackWithSlot> gear) {
+        static final Body NONE = new Body(new UUID(0, 0), "", false, List.of());
+        static final Codec<Body> CODEC = RecordCodecBuilder.create(i -> i.group(
+            UUIDUtil.CODEC.fieldOf("owner").forGetter(Body::owner),
+            Codec.STRING.fieldOf("name").forGetter(Body::name),
+            Codec.BOOL.fieldOf("alive").forGetter(Body::alive),
+            ItemStackWithSlot.CODEC.listOf().fieldOf("gear").forGetter(Body::gear)
+        ).apply(i, Body::new));
+    }
+
+    /** Players are not told what a body carries before they open it. */
+    private static final BarelyCoreEntities.Data<Body> DATA = BarelyCoreEntities.data(ModInfo.ID, "body", Body.CODEC, StreamCodec.of((buffer, body) -> {
+    }, buffer -> Body.NONE));
+    private static final Map<Mannequin, Contents> OPEN = new WeakHashMap<>();
+
+    private Bodies() {
+    }
+
+    public static void init() {
+        BarelyCoreEntities.onInteract(Bodies::interact);
+    }
+
+    public static @Nullable Body of(Entity entity) {
+        if (!(entity instanceof Mannequin) || entity.level().isClientSide()) {
+            return null;
+        }
+        Body body = DATA.get(entity);
+        return body == null || body.name.isEmpty() ? null : body;
+    }
+
+    static Mannequin leave(ServerLevel level, Entity at, GameProfile profile, float health, boolean alive, List<ItemStackWithSlot> gear) {
+        CompoundTag tag = new CompoundTag();
+        tag.store("profile", ResolvableProfile.CODEC, ResolvableProfile.createResolved(profile));
+        tag.store("pose", Mannequin.POSE_CODEC, alive ? Pose.STANDING : Pose.SWIMMING);
+        tag.putBoolean("hide_description", true);
+        tag.putBoolean("Invulnerable", !alive);
+        Mannequin mannequin = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.EVENT);
+        mannequin.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        mannequin.snapTo(at.getX(), at.getY(), at.getZ(), at.getYRot(), 0);
+        mannequin.setYHeadRot(at.getYRot());
+        mannequin.setYBodyRot(at.getYRot());
+        mannequin.setHealth(health);
+        DATA.set(mannequin, new Body(profile.id(), profile.name(), alive, List.copyOf(gear)));
+        dress(mannequin, gear);
+        level.addFreshEntity(mannequin);
+        return mannequin;
+    }
+
+    /** What it wears is only for show; the real items are in its data. */
+    private static void dress(Mannequin mannequin, List<ItemStackWithSlot> gear) {
+        for (Map.Entry<Integer, EquipmentSlot> slot : Inventory.EQUIPMENT_SLOT_MAPPING.int2ObjectEntrySet().stream().map(e -> Map.entry(e.getIntKey(), e.getValue())).toList()) {
+            if (slot.getValue().isArmor() || slot.getValue() == EquipmentSlot.OFFHAND) {
+                ItemStack worn = gear.stream().filter(item -> item.slot() == slot.getKey()).map(ItemStackWithSlot::stack).findFirst().orElse(ItemStack.EMPTY);
+                mannequin.setItemSlot(slot.getValue(), worn.copy());
+            }
+        }
+    }
+
+    static void undress(Mannequin mannequin) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            mannequin.setItemSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
+    private static boolean interact(Player player, InteractionHand hand, Entity entity) {
+        Body body = of(entity);
+        if (body == null || body.alive || !(player instanceof ServerPlayer server) || player.isSpectator()) {
+            return false;
+        }
+        server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents((Mannequin) entity)), Component.literal(body.name)));
+        return true;
+    }
+
+    /** The same one for everybody who looks at once. */
+    static SimpleContainer contents(Mannequin mannequin) {
+        return OPEN.computeIfAbsent(mannequin, Contents::new);
+    }
+
+    private static final class Contents extends SimpleContainer {
+        // the map holds its bodies weakly, so this must too
+        private final WeakReference<Mannequin> of;
+        private boolean loading = true;
+
+        Contents(Mannequin mannequin) {
+            super(SLOTS);
+            of = new WeakReference<>(mannequin);
+            DATA.get(mannequin).gear.forEach(item -> setItem(item.slot(), item.stack().copy()));
+            loading = false;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            Mannequin mannequin = of.get();
+            if (loading || mannequin == null) {
+                return;
+            }
+            List<ItemStackWithSlot> gear = new ArrayList<>();
+            for (int slot = 0; slot < getContainerSize(); slot++) {
+                if (!getItem(slot).isEmpty()) {
+                    gear.add(new ItemStackWithSlot(slot, getItem(slot).copy()));
+                }
+            }
+            Body body = DATA.get(mannequin);
+            DATA.set(mannequin, new Body(body.owner, body.name, body.alive, gear));
+            dress(mannequin, gear);
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            Mannequin mannequin = of.get();
+            return mannequin != null && !mannequin.isRemoved() && mannequin.level() == player.level() && mannequin.distanceToSqr(player) < 36;
+        }
+    }
+}

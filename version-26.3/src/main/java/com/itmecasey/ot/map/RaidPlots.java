@@ -1,13 +1,19 @@
 package com.itmecasey.ot.map;
 
 import com.itmecasey.ot.Ids;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.SectionPos;
@@ -19,16 +25,22 @@ import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.storage.IOWorker;
-import net.minecraft.world.level.entity.ChunkEntities;
+import net.minecraft.world.level.chunk.storage.EntityStorage;
+import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
+import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /** The copies of one map: opens a fresh one for a raid, and clears it off the disk when the raid is over. Kept with the dimension. */
 public final class RaidPlots extends SavedData {
-    /** Chunks around a map that can have been loaded by somebody in it: the largest view distance and what loading needs beyond it. */
-    private static final int REACH = 48;
-    private static final int CLEANED_PER_TICK = 1024;
+    private static final Logger LOG = LogUtils.getLogger();
+    /** Region files along one side of a plot. */
+    private static final int REGIONS = Plots.SIZE / 32;
+    /** Ticks until a plot that could not be erased is tried again. */
+    private static final int RETRY = 200;
 
     private static final Codec<PlotBook> BOOK = RecordCodecBuilder.create(i -> i.group(
         Open.CODEC.listOf().fieldOf("open").forGetter(book -> book.open().entrySet().stream().map(e -> new Open(e.getKey(), e.getValue())).toList()),
@@ -37,9 +49,10 @@ public final class RaidPlots extends SavedData {
     private static final SavedDataType<RaidPlots> TYPE = new SavedDataType<>(Ids.id("plots"), () -> new RaidPlots(new PlotBook()), BOOK.xmap(RaidPlots::new, plots -> plots.book));
 
     private final PlotBook book;
-    /** How far the plot being cleaned is. */
-    private int cleaning = -1;
-    private int next;
+    private int cleaning;
+    private int pause;
+    /** Done when the files of the plot being cleaned are gone; gives what went wrong. */
+    private @Nullable CompletableFuture<@Nullable IOException> erasing;
 
     private record Open(int plot, UUID raid) {
         static final Codec<Open> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -97,31 +110,30 @@ public final class RaidPlots extends SavedData {
     }
 
     void tick(ServerLevel level) {
+        if (erasing != null) {
+            if (erasing.isDone()) {
+                IOException problem = erasing.join();
+                erasing = null;
+                if (problem == null) {
+                    book.cleaned(cleaning);
+                    MapStore.of(level.getServer()).unpin(MapGenerator.mapOf(level), cleaning);
+                    save(level);
+                } else {
+                    // something else holds a file; the plot stays closed until it lets go
+                    LOG.warn("Plot {} could not be erased yet", cleaning, problem);
+                    pause = RETRY;
+                }
+            }
+            return;
+        }
         OptionalInt dirty = book.nextDirty();
-        if (dirty.isEmpty()) {
+        if (dirty.isEmpty() || pause-- > 0 || inUse(level, dirty.getAsInt())) {
             return;
         }
-        int plot = dirty.getAsInt();
-        if (plot != cleaning) {
-            cleaning = plot;
-            next = 0;
-        }
-        int side = Plots.LARGEST_MAP + 2 * REACH;
-        int fromX = Plots.mapX(plot) - REACH;
-        int fromZ = Plots.mapZ(plot) - REACH;
-        if (inUse(level, plot)) {
-            next = 0;
-            return;
-        }
-        for (int end = Math.min(next + CLEANED_PER_TICK, side * side); next < end; next++) {
-            erase(level, new ChunkPos(fromX + next % side, fromZ + next / side));
-        }
-        if (next == side * side) {
-            cleaning = -1;
-            book.cleaned(plot);
-            MapStore.of(level.getServer()).unpin(MapGenerator.mapOf(level), plot);
-            save(level);
-        }
+        pause = 0;
+        cleaning = dirty.getAsInt();
+        erasing = erase(level.getChunkSource().chunkMap, cleaning)
+            .thenCombine(erase(((EntityStorage) level.entityManager.permanentStorage).simpleRegionStorage, cleaning), (chunks, entities) -> chunks != null ? chunks : entities);
     }
 
     /** A chunk still in memory would be saved again after it was erased. */
@@ -140,9 +152,45 @@ public final class RaidPlots extends SavedData {
         return false;
     }
 
-    private static void erase(ServerLevel level, ChunkPos at) {
-        level.getChunkSource().chunkMap.write(at, IOWorker.STORE_EMPTY);
-        level.entityManager.permanentStorage.storeEntities(new ChunkEntities<>(at, List.of()));
+    /**
+     * Deletes the region files of a plot, which no other plot shares. It runs where the game reads and writes them, after everything that was
+     * waiting to be written. Emptying the chunks one by one would write to the disk for each, and keep new raids from loading meanwhile.
+     */
+    private static CompletableFuture<@Nullable IOException> erase(SimpleRegionStorage chunks, int plot) {
+        return chunks.synchronize(false).thenCompose(written -> chunks.worker.submitTask(() -> {
+            try {
+                RegionFileStorage files = chunks.worker.storage;
+                int fromX = Math.floorDiv(Plots.mapX(plot), Plots.SIZE) * REGIONS;
+                int fromZ = Math.floorDiv(Plots.mapZ(plot), Plots.SIZE) * REGIONS;
+                for (int i = 0; i < REGIONS * REGIONS; i++) {
+                    ChunkPos first = ChunkPos.minFromRegion(fromX + i % REGIONS, fromZ + i / REGIONS);
+                    Optional<RegionFile> open = files.regionCache.remove(ChunkPos.pack(first.getRegionX(), first.getRegionZ()));
+                    if (open != null && open.isPresent()) {
+                        open.get().close();
+                    }
+                    Files.deleteIfExists(files.regionPath(first));
+                }
+                eraseLarge(files.regionPath(ChunkPos.ZERO).getParent(), plot);
+                return null;
+            } catch (IOException e) {
+                return e;
+            }
+        }));
+    }
+
+    /** Chunks too large for a region file have one of their own: c.x.z.mcc. */
+    private static void eraseLarge(Path folder, int plot) throws IOException {
+        if (!Files.isDirectory(folder)) {
+            return;
+        }
+        try (DirectoryStream<Path> large = Files.newDirectoryStream(folder, "c.*.mcc")) {
+            for (Path file : large) {
+                String[] name = file.getFileName().toString().split("\\.");
+                if (name.length == 4 && Plots.at(Integer.parseInt(name[1]), Integer.parseInt(name[2])) == plot) {
+                    Files.deleteIfExists(file);
+                }
+            }
+        }
     }
 
     /** Copied chunks skip the block updates that tell the game about beds, barrels and the like, and an older copy may have left some. */

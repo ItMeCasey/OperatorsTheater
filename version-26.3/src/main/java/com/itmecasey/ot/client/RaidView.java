@@ -1,0 +1,117 @@
+package com.itmecasey.ot.client;
+
+import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.ot.raid.RaidPayload;
+import com.itmecasey.ot.raid.RaidPayload.State;
+import com.itmecasey.ot.raid.RaidPayload.Way;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+/** Time left and the ways out, for a few seconds after the raid key; and how long until the player is out, always. */
+public final class RaidView {
+    private static final int SHOWN = 100;
+    private static final int WIDTH = 170;
+    private static final int WHITE = 0xFFF2F2EE;
+    private static final int MUTED = 0xFFB4B8B0;
+    private static final int GREEN = 0xFF9BD17A;
+    private static final int AMBER = 0xFFE8B45A;
+    private static final int RED = 0xFFE0634A;
+    private static final int BACK = 0xB4101210;
+
+    private static RaidPayload now = RaidPayload.OVER;
+    private static int ticksLeft;
+    private static int leaveTicks;
+    private static int leaveTotal;
+    private static int show;
+
+    private RaidView() {
+    }
+
+    static void update(RaidPayload payload) {
+        if (now.ticksLeft() < 0 && payload.ticksLeft() >= 0) {
+            show = SHOWN;
+        }
+        if (!payload.leaving().equals(now.leaving())) {
+            leaveTotal = payload.leaveTicks();
+        }
+        now = payload;
+        ticksLeft = payload.ticksLeft();
+        leaveTicks = payload.leaveTicks();
+    }
+
+    static void clear() {
+        now = RaidPayload.OVER;
+        show = 0;
+    }
+
+    static void tick(Minecraft minecraft) {
+        if (minecraft.isPaused()) {
+            return;
+        }
+        ticksLeft = Math.max(0, ticksLeft - 1);
+        leaveTicks = Math.max(0, leaveTicks - 1);
+        show = Math.max(0, show - 1);
+    }
+
+    static void press(Minecraft minecraft) {
+        if (now.ticksLeft() >= 0) {
+            show = SHOWN;
+        }
+    }
+
+    static Component mapName(String map) {
+        Identifier id = Identifier.parse(map);
+        return Component.translatableWithFallback(id.toLanguageKey("raid_map"), id.getPath());
+    }
+
+    private static Component wayName(String map, String way) {
+        return Component.translatableWithFallback(Identifier.parse(map).toLanguageKey("raid_map") + ".way." + way, way);
+    }
+
+    static void draw(Canvas canvas, float partialTick) {
+        if (now.ticksLeft() < 0) {
+            return;
+        }
+        int width = canvas.raw().guiWidth();
+        if (show > 0) {
+            list(canvas, width - WIDTH - 8, 8);
+        }
+        if (!now.leaving().isEmpty()) {
+            leaving(canvas, width / 2, canvas.raw().guiHeight() / 2 + 34);
+        }
+    }
+
+    private static void list(Canvas canvas, int x, int y) {
+        canvas.fill(x, y, x + WIDTH, y + 20 + now.ways().size() * 12, BACK);
+        canvas.text(mapName(now.map()), x + 6, y + 5, MUTED);
+        Component time = Component.literal(String.format(Locale.ROOT, "%d:%02d", ticksLeft / 1200, ticksLeft / 20 % 60));
+        canvas.text(time, x + WIDTH - 6 - canvas.textWidth(time), y + 5, ticksLeft < 5 * 1200 ? RED : WHITE);
+        int line = y + 18;
+        for (Way way : now.ways()) {
+            canvas.text(wayName(now.map(), way.id()), x + 6, line, way.state() == State.GONE ? MUTED : WHITE);
+            Component state = state(way);
+            canvas.text(state, x + WIDTH - 6 - canvas.textWidth(state), line, way.state() == State.OPEN || way.state() == State.WAITING ? GREEN : way.state() == State.GONE ? MUTED : AMBER);
+            line += 12;
+        }
+    }
+
+    private static Component state(Way way) {
+        if (way.item().isEmpty()) {
+            return Component.translatable("gui.ot.way." + way.state().name().toLowerCase(Locale.ROOT));
+        }
+        Component item = BuiltInRegistries.ITEM.getValue(Identifier.parse(way.item())).getDefaultInstance().getHoverName();
+        return way.count() == 1 ? item : Component.translatable("gui.ot.way.price", way.count(), item);
+    }
+
+    private static void leaving(Canvas canvas, int middle, int y) {
+        Component text = Component.translatable("gui.ot.leaving", wayName(now.map(), now.leaving()), String.format(Locale.ROOT, "%.1f", leaveTicks / 20.0));
+        int half = Math.max(60, canvas.textWidth(text) / 2 + 6);
+        canvas.fill(middle - half, y, middle + half, y + 18, BACK);
+        canvas.text(text, middle - canvas.textWidth(text) / 2, y + 4, WHITE);
+        int done = leaveTotal == 0 ? 0 : 2 * half * (leaveTotal - leaveTicks) / leaveTotal;
+        canvas.fill(middle - half, y + 16, middle - half + Math.clamp(done, 0, 2 * half), y + 18, GREEN);
+    }
+}

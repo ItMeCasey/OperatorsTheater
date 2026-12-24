@@ -6,6 +6,7 @@ import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
 import com.itmecasey.ot.map.MapCommands;
 import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.Maps;
+import com.itmecasey.ot.raid.Raids;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -17,6 +18,9 @@ public final class OperatorsTheater {
     }
 
     public static void init() {
+        Registration.init();
+        // before the maps, which let go of their plots when the server stops
+        Raids.init();
         BarelyCoreRegistrations.registerAll(Registries.CHUNK_GENERATOR, List.of(new Entry<MapCodec<? extends ChunkGenerator>>(ModInfo.ID, "map", key -> MapGenerator.CODEC)));
         BarelyCoreEvents.serverStarted(Maps::started);
         BarelyCoreEvents.serverStopping(server -> Maps.stopping());

@@ -1,0 +1,155 @@
+package com.itmecasey.ot.raid;
+
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
+import com.itmecasey.ot.raid.TerminalPayload.Person;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** The lobby of this server, and the players who look at it on a terminal. */
+public final class Terminals {
+    private static final double REACH = 8;
+    private static @Nullable Lobby lobby;
+
+    private static final class Viewer {
+        final BlockPos at;
+        TerminalPayload sent;
+
+        Viewer(BlockPos at, TerminalPayload sent) {
+            this.at = at;
+            this.sent = sent;
+        }
+    }
+
+    private static final Map<UUID, Viewer> VIEWERS = new HashMap<>();
+
+    private Terminals() {
+    }
+
+    static void started(MinecraftServer server) {
+        VIEWERS.clear();
+        lobby = new Lobby(Terminals::limits, (map, squads) -> launch(server, map, squads));
+    }
+
+    static void stopping() {
+        VIEWERS.clear();
+        lobby = null;
+    }
+
+    private static Lobby.@Nullable Limits limits(String map) {
+        Identifier id = Identifier.tryParse(map);
+        MapSettings settings = id == null ? null : SettingsLoader.all().get(id);
+        return settings == null ? null : new Lobby.Limits(settings.squads(), settings.squadSize(), Math.max(1, settings.countdown() * 20));
+    }
+
+    /** Where a raid runs is decided here. For now that is always this server. */
+    private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(map), squads))) {
+            squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
+                .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
+        }
+    }
+
+    public static void open(ServerPlayer player, BlockPos at) {
+        if (lobby == null || RaidHost.inRaid(player.getUUID())) {
+            return;
+        }
+        TerminalPayload now = look(player, true);
+        VIEWERS.put(player.getUUID(), new Viewer(at, now));
+        BarelyCorePayloads.sendToPlayer(player, now);
+    }
+
+    static void left(ServerPlayer player) {
+        VIEWERS.remove(player.getUUID());
+        if (lobby != null) {
+            lobby.leave(player.getUUID());
+        }
+    }
+
+    public static void act(TerminalAction action, ServerPlayer player) {
+        Viewer viewer = VIEWERS.get(player.getUUID());
+        if (lobby == null || viewer == null) {
+            return;
+        }
+        if (action.kind() == TerminalAction.Kind.CLOSE || !near(player, viewer.at)) {
+            VIEWERS.remove(player.getUUID());
+            return;
+        }
+        UUID id = player.getUUID();
+        ServerPlayer other = player.level().getServer().getPlayerList().getPlayer(action.other());
+        switch (action.kind()) {
+            case PICK -> lobby.pick(id, action.map());
+            case READY -> lobby.ready(id, true);
+            case NOT_READY -> lobby.ready(id, false);
+            case LEAVE -> lobby.leave(id);
+            case ACCEPT -> lobby.accept(id, action.other());
+            case INVITE -> {
+                if (other != null && !RaidHost.inRaid(other.getUUID()) && lobby.invite(id, other.getUUID())) {
+                    other.sendSystemMessage(Component.translatable("ot.raid.invited", player.getDisplayName()));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static boolean near(ServerPlayer player, BlockPos at) {
+        return player.isAlive() && player.level().isLoaded(at) && player.level().getBlockState(at).is(OtContent.TERMINAL)
+            && player.position().distanceToSqr(Vec3.atCenterOf(at)) < REACH * REACH;
+    }
+
+    static void tick(MinecraftServer server) {
+        if (lobby == null) {
+            return;
+        }
+        lobby.tick();
+        if (server.getTickCount() % 5 != 0) {
+            return;
+        }
+        for (Map.Entry<UUID, Viewer> entry : Map.copyOf(VIEWERS).entrySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player == null || !near(player, entry.getValue().at)) {
+                VIEWERS.remove(entry.getKey());
+                continue;
+            }
+            TerminalPayload now = look(player, false);
+            if (!now.equals(entry.getValue().sent)) {
+                entry.getValue().sent = now;
+                BarelyCorePayloads.sendToPlayer(player, now);
+            }
+        }
+    }
+
+    private static TerminalPayload look(ServerPlayer player, boolean open) {
+        MinecraftServer server = player.level().getServer();
+        UUID me = player.getUUID();
+        Squad squad = lobby.squad(me);
+        List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> new MapInfo(map.getKey().toString(),
+            map.getValue().minutes(), map.getValue().squads(), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()))).toList();
+        List<Person> members = squad.members().stream().map(id -> new Person(id, name(server, id), squad.isReady(id), false)).toList();
+        List<Person> others = server.getPlayerList().getPlayers().stream().filter(other -> !squad.members().contains(other.getUUID()) && !RaidHost.inRaid(other.getUUID()))
+            .map(other -> new Person(other.getUUID(), other.getGameProfile().name(), lobby.squad(other.getUUID()).leader().equals(other.getUUID())
+                && lobby.squad(other.getUUID()).invited(me), squad.invited(other.getUUID())))
+            .sorted(Comparator.comparing((Person other) -> !other.flag()).thenComparing(Person::name, String.CASE_INSENSITIVE_ORDER)).limit(100).toList();
+        // whole seconds, so that a countdown does not send every time
+        int countdown = lobby.countdown(me);
+        return new TerminalPayload(open, maps, squad.map(), members, others, countdown < 0 ? -1 : (countdown + 19) / 20);
+    }
+
+    private static String name(MinecraftServer server, UUID id) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        return player == null ? "" : player.getGameProfile().name();
+    }
+}

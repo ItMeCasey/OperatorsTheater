@@ -1,0 +1,294 @@
+package com.itmecasey.ot.raid;
+
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.map.MapGenerator;
+import com.itmecasey.ot.map.Maps;
+import com.itmecasey.ot.map.PlotBook;
+import com.itmecasey.ot.map.Plots;
+import com.itmecasey.ot.map.RaidPlots;
+import com.itmecasey.ot.raid.Raid.Member;
+import com.mojang.logging.LogUtils;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+
+/**
+ * Runs raids. It starts them from tickets, and everything it knows about a player's life outside the raid is their entry in the
+ * {@link Vault}, so the lobby that wrote the ticket can be on another server one day.
+ */
+public final class RaidHost {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final Map<UUID, Raid> RAIDS = new LinkedHashMap<>();
+    /** Players whose entry has to be looked at on the next tick: they just joined or came back to life. */
+    private static final Set<UUID> UNSETTLED = new HashSet<>();
+
+    /** The player whose stand-in is being made. */
+    private static UUID leaving = new UUID(0, 0);
+
+    private RaidHost() {
+    }
+
+    static @Nullable ServerLevel level(MinecraftServer server, Identifier map) {
+        return Maps.levels(server).stream().filter(level -> map.equals(MapGenerator.mapOf(level))).findFirst().orElse(null);
+    }
+
+    public static int running(Identifier map) {
+        return (int) RAIDS.values().stream().filter(raid -> raid.map.equals(map)).count();
+    }
+
+    static @Nullable Raid raidOf(UUID player) {
+        for (Raid raid : RAIDS.values()) {
+            Member member = raid.members.get(player);
+            if (member != null && !member.done) {
+                return raid;
+            }
+        }
+        return null;
+    }
+
+    public static boolean inRaid(UUID player) {
+        return raidOf(player) != null;
+    }
+
+    /** False when the raid cannot run here. Players who cannot come along are left out. */
+    public static boolean start(MinecraftServer server, Ticket ticket) {
+        ServerLevel level = level(server, ticket.map());
+        MapSettings settings = SettingsLoader.all().get(ticket.map());
+        OptionalInt plot = level == null || settings == null ? OptionalInt.empty() : RaidPlots.of(level).open(level, ticket.raid());
+        if (plot.isEmpty()) {
+            LOG.warn("A raid on {} could not start", ticket.map());
+            return false;
+        }
+        Raid raid = new Raid(ticket, level, settings, plot.getAsInt());
+        RAIDS.put(raid.id, raid);
+        for (Member member : List.copyOf(raid.members.values())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(member.id);
+            if (player == null || !player.isAlive()) {
+                raid.members.remove(member.id);
+                continue;
+            }
+            // what is on the cursor or in a crafting grid goes back into the inventory first
+            player.closeContainer();
+            player.stopRiding();
+            if (Vault.of(server).deposit(player, raid.id)) {
+                raid.arrive(member, player);
+            } else {
+                raid.members.remove(member.id);
+            }
+        }
+        return true;
+    }
+
+    static void tick(MinecraftServer server) {
+        for (UUID id : List.copyOf(UNSETTLED)) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                UNSETTLED.remove(id);
+            } else if (player.isAlive()) {
+                UNSETTLED.remove(id);
+                settle(player);
+            }
+        }
+        for (Raid raid : List.copyOf(RAIDS.values())) {
+            raid.tick();
+            if (raid.over()) {
+                end(raid);
+            }
+        }
+    }
+
+    /** Whoever is still inside is missing in action. */
+    private static void end(Raid raid) {
+        MinecraftServer server = raid.level.getServer();
+        for (Member member : raid.members.values()) {
+            if (member.done) {
+                continue;
+            }
+            member.done = true;
+            ServerPlayer player = server.getPlayerList().getPlayer(member.id);
+            Vault.of(server).lose(server, member.id);
+            if (player != null) {
+                player.closeContainer();
+                UNSETTLED.add(member.id);
+            }
+        }
+        RAIDS.remove(raid.id);
+        RaidPlots.of(raid.level).close(raid.level, raid.id);
+    }
+
+    static void extracted(Raid raid, Member member, ServerPlayer player) {
+        member.done = true;
+        player.closeContainer();
+        Vault vault = Vault.of(raid.level.getServer());
+        Vault.sendHome(player, vault.get(member.id).home());
+        vault.close(player);
+        BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
+        player.sendSystemMessage(Component.translatable("ot.raid.extracted", Raid.name(raid.map)));
+    }
+
+    /** Brings a player's entry to its end, unless their raid is still going. */
+    private static void settle(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        Vault vault = Vault.of(server);
+        Vault.Entry entry = vault.get(player.getUUID());
+        if (entry == null) {
+            // the server went down after they left the raid but before that was on disk
+            Integer plot = MapGenerator.mapOf(player.level()) == null ? null : Plots.at(player.getBlockX() >> 4, player.getBlockZ() >> 4);
+            if (plot != null && plot != PlotBook.WORKSHOP && !Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+                Vault.sendToSpawn(player);
+            }
+            return;
+        }
+        Raid raid = RAIDS.get(entry.raid());
+        Member member = raid == null ? null : raid.members.get(player.getUUID());
+        if (entry.fate() == Vault.Fate.AWAY && member != null && !member.done) {
+            rejoin(raid, member, player);
+            return;
+        }
+        String message;
+        if (entry.fate() == Vault.Fate.LOST) {
+            player.getInventory().clearContent();
+            message = "ot.raid.lost";
+        } else {
+            Vault.equip(player, entry.gear());
+            message = "ot.raid.returned";
+        }
+        Vault.sendHome(player, entry.home());
+        vault.close(player);
+        BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
+        player.sendSystemMessage(Component.translatable(message));
+    }
+
+    private static void rejoin(Raid raid, Member member, ServerPlayer player) {
+        Entity body = member.standIn == null ? null : raid.level.getEntity(member.standIn);
+        member.standIn = null;
+        member.sent = RaidPayload.OVER;
+        // when its chunk is not loaded nobody moved it, and it goes as soon as it is
+        if (body instanceof Mannequin standIn) {
+            player.setHealth(standIn.getHealth());
+            player.teleportTo(raid.level, standIn.getX(), standIn.getY(), standIn.getZ(), Set.of(), player.getYRot(), player.getXRot(), true);
+            standIn.discard();
+        }
+    }
+
+    static void joined(ServerPlayer player) {
+        UNSETTLED.add(player.getUUID());
+    }
+
+    static void left(ServerPlayer player) {
+        Raid raid = raidOf(player.getUUID());
+        if (raid != null && player.level() == raid.level && player.isAlive()) {
+            Member member = raid.members.get(player.getUUID());
+            member.in = null;
+            leaving = player.getUUID();
+            member.standIn = Bodies.leave(raid.level, player, player.getGameProfile(), player.getHealth(), true, Vault.carried(player)).getUUID();
+            leaving = new UUID(0, 0);
+        }
+    }
+
+    /** Taken out of the raid by a command: they keep what they have and stay where they were put. */
+    static void changedDimension(ServerPlayer player) {
+        Raid raid = raidOf(player.getUUID());
+        if (raid != null && player.level() != raid.level) {
+            raid.members.get(player.getUUID()).done = true;
+            Vault vault = Vault.of(raid.level.getServer());
+            player.setGameMode(vault.get(player.getUUID()).home().mode());
+            vault.close(player);
+            BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
+        }
+    }
+
+    static void died(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player) {
+            Raid raid = raidOf(player.getUUID());
+            if (raid != null && player.level() == raid.level) {
+                player.closeContainer();
+                Bodies.leave(raid.level, player, player.getGameProfile(), 20, false, Vault.carried(player));
+                player.getInventory().clearContent();
+                lost(raid, player.getUUID());
+                BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
+            }
+        } else if (entity instanceof Mannequin standIn && Bodies.of(standIn) instanceof Bodies.Body body && body.alive()) {
+            Raid raid = raidOf(body.owner());
+            if (raid != null && standIn.getUUID().equals(raid.members.get(body.owner()).standIn)) {
+                Bodies.leave(raid.level, standIn, standIn.getProfile().partialProfile(), 20, false, body.gear());
+                Bodies.undress(standIn);
+                standIn.discard();
+                lost(raid, body.owner());
+            }
+        }
+    }
+
+    /** Stand-ins of players who are back, or whose raid is over. */
+    static void appeared(Entity entity) {
+        if (Bodies.of(entity) instanceof Bodies.Body body && body.alive()) {
+            Raid raid = raidOf(body.owner());
+            if (raid == null || raid.members.get(body.owner()).standIn != null && !entity.getUUID().equals(raid.members.get(body.owner()).standIn)
+                || raid.members.get(body.owner()).standIn == null && raid.level.getServer().getPlayerList().getPlayer(body.owner()) != null && !leaving.equals(body.owner())) {
+                entity.discard();
+            }
+        }
+    }
+
+    private static void lost(Raid raid, UUID player) {
+        raid.members.get(player).done = true;
+        raid.members.get(player).standIn = null;
+        Vault.of(raid.level.getServer()).lose(raid.level.getServer(), player);
+    }
+
+    static boolean used(ServerPlayer player, ItemStack held) {
+        Raid raid = raidOf(player.getUUID());
+        return raid != null && player.level() == raid.level && raid.pay(player, held);
+    }
+
+    /** Whether the map lets one player hurt another. A body that stands in for a player counts as them. */
+    public static boolean mayHurt(@Nullable Entity attacker, Entity target) {
+        UUID other = target instanceof ServerPlayer player ? player.getUUID() : Bodies.of(target) instanceof Bodies.Body body ? body.owner() : null;
+        if (other == null || !(attacker instanceof ServerPlayer from) || from.getUUID().equals(other)) {
+            return true;
+        }
+        Raid raid = raidOf(other);
+        Member a = raid == null ? null : raid.members.get(from.getUUID());
+        if (a == null) {
+            return true;
+        }
+        return a.squad == raid.members.get(other).squad ? raid.settings.friendlyFire() : raid.settings.pvp();
+    }
+
+    /** As if the server had crashed. For tests. */
+    static void forget() {
+        RAIDS.clear();
+    }
+
+    /** The server stops: everybody gets back what they came with. Who is offline gets it when they join again. */
+    static void stopping(MinecraftServer server) {
+        List<Raid> raids = List.copyOf(RAIDS.values());
+        RAIDS.clear();
+        for (Raid raid : raids) {
+            for (Member member : raid.members.values()) {
+                ServerPlayer player = member.done ? null : server.getPlayerList().getPlayer(member.id);
+                if (player != null && player.isAlive()) {
+                    player.closeContainer();
+                    settle(player);
+                }
+            }
+        }
+        UNSETTLED.clear();
+    }
+}

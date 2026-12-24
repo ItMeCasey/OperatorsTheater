@@ -23,7 +23,7 @@ def run(folder, second):
     if second:
         env["OT_SECOND_RUN"] = "1"
     result = subprocess.run([BASH, SLOT, "./gradlew", "runServer", "--no-daemon", "-q", "-PdevTools", *sys.argv[2:]], cwd=folder, env=env, capture_output=True,
-                            text=True, errors="replace", timeout=1500, stdin=subprocess.DEVNULL)
+                            text=True, errors="replace", timeout=900, stdin=subprocess.DEVNULL)
     text = result.stdout + result.stderr
     (folder / "build" / f"server_check_{2 if second else 1}.log").write_text(text, encoding="utf-8")
     lines = [line[line.index("SELFTEST"):] for line in text.splitlines() if "SELFTEST" in line]
@@ -38,7 +38,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     (work / "eula.txt").write_text("eula=true\n")
-    (work / "server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\nmax-tick-time=-1\n")
+    (work / "server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
     ok = run(folder, False) and run(folder, True)
     print("SERVER PASS" if ok else f"SERVER FAIL (logs in {folder.name}/build)")
     sys.exit(0 if ok else 1)

@@ -1,0 +1,267 @@
+package com.itmecasey.ot.raid;
+
+import static com.itmecasey.ot.neoforge.dev.SelfTest.check;
+import static com.itmecasey.ot.neoforge.dev.SelfTest.then;
+
+import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.map.RaidPlots;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Raids from the terminal to the way home, with players that have no client. In this package to reach what players cannot. */
+public final class RaidTest {
+    private static final BlockPos TERMINAL = new BlockPos(0, 100, 0);
+    private static final Vec3 HOME = new Vec3(1.5, 101, 1.5);
+    private static final Map<String, UUID> IDS = new HashMap<>();
+    private static final Map<String, RaidPayload> TOLD = new HashMap<>();
+    private static MinecraftServer server;
+    private static ServerLevel gray;
+    private static Raid raid;
+
+    private RaidTest() {
+    }
+
+    private static ServerPlayer join(String name) {
+        GameProfile profile = new GameProfile(IDS.computeIfAbsent(name, n -> UUID.randomUUID()), name);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(server, server.overworld(), profile, cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        // it takes the old one's place and keeps what would go to a client
+        new ServerGamePacketListenerImpl(server, connection, player, cookie) {
+            @Override
+            public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundCustomPayloadPacket(var payload) && payload instanceof RaidPayload told) {
+                    TOLD.put(name, told);
+                }
+            }
+        };
+        player.connection.markClientLoaded();
+        return player;
+    }
+
+    private static ServerPlayer who(String name) {
+        return server.getPlayerList().getPlayer(IDS.get(name));
+    }
+
+    private static RaidPayload.State told(String name, String way) {
+        return TOLD.get(name).ways().stream().filter(w -> w.id().equals(way)).findFirst().orElseThrow().state();
+    }
+
+    private static void put(String name, double x, double z) {
+        who(name).teleportTo(raid.cornerX + x, 1, raid.cornerZ + z);
+    }
+
+    private static int has(ServerPlayer player, Item item) {
+        return player.getInventory().countItem(item);
+    }
+
+    private static boolean home(String name) {
+        ServerPlayer player = who(name);
+        return player.level() == server.overworld() && player.position().distanceTo(HOME) < 2 && player.gameMode() == GameType.SURVIVAL
+            && Vault.of(server).get(player.getUUID()) == null && !RaidHost.inRaid(player.getUUID());
+    }
+
+    private static void act(String name, TerminalAction.Kind kind, String map, String other) {
+        Terminals.act(new TerminalAction(kind, map, IDS.getOrDefault(other, new UUID(0, 0))), who(name));
+    }
+
+    private static Raid begin(String... names) {
+        UUID id = UUID.randomUUID();
+        RaidHost.start(server, new Ticket(id, Ids.id("gray"), Arrays.stream(names).map(name -> List.of(IDS.get(name))).toList()));
+        return RaidHost.raidOf(IDS.get(names[0]));
+    }
+
+    private static List<Mannequin> bodies() {
+        return gray.getEntitiesOfClass(Mannequin.class, new AABB(raid.cornerX, -10, raid.cornerZ, raid.cornerX + 48, 50, raid.cornerZ + 48));
+    }
+
+    /** Lets a few ticks pass. */
+    private static BooleanSupplier after(int ticks) {
+        int[] count = {0};
+        return () -> ++count[0] > ticks;
+    }
+
+    private static void hurt(Entity entity) {
+        if (entity instanceof ServerPlayer player) {
+            // what a client says once it has arrived; until then nothing hurts a player
+            player.hasChangedDimension();
+            player.connection.markClientLoaded();
+        }
+        ((LivingEntity) entity).hurtServer(gray, gray.damageSources().genericKill(), 1000);
+    }
+
+    /** For the client tour: somebody's body with a few things on it. */
+    public static void body(ServerPlayer near) {
+        List<ItemStackWithSlot> gear = List.of(new ItemStackWithSlot(0, new ItemStack(Items.IRON_SWORD)), new ItemStackWithSlot(1, new ItemStack(Items.BREAD, 7)),
+            new ItemStackWithSlot(38, new ItemStack(Items.IRON_CHESTPLATE)), new ItemStackWithSlot(39, new ItemStack(Items.IRON_HELMET)));
+        Mannequin body = Bodies.leave(near.level(), near, new GameProfile(UUID.randomUUID(), "Bob"), 20, false, gear);
+        body.snapTo(near.getX(), near.getY(), near.getZ() - 2.5, 90, 0);
+    }
+
+    public static void plan(MinecraftServer s) {
+        server = s;
+        gray = RaidHost.level(server, Ids.id("gray"));
+        check("the map's settings are read", SettingsLoader.all().containsKey(Ids.id("gray")));
+        for (BlockPos pos : BlockPos.betweenClosed(-3, 100, -3, 3, 100, 3)) {
+            server.overworld().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        server.overworld().setBlockAndUpdate(TERMINAL, OtContent.TERMINAL.defaultBlockState());
+        for (String name : List.of("Ann", "Bob", "Cal")) {
+            ServerPlayer player = join(name);
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(HOME.x, HOME.y, HOME.z);
+        }
+        who("Ann").getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        who("Ann").setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        who("Bob").getInventory().setItem(5, new ItemStack(Items.EMERALD, 5));
+        who("Cal").getInventory().setItem(0, new ItemStack(Items.STICK, 3));
+        then("players settled", after(3), () -> {
+            act("Ann", TerminalAction.Kind.PICK, "ot:gray", "");
+            act("Ann", TerminalAction.Kind.READY, "", "");
+            for (String name : List.of("Ann", "Bob", "Cal")) {
+                Terminals.open(who(name), TERMINAL);
+            }
+            act("Ann", TerminalAction.Kind.PICK, "ot:nowhere", "");
+            act("Ann", TerminalAction.Kind.PICK, "ot:gray", "");
+            act("Ann", TerminalAction.Kind.INVITE, "", "Bob");
+            act("Bob", TerminalAction.Kind.ACCEPT, "", "Ann");
+            act("Cal", TerminalAction.Kind.PICK, "ot:gray", "");
+            for (String name : List.of("Ann", "Bob", "Cal")) {
+                act(name, TerminalAction.Kind.READY, "", "");
+            }
+            check("nobody is in a raid before the countdown", !RaidHost.inRaid(IDS.get("Ann")));
+        });
+        then("the terminal launches the raid", () -> RaidHost.inRaid(IDS.get("Ann")), () -> {
+            raid = RaidHost.raidOf(IDS.get("Ann"));
+            check("both squads are in one raid", RaidHost.raidOf(IDS.get("Bob")) == raid && RaidHost.raidOf(IDS.get("Cal")) == raid);
+            check("they are on the map, in adventure mode", List.of("Ann", "Bob", "Cal").stream().allMatch(name -> who(name).level() == gray && who(name).gameMode() == GameType.ADVENTURE));
+            check("squads start apart, a squad together", who("Ann").distanceTo(who("Bob")) < 2 && who("Ann").distanceTo(who("Cal")) > 20);
+            check("gear is in the vault", Vault.of(server).get(IDS.get("Ann")).gear().size() == 2);
+            check("friendly fire is off, PvP is on", !RaidHost.mayHurt(who("Ann"), who("Bob")) && RaidHost.mayHurt(who("Ann"), who("Cal")));
+            put("Bob", 2, 2);
+            put("Ann", 12, 2);
+            who("Cal").teleportTo(raid.cornerX - 30, 1, raid.cornerZ + 10);
+        });
+        then("extracted", after(15), () -> {
+            check("not out before the time is up", RaidHost.inRaid(IDS.get("Bob")));
+            check("nobody leaves the map's edge", who("Cal").getX() >= raid.cornerX);
+        });
+        then("extracted", after(15), () -> {
+            check("the gate takes Bob home with his gear", home("Bob") && has(who("Bob"), Items.EMERALD) == 5);
+            check("a way out that is not there takes nobody", RaidHost.inRaid(IDS.get("Ann")));
+            check("Bob's client is told it is over", TOLD.get("Bob").ticksLeft() < 0);
+            check("Ann's client knows the ways out", told("Ann", "gate") == RaidPayload.State.OPEN && told("Ann", "flare") == RaidPayload.State.UNKNOWN
+                && told("Ann", "elevator") == RaidPayload.State.NO_POWER && told("Ann", "cellar") == RaidPayload.State.NEEDS_KEY && told("Ann", "van") == RaidPayload.State.NEEDS_PRICE);
+            put("Ann", 22, 2);
+        });
+        then("no power", after(30), () -> {
+            check("no power, no elevator", RaidHost.inRaid(IDS.get("Ann")));
+            put("Ann", 32, 2);
+        });
+        then("no key", after(30), () -> {
+            check("no key, no cellar", RaidHost.inRaid(IDS.get("Ann")));
+            put("Ann", 30, 30);
+            server.getPlayerList().remove(who("Ann"));
+        });
+        then("disconnected", after(5), () -> {
+            check("Ann's body stands in for her", bodies().size() == 1 && Bodies.of(bodies().getFirst()).alive() && RaidHost.inRaid(IDS.get("Ann")));
+            check("it wears her helmet", bodies().getFirst().getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET));
+            bodies().getFirst().setHealth(7);
+            join("Ann");
+        });
+        then("rejoined", after(5), () -> {
+            check("Ann is back where she was", bodies().isEmpty() && who("Ann").level() == gray && Math.abs(who("Ann").getX() - raid.cornerX - 30) < 2);
+            check("with the health her body had", who("Ann").getHealth() == 7);
+            who("Ann").getInventory().clearContent();
+            Vault.equip(who("Ann"), Vault.of(server).get(IDS.get("Ann")).gear());
+            server.getPlayerList().remove(who("Ann"));
+        });
+        then("disconnected again", after(5), () -> {
+            hurt(bodies().getFirst());
+            check("a stand-in can be killed and leaves a body", bodies().size() == 1 && !Bodies.of(bodies().getFirst()).alive() && !RaidHost.inRaid(IDS.get("Ann")));
+            var contents = Bodies.contents(bodies().getFirst());
+            check("the body holds all her gear", contents.countItem(Items.DIAMOND) == 3 && contents.countItem(Items.IRON_HELMET) == 1);
+            who("Cal").getInventory().add(contents.removeItem(0, 3));
+            check("taking from a body is remembered", Bodies.of(bodies().getFirst()).gear().size() == 1);
+            join("Ann");
+        });
+        then("Ann joins after her death", after(5), () -> {
+            check("Ann is home with nothing", home("Ann") && who("Ann").getInventory().isEmpty());
+            put("Cal", 42, 2);
+            check("the van is not paid with the wrong thing", !RaidHost.used(who("Cal"), new ItemStack(Items.DIRT)));
+            check("the van takes its price", RaidHost.used(who("Cal"), who("Cal").getInventory().getItem(0)) && has(who("Cal"), Items.STICK) == 1);
+        });
+        then("van waiting", after(25), () -> check("the van waits", RaidHost.inRaid(IDS.get("Cal")) && told("Cal", "van") == RaidPayload.State.WAITING && TOLD.get("Cal").leaving().equals("van")));
+        then("van gone", after(25), () -> {
+            check("the van takes Cal home with what was found", home("Cal") && has(who("Cal"), Items.DIAMOND) == 3 && has(who("Cal"), Items.STICK) == 1);
+            check("the raid is over and its plot is being cleared", RaidHost.running(Ids.id("gray")) == 0 && RaidPlots.of(gray).book().plotOf(raid.id).isEmpty());
+            who("Bob").getInventory().add(new ItemStack(Items.TRIPWIRE_HOOK));
+            raid = begin("Bob", "Cal");
+            gray.setBlockAndUpdate(new BlockPos(raid.cornerX + 24, 1, raid.cornerZ + 40), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.POWERED, true));
+            put("Bob", 32, 2);
+            put("Cal", 22, 2);
+        });
+        then("key and lever", after(50), () -> {
+            check("the key opens the cellar and is kept", home("Bob") && has(who("Bob"), Items.TRIPWIRE_HOOK) == 1);
+            check("the lever starts the elevator", home("Cal"));
+            raid = begin("Bob", "Cal");
+            raid.ticksLeft = 3;
+        });
+        then("out of time", after(8), () -> {
+            check("out of time is missing in action", home("Bob") && home("Cal") && who("Bob").getInventory().isEmpty() && who("Cal").getInventory().isEmpty());
+            who("Bob").getInventory().add(new ItemStack(Items.EMERALD, 5));
+            who("Cal").getInventory().add(new ItemStack(Items.GOLD_INGOT, 4));
+            raid = begin("Bob", "Cal");
+            hurt(who("Bob"));
+            check("the dead leave their gear in the raid", bodies().size() == 1 && Bodies.contents(bodies().getFirst()).countItem(Items.EMERALD) == 5);
+            who("Bob").connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+        });
+        then("respawned", after(5), () -> {
+            check("the dead wake up at home with nothing", home("Bob") && who("Bob").getInventory().isEmpty());
+            // the server goes down without a word: raids are only in memory
+            who("Cal").getInventory().clearContent();
+            who("Cal").getInventory().add(new ItemStack(Items.NETHERITE_INGOT, 9));
+            RaidHost.forget();
+            RaidHost.joined(who("Cal"));
+        });
+        then("after a crash", after(5), () -> {
+            check("after a crash Cal has what they came with", home("Cal") && has(who("Cal"), Items.GOLD_INGOT) == 4 && has(who("Cal"), Items.NETHERITE_INGOT) == 0);
+            raid = begin("Cal");
+            RaidHost.stopping(server);
+            check("a stopping server sends everybody home", home("Cal") && has(who("Cal"), Items.GOLD_INGOT) == 4);
+        });
+    }
+}

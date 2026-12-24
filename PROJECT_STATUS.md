@@ -9,10 +9,10 @@ Spend: none
 
 ## First iteration
 - [x] Map dimensions, saved maps, a fresh copy for every raid and its cleanup, server self test passed across a restart (w:5)
-- [~] Workshop commands: make, visit, save and reset a map; saving and copies tested on a server, the commands not used in a client yet (w:2)
-- [ ] Raid terminal, squads and deploy, through a raid finder that can later be on another server (w:4)
-- [ ] Raid timer, four kinds of extract, death, missing in action, disconnect (w:5)
-- [ ] Gear vault: gear saved on deploy, given back after a crash, never copied (w:3)
+- [~] Workshop commands: make, visit, save and reset a map; visit and save used in a client, make and reset not yet (w:2)
+- [x] Raid terminal, squads and deploy; the lobby hands a ticket to the raid host, which can later be on another server (w:4)
+- [x] Raid timer, four kinds of extract, death, missing in action, disconnect, self test passed and one raid run in a client (w:5)
+- [~] Gear vault: gear saved on deploy and given back when a raid is cut short; the test drops raids from memory, a killed server is not tested, and gear handed to somebody who extracted before a crash can exist twice (w:3)
 - [ ] Secure pouches (w:2)
 - [ ] Marker editor and map settings file (w:4)
 - [ ] Loot containers and loose loot (w:4)
