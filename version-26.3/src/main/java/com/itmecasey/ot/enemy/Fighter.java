@@ -136,6 +136,13 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     static final int LASER = 2;
     static final int AIMING = 4;
 
+    /** Set where Armory lights the world with a flashlight, so that no glow has to stand in for it. */
+    public static boolean realLight;
+
+    public boolean flashlight() {
+        return isAlive() && (entityData.get(GEAR) & FLASHLIGHT) != 0;
+    }
+
     /** At night some have a flashlight, some a laser; which ones is always the same for one of them. */
     private void equipNight() {
         Night night = RaidHost.night(level(), position());
@@ -165,7 +172,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (roll >= either) {
             return;
         }
-        List<ItemStack> helmet = roll < thermal ? night(level, "thermal") : List.of();
+        List<ItemStack> helmet = roll < thermal ? night(level, tough ? "thermal_tough" : "thermal") : List.of();
         if (helmet.isEmpty()) {
             helmet = night(level, tough ? "night_vision_tough" : "night_vision");
         }
@@ -217,7 +224,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             Vec3 lens = from.add(way.scale(.8));
             Vec3 spot = end.subtract(way.scale(.1));
             level().addParticle(ParticleTypes.END_ROD, lens.x, lens.y, lens.z, 0, 0, 0);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < (realLight ? 0 : 3); i++) {
                 level().addParticle(BEAM, spot.x + random.nextGaussian() * .3, spot.y + random.nextGaussian() * .3, spot.z + random.nextGaussian() * .3, 0, 0, 0);
             }
         }
