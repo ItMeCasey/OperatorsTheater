@@ -108,6 +108,8 @@ final class Raid {
     final int width;
     final int length;
     final Map<UUID, Member> members = new LinkedHashMap<>();
+    /** The body of every player who fell, and the stand-in of who is away, for what was insured on them. */
+    final Map<UUID, net.minecraft.world.entity.decoration.Mannequin> bodies = new HashMap<>();
     /** The places for loot this raid fills, drawn when it was opened. */
     final LootSpots loot;
     /** Those that are not handed over yet, because their chunk was not loaded so far. */

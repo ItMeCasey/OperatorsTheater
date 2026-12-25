@@ -36,6 +36,8 @@ public final class TerminalScreen extends CoreScreen {
     private TextButton leave;
     private TextButton day;
     private TextButton night;
+    private TextButton insure;
+    private TextButton claim;
     private static final String NIGHT = "@night";
 
     public TerminalScreen(TerminalPayload now) {
@@ -92,7 +94,7 @@ public final class TerminalScreen extends CoreScreen {
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP, text("maps"), () -> now.maps().stream()
+        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP - 3 * (TextButton.HEIGHT + 4), text("maps"), () -> now.maps().stream()
             .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(pickedMap()), leader())).toList(),
             row -> pick(now.maps().get(row).id(), atNight())));
         addRenderableWidget(new RowList(x + PEOPLE, y + TOP, PEOPLE_WIDTH, SQUAD_HEIGHT, text("squad"), () -> now.squad().stream()
@@ -109,6 +111,8 @@ public final class TerminalScreen extends CoreScreen {
         int half = (INFO_WIDTH - 4) / 2;
         day = addRenderableWidget(new TextButton(x + INFO, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), false)));
         night = addRenderableWidget(new TextButton(x + INFO + half + 4, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), true)));
+        insure = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 2 * TextButton.HEIGHT - 4, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.INSURE))));
+        claim = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.CLAIM))));
         leave = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - 2 * TextButton.HEIGHT - 4, INFO_WIDTH, text("leave"), () -> send(TerminalAction.of(Kind.LEAVE))));
     }
 
@@ -125,6 +129,13 @@ public final class TerminalScreen extends CoreScreen {
             button.visible = map != null;
             button.active = map != null && leader();
         }
+        TerminalPayload.Cover cover = now.cover();
+        insure.setMessage(text(cover.scrip() ? "insure_scrip" : "insure_emeralds", cover.cost()));
+        insure.visible = cover.items() > 0;
+        insure.active = insure.visible;
+        claim.setMessage(text("claim", cover.ready()));
+        claim.visible = cover.ready() > 0;
+        claim.active = claim.visible;
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
     }

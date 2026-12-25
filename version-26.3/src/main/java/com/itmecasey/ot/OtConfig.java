@@ -14,6 +14,10 @@ public final class OtConfig {
 
     public static Supplier<Integer> raidClockRate = () -> 7;
 
+    public static Supplier<Integer> insureScrip = () -> 200;
+    public static Supplier<Integer> insureEmeralds = () -> 2;
+    public static Supplier<Integer> insuranceMinutes = () -> 10;
+
     private OtConfig() {
     }
 
@@ -25,6 +29,9 @@ public final class OtConfig {
         bossChance = b.comment("How often bosses, snipers and the Black Guard are there, as a factor on each map's own chance. 0 turns them off.").define("bossChance", 1.0, 0.0, 10.0);
         maxRaidPlayers = b.comment("How many players can be in raids on this server at once. Squads beyond it wait.").define("maxPlayersInRaids", 20, 1, 1000);
         raidClockRate = b.comment("Game minutes of raid time that pass in a real minute. 0 stops the clock.").define("raidClockMinutesPerMinute", 7, 0, 720);
+        insureScrip = b.comment("What insuring one item costs with Operator's Exchange, in scrip.").define("insureItemScrip", 200, 0, 1_000_000);
+        insureEmeralds = b.comment("What it costs without, in emeralds.").define("insureItemEmeralds", 2, 0, 2304);
+        insuranceMinutes = b.comment("Real minutes after a raid before insured gear can be claimed.").define("insuranceReturnMinutes", 10, 0, 10080);
         b.register();
     }
 }

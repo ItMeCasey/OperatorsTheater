@@ -3,6 +3,7 @@ package com.itmecasey.ot.raid;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.api.Insurance;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import java.util.Comparator;
@@ -16,6 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -96,6 +99,12 @@ public final class Terminals {
             case NOT_READY -> lobby.ready(id, false);
             case LEAVE -> lobby.leave(id);
             case ACCEPT -> lobby.accept(id, action.other());
+            case INSURE -> insure(player);
+            case CLAIM -> {
+                if (!Insurance.provided()) {
+                    InsuranceBook.give(player);
+                }
+            }
             case INVITE -> {
                 if (other != null && !RaidHost.inRaid(other.getUUID()) && lobby.invite(id, other.getUUID())) {
                     other.sendSystemMessage(Component.translatable("ot.raid.invited", player.getDisplayName()));
@@ -104,6 +113,36 @@ public final class Terminals {
             default -> {
             }
         }
+    }
+
+    private static TerminalPayload.Cover cover(ServerPlayer player) {
+        if (Insurance.provided()) {
+            return new TerminalPayload.Cover(0, 0, false, 0);
+        }
+        int items = InsuranceBook.uninsured(player);
+        return new TerminalPayload.Cover(items, items * (Scrip.there() ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get()), Scrip.there(),
+            InsuranceBook.of(player.level().getServer()).ready(player.getUUID()).size());
+    }
+
+    /** Everything carried and worn, or nothing when it cannot be paid. */
+    private static void insure(ServerPlayer player) {
+        TerminalPayload.Cover cover = cover(player);
+        if (cover.items() > 0 && (cover.scrip() ? Scrip.pay(player, cover.cost()) : emeralds(player, cover.cost()))) {
+            InsuranceBook.insureAll(player);
+        }
+    }
+
+    private static boolean emeralds(ServerPlayer player, int due) {
+        Inventory inventory = player.getInventory();
+        if (inventory.countItem(Items.EMERALD) < due) {
+            return false;
+        }
+        for (int slot = 0; slot < inventory.getContainerSize() && due > 0; slot++) {
+            if (inventory.getItem(slot).is(Items.EMERALD)) {
+                due -= inventory.removeItem(slot, due).getCount();
+            }
+        }
+        return true;
     }
 
     private static boolean near(ServerPlayer player, BlockPos at) {
@@ -147,7 +186,7 @@ public final class Terminals {
         // whole seconds, so that a countdown does not send every time
         int countdown = lobby.countdown(me);
         return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20,
-            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false));
+            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false), cover(player));
     }
 
     private static String name(MinecraftServer server, UUID id) {
