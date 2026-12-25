@@ -1,5 +1,6 @@
 package com.itmecasey.ot.progress;
 
+import com.itmecasey.ot.raid.RaidHost;
 import com.itmecasey.ot.safehouse.Safehouse;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Method;
@@ -14,13 +15,14 @@ import net.minecraft.world.entity.LivingEntity;
 import org.slf4j.Logger;
 
 /** What is heard from and told to Operator's Armory, by name: this mod does not compile against it. */
-final class ArmoryHooks {
+public final class ArmoryHooks {
     private static final Logger LOG = LogUtils.getLogger();
     /** Who was last hit in the head, and when. */
     private static final Map<UUID, Long> HEADS = new HashMap<>();
     /** The tick a shooter last landed a hit, so that the pellets of a shell count as one. */
     private static final Map<UUID, Long> LANDED = new HashMap<>();
     private static Method affect;
+    private static Method current;
 
     private ArmoryHooks() {
     }
@@ -37,6 +39,7 @@ final class ArmoryHooks {
             Skills.provide("armory.back");
             Skills.provide("armory.sway");
             GunKindSway.provide();
+            current = armory.getMethod("current");
             Consumer<Object> hit = ArmoryHooks::hit;
             armory.getMethod("onHit", Consumer.class).invoke(null, hit);
         } catch (ReflectiveOperationException e) {
@@ -70,6 +73,30 @@ final class ArmoryHooks {
         return at != null && victim.level().getGameTime() - at <= 1;
     }
 
+    /**
+     * Puts the bullet that is killing this player into their report, since Armory tells of it only afterwards. False when no bullet
+     * is.
+     */
+    public static boolean killing(ServerPlayer victim) {
+        try {
+            Object hit = current == null ? null : current.invoke(null);
+            if (hit == null || read(hit, "target") != victim) {
+                return false;
+            }
+            struck(victim, hit);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            LOG.warn("Operator's Armory would not say what hit", e);
+            current = null;
+            return false;
+        }
+    }
+
+    private static void struck(ServerPlayer victim, Object hit) throws ReflectiveOperationException {
+        RaidHost.struck(victim, (LivingEntity) read(hit, "shooter"), (String) read(hit, "zone"), (Double) read(hit, "damage"), (Boolean) read(hit, "through"),
+            String.valueOf(read(hit, "gun")), String.valueOf(read(hit, "round")));
+    }
+
     private static Object read(Object record, String name) throws ReflectiveOperationException {
         return record.getClass().getMethod(name).invoke(record);
     }
@@ -86,6 +113,7 @@ final class ArmoryHooks {
                 HEADS.put(target.getUUID(), now);
             }
             if (target instanceof ServerPlayer victim) {
+                struck(victim, hit);
                 Tracker.add(victim.getUUID(), "hits.taken", 1);
                 Tracker.add(victim.getUUID(), "hits.taken." + zone, 1);
             }

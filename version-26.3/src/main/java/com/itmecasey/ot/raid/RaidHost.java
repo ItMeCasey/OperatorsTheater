@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -160,14 +161,84 @@ public final class RaidHost {
                 UNSETTLED.remove(id);
             } else if (player.isAlive()) {
                 UNSETTLED.remove(id);
-                settle(player);
+                if (!watch(player)) {
+                    settle(player);
+                    report(player);
+                }
             }
         }
         for (Raid raid : List.copyOf(RAIDS.values())) {
             raid.tick();
+            for (Member member : raid.members.values()) {
+                ServerPlayer watcher = member.watches ? server.getPlayerList().getPlayer(member.id) : null;
+                if (watcher != null && !Watch.tick(raid, member, watcher)) {
+                    stopWatching(member, watcher);
+                }
+            }
             if (raid.over()) {
                 end(raid);
             }
+        }
+    }
+
+    /** Reports that wait until their player is done watching. */
+    private static final Map<UUID, AfterPayload> REPORTS = new java.util.HashMap<>();
+
+    private static void report(ServerPlayer player) {
+        AfterPayload report = REPORTS.remove(player.getUUID());
+        if (report != null) {
+            BarelyCorePayloads.sendToPlayer(player, report);
+        }
+    }
+
+    /** Starts a fallen player watching their squad. False when they are not to. */
+    private static boolean watch(ServerPlayer player) {
+        for (Raid raid : RAIDS.values()) {
+            Member member = raid.members.get(player.getUUID());
+            if (member != null && member.watching && !member.watches) {
+                member.watches = Watch.begin(raid, member, player);
+                member.watching = member.watches;
+                return member.watches;
+            }
+        }
+        return false;
+    }
+
+    private static void stopWatching(Member member, ServerPlayer player) {
+        member.watching = false;
+        member.watches = false;
+        Watch.end(player);
+        // home, as after any death
+        UNSETTLED.add(player.getUUID());
+    }
+
+    static void watchAction(WatchAction action, ServerPlayer player) {
+        for (Raid raid : RAIDS.values()) {
+            Member member = raid.members.get(player.getUUID());
+            if (member != null && member.watches) {
+                if (action.step() == 0) {
+                    stopWatching(member, player);
+                } else {
+                    Watch.step(raid, member, player, action.step());
+                }
+                return;
+            }
+        }
+    }
+
+    /** A bullet struck a player, for their report. */
+    public static void struck(ServerPlayer victim, @Nullable LivingEntity shooter, String zone, double damage, boolean through, String gun, String round) {
+        Raid raid = raidOf(victim.getUUID());
+        if (raid != null && victim.level() == raid.level) {
+            raid.members.get(victim.getUUID()).log.struck(victim, shooter, zone, damage, through, gun, round);
+        }
+    }
+
+    /** Something a player did that their report counts. */
+    public static void tally(UUID player, String key, double amount) {
+        Raid raid = raidOf(player);
+        if (raid != null) {
+            raid.members.get(player).log.count(key, amount);
         }
     }
 
@@ -191,7 +262,7 @@ public final class RaidHost {
             }
             ServerPlayer player = server.getPlayerList().getPlayer(member.id);
             if (player != null) {
-                after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty());
+                BarelyCorePayloads.sendToPlayer(player, after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty(), Component.empty()));
             } else {
                 gone(raid, member, "missing");
             }
@@ -245,7 +316,7 @@ public final class RaidHost {
         member.fate = SquadPayload.State.OUT;
         player.closeContainer();
         Vault vault = Vault.of(raid.level.getServer());
-        after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty());
+        BarelyCorePayloads.sendToPlayer(player, after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty(), Component.empty()));
         InsuranceBook.clear(player);
         Vault.Entry entry = vault.get(member.id);
         List<ItemStackWithSlot> found = entry.scav() ? Vault.carried(player) : List.of();
@@ -313,6 +384,14 @@ public final class RaidHost {
     }
 
     static void left(ServerPlayer player) {
+        for (Raid each : RAIDS.values()) {
+            Member fallen = each.members.get(player.getUUID());
+            if (fallen != null && fallen.watching) {
+                fallen.watching = false;
+                fallen.watches = false;
+                player.setCamera(player);
+            }
+        }
         Raid raid = raidOf(player.getUUID());
         if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
             Member member = raid.members.get(player.getUUID());
@@ -347,15 +426,12 @@ public final class RaidHost {
     }
 
     /** Tells a player how it went, while the vault still knows what they took in. */
-    private static void after(Raid raid, Member member, ServerPlayer player, AfterPayload.Outcome outcome, Component killer) {
+    private static AfterPayload after(Raid raid, Member member, ServerPlayer player, AfterPayload.Outcome outcome, Component killer, Component cause) {
         MinecraftServer server = raid.level.getServer();
         Vault.Entry entry = Vault.of(server).get(member.id);
-        if (entry == null) {
-            return;
-        }
         int items = 0;
         double value = -1;
-        if (outcome == AfterPayload.Outcome.EXTRACTED) {
+        if (outcome == AfterPayload.Outcome.EXTRACTED && entry != null) {
             List<ItemStackWithSlot> now = Vault.carried(player);
             List<ItemStackWithSlot> before = raid.scav ? member.kit : entry.gear();
             items = Worth.gained(server.registryAccess(), before, now);
@@ -365,7 +441,8 @@ public final class RaidHost {
             }
         }
         com.itmecasey.ot.progress.Tracker.raidOver(member.id, outcome.name().toLowerCase(java.util.Locale.ROOT), raid.map, (member.arrived - raid.ticksLeft) / 20, items, value);
-        BarelyCorePayloads.sendToPlayer(player, new AfterPayload(raid.map.toString(), outcome, (member.arrived - raid.ticksLeft) / 20, member.kills, items, (int) Math.round(value), killer));
+        return new AfterPayload(raid.map.toString(), outcome, (member.arrived - raid.ticksLeft) / 20, member.kills, items, (int) Math.round(value), killer, cause,
+            List.copyOf(member.log.hits), member.log.lines(player));
     }
 
     /** Counts a kill for the player who did it, when both are in the same raid. */
@@ -378,7 +455,8 @@ public final class RaidHost {
         }
     }
 
-    static void died(LivingEntity entity, @Nullable Entity attacker) {
+    static void died(LivingEntity entity, DamageSource source) {
+        Entity attacker = source.getEntity();
         credit(attacker, entity);
         if (entity instanceof Fighter) {
             RAIDS.values().stream().filter(raid -> raid.level == entity.level()).forEach(raid -> raid.enemies.fell(entity.getUUID()));
@@ -391,8 +469,18 @@ public final class RaidHost {
                 player.getInventory().clearContent();
                 // before Armory would drop the rig and the backpack: the body has them
                 Worn.strip(player);
-                after(raid, raid.members.get(player.getUUID()), player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName());
+                Member member = raid.members.get(player.getUUID());
+                // the bullet that killed is only told about after the death, so it is asked for now
+                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player) ? member.log.hits.getLast().weapon() : null;
+                AfterPayload report = after(raid, member, player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName(),
+                    cause != null ? cause : source.getLocalizedDeathMessage(player));
                 lost(raid, player.getUUID());
+                if (Watch.mates(raid, member).isEmpty()) {
+                    BarelyCorePayloads.sendToPlayer(player, report);
+                } else {
+                    member.watching = true;
+                    REPORTS.put(player.getUUID(), report);
+                }
                 BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
             }
         } else if (entity instanceof Mannequin standIn && Bodies.of(standIn) instanceof Bodies.Body body && body.alive()) {
@@ -462,6 +550,13 @@ public final class RaidHost {
         List<Raid> raids = List.copyOf(RAIDS.values());
         RAIDS.clear();
         for (Raid raid : raids) {
+            for (Member member : raid.members.values()) {
+                ServerPlayer watcher = member.watches ? server.getPlayerList().getPlayer(member.id) : null;
+                if (watcher != null) {
+                    Watch.end(watcher);
+                    settle(watcher);
+                }
+            }
             // those who fell lost their gear already; the others get theirs back
             raid.members.values().stream().filter(member -> !member.done).forEach(member -> raid.bodies.remove(member.id));
             insurance(raid);
@@ -474,5 +569,6 @@ public final class RaidHost {
             }
         }
         UNSETTLED.clear();
+        REPORTS.clear();
     }
 }

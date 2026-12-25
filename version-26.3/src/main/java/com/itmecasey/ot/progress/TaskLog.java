@@ -38,6 +38,11 @@ public final class TaskLog {
     private TaskLog() {
     }
 
+    /** The player's tasks as they stand, for the raid report too. */
+    public static List<Task> tasks(ServerPlayer player) {
+        return of(player);
+    }
+
     static List<Task> of(ServerPlayer player) {
         List<Task> out = new ArrayList<>();
         if (broken || !BarelyCoreMods.isLoaded("oe")) {

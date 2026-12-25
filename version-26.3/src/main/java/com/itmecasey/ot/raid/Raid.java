@@ -58,6 +58,18 @@ final class Raid {
         final int squad;
         final Vec3 start;
         String name = "";
+        final RaidLog log = new RaidLog();
+        /** Fallen and watching their squad, or about to once they are back; and whether it has begun. */
+        boolean watching;
+        boolean watches;
+        int watched;
+        int watchFor;
+        java.util.@Nullable UUID watchedId;
+
+        String name(ServerPlayer mate) {
+            return mate.getGameProfile().name();
+        }
+
         /** The kit a scav run started with. */
         java.util.List<net.minecraft.world.ItemStackWithSlot> kit = java.util.List.of();
         /** Whether they are on the map. Before that their start is being loaded, and they are still where they were. */
@@ -582,6 +594,7 @@ final class Raid {
 
     private void arrive(Member member, ServerPlayer player) {
         member.there = true;
+        member.log.start(player);
         member.name = player.getGameProfile().name();
         member.arrived = ticksLeft;
         member.sent = RaidPayload.OVER;

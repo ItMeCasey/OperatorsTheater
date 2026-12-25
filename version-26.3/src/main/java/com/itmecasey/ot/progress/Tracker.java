@@ -75,6 +75,9 @@ public final class Tracker {
 
     /** Adds to a statistic. Anybody may call it, for a player who is here or not. */
     public static void add(UUID player, String key, double amount) {
+        if (amount > 0) {
+            RaidHost.tally(player, key, amount);
+        }
         if (counting() && amount > 0) {
             Records.get(server).add(player, key, amount);
             Skills.learn(server, player, key, amount * RaidHost.experience(player));

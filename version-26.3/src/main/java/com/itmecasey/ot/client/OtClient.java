@@ -49,6 +49,16 @@ public final class OtClient {
         Raids.onSky = SkyView::update;
         BarelyCoreClient.tick(SkyView::tick);
         BarelyCoreClient.clientLeave(SkyView::clear);
+        Raids.onWatch = WatchView::update;
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(new KeyMapping("key.ot.watch_next", InputConstants.KEY_RIGHT, KEYS), minecraft -> WatchView.press(1));
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(new KeyMapping("key.ot.watch_previous", InputConstants.KEY_LEFT, KEYS), minecraft -> WatchView.press(-1));
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(new KeyMapping("key.ot.watch_stop", InputConstants.KEY_BACKSPACE, KEYS), minecraft -> WatchView.press(0));
+        BarelyCoreClient.tick(WatchView::tick);
+        BarelyCoreClient.clientLeave(WatchView::clear);
+        BarelyCoreClient.hudLayer(Ids.id("watch"), WatchView::draw);
         Raids.onMap = payload -> map = payload;
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(MAP, minecraft -> {

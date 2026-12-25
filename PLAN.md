@@ -162,7 +162,9 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Raid map** (key M): `scripts/overview.py` draws each map from above out of its map file, Metro once for each floor; the server says where the copy and the ways out are. Run it again after a map is rebuilt.
 
-**After a raid** the player gets a screen with the time, kills, what they gained (its value in scrip with Operator's Exchange) and who killed them.
+**After a raid** the player gets a report: on a body, where bullets hit them, each with damage (or stopped by armor), weapon, round, distance and attacker; who killed them and with what; and time, kills, shots, hits, accuracy, headshot hits, damage dealt and taken, distance walked, containers and bodies searched, loot picked up, skill XP, tasks progressed, and on extraction the items gained and their value. During play nothing shows where a hit came from.
+
+**Watching:** a player who dies while squad mates are alive watches them through their eyes (arrow keys change, Backspace stops) and gets the report afterwards. Nobody else can be watched and the camera cannot be moved. What a watcher sees has no held gun and none of the mate's HUD.
 
 **Weather and ambience** come from `raid_mood/<map>.json`: weighted weather, one drawn per raid and shown to its players only, and sounds of the game heard now and then from around them.
 

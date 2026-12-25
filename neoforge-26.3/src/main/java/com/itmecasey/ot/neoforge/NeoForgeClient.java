@@ -3,6 +3,7 @@ package com.itmecasey.ot.neoforge;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.client.OtClient;
 import com.itmecasey.ot.client.RaidView;
+import com.itmecasey.ot.client.WatchView;
 import com.itmecasey.ot.client.SkyView;
 import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.bus.api.IEventBus; // core-bypass: Core registers keys but not their category
@@ -40,7 +41,7 @@ final class NeoForgeClient {
         // core-bypass: Core has nothing for name tags
         NeoForge.EVENT_BUS.addListener(RenderNameTagEvent.DoRender.class, event -> {
             var type = event.getEntityRenderState().entityType;
-            if (RaidView.inRaid() && (type == EntityTypes.PLAYER || type == EntityTypes.MANNEQUIN)) {
+            if ((RaidView.inRaid() || WatchView.watching()) && (type == EntityTypes.PLAYER || type == EntityTypes.MANNEQUIN)) {
                 event.setCanceled(true);
             }
         });

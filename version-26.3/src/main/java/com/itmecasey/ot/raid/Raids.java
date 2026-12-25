@@ -20,6 +20,9 @@ public final class Raids {
     public static Consumer<SquadPayload> onSquad = payload -> {
     };
 
+    public static Consumer<WatchPayload> onWatch = payload -> {
+    };
+
     public static Consumer<MapPayload> onMap = payload -> {
     };
 
@@ -54,6 +57,8 @@ public final class Raids {
         BarelyCorePayloads.playToClient(SkyPayload.TYPE, SkyPayload.CODEC, (payload, player) -> onSky.accept(payload));
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
         BarelyCorePayloads.playToClient(SquadPayload.TYPE, SquadPayload.CODEC, (payload, player) -> onSquad.accept(payload));
+        BarelyCorePayloads.playToClient(WatchPayload.TYPE, WatchPayload.CODEC, (payload, player) -> onWatch.accept(payload));
+        BarelyCorePayloads.playToServer(WatchAction.TYPE, WatchAction.CODEC, RaidHost::watchAction);
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
         BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);
@@ -84,7 +89,7 @@ public final class Raids {
             RaidHost.left(player);
         });
         BarelyCoreEvents.playerChangeDimension(RaidHost::changedDimension);
-        BarelyCoreEvents.livingDeath((entity, source) -> RaidHost.died(entity, source.getEntity()));
+        BarelyCoreEvents.livingDeath((entity, source) -> RaidHost.died(entity, source));
         BarelyCoreEvents.rightClickItem((player, level, hand) ->
             player instanceof ServerPlayer server && RaidHost.used(server, player.getItemInHand(hand)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
         BarelyCoreEntities.onJoin(RaidHost::appeared);
