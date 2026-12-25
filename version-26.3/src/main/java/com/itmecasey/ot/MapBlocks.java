@@ -1,0 +1,286 @@
+package com.itmecasey.ot;
+
+import com.itmecasey.ot.block.BarbedWireBlock;
+import com.itmecasey.ot.block.CatwalkBlock;
+import com.itmecasey.ot.block.ConnectingBlock;
+import com.itmecasey.ot.block.PlantBlock;
+import com.itmecasey.ot.block.PropBlock;
+import com.itmecasey.ot.block.RailingBlock;
+import com.itmecasey.ot.block.RollingDoorBlock;
+import com.itmecasey.ot.block.TrackBlock;
+import com.itmecasey.ot.block.VehicleBlock;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * What the maps are built from. Models, textures, names, tags and loot tables of the same names come from {@code scripts/blocks.py}. The
+ * names can be listed at any time; the blocks are made when the registry asks for them.
+ */
+public final class MapBlocks {
+    private static final Map<String, Function<Properties, Block>> MAKERS = new LinkedHashMap<>();
+    private static final Map<String, Block> MADE = new LinkedHashMap<>();
+
+    private MapBlocks() {
+    }
+
+    static {
+        for (String name : List.of("stained_concrete", "cracked_concrete", "mossy_concrete", "oily_concrete", "factory_brick", "cracked_factory_brick", "painted_brick", "whitewashed_brick",
+            "wall_tiles", "floor_tiles", "cracked_floor_tiles", "asphalt", "cracked_asphalt", "roof_felt", "office_plaster", "ceiling_panel",
+            "cliff_rock", "mossy_cliff_rock", "cut_stone", "cobbled_street", "town_stone", "ochre_plaster", "rose_plaster", "roof_tiles", "metro_tiles", "green_metro_tiles", "platform_edge")) {
+            add(name, p -> new Block(stone(p)));
+        }
+        for (String name : List.of("corrugated_metal", "blue_corrugated_metal", "rusted_corrugated_metal", "steel_plate", "rusted_plate", "diamond_plate", "hull_plate",
+            "red_conex", "red_conex_door", "blue_conex", "blue_conex_door", "green_conex", "green_conex_door", "gray_conex", "gray_conex_door")) {
+            add(name, p -> new Block(metal(p)));
+        }
+        add("wood_floor", p -> new Block(wood(p)));
+        add("weathered_planks", p -> new Block(wood(p)));
+        add("pine_needles", p -> new Block(p.strength(0.2F).sound(SoundType.GRASS).noOcclusion()));
+        for (String name : List.of("bush", "hedge", "autumn_leaves", "green_leaves")) {
+            add(name, p -> new Block(p.strength(0.2F).sound(SoundType.GRASS).noOcclusion()));
+        }
+        add("shingle", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
+        add("mud", p -> new Block(p.strength(0.6F).sound(SoundType.MUD)));
+        add("packed_dirt", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
+        add("dead_turf", p -> new Block(p.strength(0.6F).sound(SoundType.GRASS)));
+        add("ballast", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
+        for (String name : List.of("stained_concrete_slab", "factory_brick_slab", "roof_felt_slab", "roof_tiles_slab", "town_stone_slab", "cliff_rock_slab", "cobbled_street_slab", "asphalt_slab", "cracked_asphalt_slab")) {
+            add(name, p -> new SlabBlock(stone(p)));
+        }
+        add("dead_turf_slab", p -> new SlabBlock(p.strength(0.6F).sound(SoundType.GRASS)));
+        add("packed_dirt_slab", p -> new SlabBlock(p.strength(0.6F).sound(SoundType.GRAVEL)));
+        for (String name : List.of("corrugated_metal_slab", "rusted_corrugated_metal_slab", "steel_plate_slab")) {
+            add(name, p -> new SlabBlock(metal(p)));
+        }
+        add("weathered_planks_slab", p -> new SlabBlock(wood(p)));
+        add("weathered_planks_stairs", p -> new StairBlock(get("weathered_planks").defaultBlockState(), wood(p)));
+        add("roof_tiles_stairs", p -> new StairBlock(get("roof_tiles").defaultBlockState(), stone(p)));
+        add("town_stone_stairs", p -> new StairBlock(get("town_stone").defaultBlockState(), stone(p)));
+        add("cliff_rock_stairs", p -> new StairBlock(get("cliff_rock").defaultBlockState(), stone(p)));
+        add("stained_concrete_stairs", p -> new StairBlock(get("stained_concrete").defaultBlockState(), stone(p)));
+        add("factory_brick_stairs", p -> new StairBlock(get("factory_brick").defaultBlockState(), stone(p)));
+        add("corrugated_metal_stairs", p -> new StairBlock(get("corrugated_metal").defaultBlockState(), metal(p)));
+        add("rusted_corrugated_metal_stairs", p -> new StairBlock(get("rusted_corrugated_metal").defaultBlockState(), metal(p)));
+
+        add("steel_beam", p -> new RotatedPillarBlock(metal(p).noOcclusion()));
+        add("dead_log", p -> new RotatedPillarBlock(wood(p).noOcclusion()));
+        add("timber_beam", p -> new RotatedPillarBlock(wood(p).noOcclusion()));
+        add("railway_track", p -> new TrackBlock(metal(p).noOcclusion()));
+        add("rusted_pipe", p -> new ConnectingBlock(6, metal(p).noOcclusion()));
+        add("painted_pipe", p -> new ConnectingBlock(6, metal(p).noOcclusion()));
+        add("thin_pipe", p -> new ConnectingBlock(3, metal(p).noOcclusion()));
+        add("air_duct", p -> new ConnectingBlock(12, metal(p).noOcclusion()));
+        add("dead_branch", p -> new ConnectingBlock(4, wood(p).noOcclusion()));
+
+        add("catwalk", p -> new CatwalkBlock(metal(p).noOcclusion()));
+        prop("catwalk_stairs", Shapes.or(Block.box(0, 0, 8, 16, 8, 16), Block.box(0, 8, 0, 16, 16, 8)), MapBlocks::metal);
+        add("railing", p -> new RailingBlock(metal(p).noOcclusion()));
+        add("steel_ladder", p -> new LadderBlock(metal(p).noOcclusion()));
+        add("industrial_window", p -> new IronBarsBlock(p.strength(0.6F).sound(SoundType.GLASS).noOcclusion()));
+        add("broken_industrial_window", p -> new IronBarsBlock(p.strength(0.6F).sound(SoundType.GLASS).noOcclusion()));
+        add("chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("torn_chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("chain_link_post", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("razor_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("concrete_fence", p -> new IronBarsBlock(stone(p).noOcclusion()));
+        add("sheet_metal_fence", p -> new IronBarsBlock(metal(p).noOcclusion()));
+        add("board_fence", p -> new IronBarsBlock(wood(p).noOcclusion()));
+        add("barbed_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.CHAIN).noOcclusion()));
+        // copper's set: a metal door that opens by hand
+        add("steel_door", p -> new DoorBlock(BlockSetType.COPPER, metal(p).noOcclusion()));
+        add("office_door", p -> new DoorBlock(BlockSetType.OAK, wood(p).noOcclusion()));
+        add("rolling_door", p -> new RollingDoorBlock(metal(p).noOcclusion()));
+
+        prop("pallet", Block.box(0, 0, 0, 16, 4, 16), MapBlocks::wood);
+        prop("pallet_stack", Shapes.block(), MapBlocks::wood);
+        prop("blue_drum", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        prop("rusted_drum", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        prop("fallen_drum", Block.box(0, 0, 2, 16, 12, 14), MapBlocks::metal);
+        prop("metal_shelf", Block.box(0, 0, 4, 16, 16, 16), MapBlocks::metal);
+        prop("workbench", Block.box(0, 0, 1, 16, 13, 16), MapBlocks::wood);
+        prop("lathe", Block.box(0, 0, 2, 16, 15, 16), MapBlocks::metal);
+        prop("press", Block.box(0, 0, 3, 16, 16, 16), MapBlocks::metal);
+        prop("control_panel", Shapes.or(Block.box(0, 0, 3, 16, 10, 15), Block.box(1, 10, 9, 15, 16, 15)), MapBlocks::metal);
+        prop("electrical_cabinet", Block.box(0, 0, 4, 16, 16, 16), MapBlocks::metal);
+        prop("conveyor", Block.box(0, 0, 0, 16, 12, 16), MapBlocks::metal);
+        prop("office_desk", Block.box(0, 0, 1, 16, 12, 15), MapBlocks::wood);
+        prop("office_chair", Shapes.or(Block.box(2, 0, 2, 14, 9, 14), Block.box(2, 9, 11, 14, 16, 14)), MapBlocks::wood);
+        prop("work_light", Block.box(2, 0, 4, 14, 16, 12), p -> metal(p).lightLevel(state -> 15));
+        prop("tube_light", Block.box(5, 13, 0, 11, 16, 16), p -> metal(p).lightLevel(state -> 14).noCollision());
+        prop("broken_tube_light", Block.box(5, 13, 0, 11, 16, 16), p -> metal(p).noCollision());
+        prop("exit_sign", Block.box(1, 4, 14, 15, 12, 16), p -> metal(p).lightLevel(state -> 7).noCollision());
+        prop("warning_sign", Block.box(2, 2, 15, 14, 14, 16), p -> metal(p).noCollision());
+        prop("concrete_barrier", Block.box(0, 0, 3, 16, 14, 13), MapBlocks::stone);
+        prop("cinder_blocks", Block.box(0, 0, 1, 16, 8, 15), MapBlocks::stone);
+        prop("tire_stack", Block.box(1, 0, 1, 15, 13, 15), p -> p.strength(1).sound(SoundType.WOOL));
+        prop("cable_reel", Shapes.block(), MapBlocks::wood);
+        prop("gas_cylinders", Block.box(1, 0, 3, 15, 15, 16), MapBlocks::metal);
+        prop("concrete_rubble", Block.box(0, 0, 0, 16, 7, 16), MapBlocks::stone);
+        prop("brick_rubble", Block.box(0, 0, 0, 16, 7, 16), MapBlocks::stone);
+        prop("metal_scrap", Block.box(0, 0, 0, 16, 6, 16), MapBlocks::metal);
+        prop("radiator", Block.box(0, 0, 12, 16, 14, 16), MapBlocks::metal);
+        prop("wooden_crate", Shapes.block(), MapBlocks::wood);
+        prop("buffer_stop", Block.box(0, 0, 1, 16, 13, 16), MapBlocks::metal);
+        prop("valve", Block.box(3, 3, 4, 13, 13, 16), p -> metal(p).noCollision());
+        prop("bunk_bed", Block.box(0, 0, 0, 16, 16, 16), MapBlocks::wood);
+
+        prop("trash_bin", Block.box(3, 0, 3, 13, 16, 13), MapBlocks::metal);
+        prop("wheelie_bin", Block.box(2, 0, 2, 14, 16, 15), MapBlocks::soft);
+        prop("trash_bags", Block.box(1, 0, 1, 15, 7, 15), MapBlocks::soft);
+        prop("litter", Block.box(0, 0, 0, 16, 1, 16), p -> soft(p).noCollision());
+        prop("cardboard_boxes", Block.box(1, 0, 1, 15, 13, 15), MapBlocks::soft);
+        prop("firewood_pile", Block.box(0, 0, 1, 16, 14, 15), MapBlocks::wood);
+        prop("plank_stack", Block.box(0, 0, 2, 16, 10, 14), MapBlocks::wood);
+        prop("old_tire", Block.box(1, 0, 1, 15, 4, 15), MapBlocks::soft);
+        prop("tire_pile", Block.box(0, 0, 0, 16, 11, 16), MapBlocks::soft);
+        prop("burn_barrel", Block.box(2, 0, 2, 14, 14, 14), MapBlocks::metal);
+        prop("shopping_cart", Block.box(3, 0, 0, 13, 15, 16), MapBlocks::metal);
+        prop("mattress", Block.box(0, 0, 1, 16, 5, 15), MapBlocks::soft);
+        prop("jerry_cans", Block.box(1, 0, 3, 15, 9, 13), MapBlocks::metal);
+        prop("traffic_cone", Block.box(3, 0, 3, 13, 12, 13), MapBlocks::soft);
+        prop("washing_machine", Block.box(1, 0, 1, 15, 15, 15), MapBlocks::metal);
+        prop("paint_buckets", Block.box(1, 0, 2, 15, 7, 14), MapBlocks::metal);
+        prop("brick_pallet", Block.box(0, 0, 0, 16, 13, 16), MapBlocks::stone);
+        prop("lamp_post", Block.box(6, 0, 6, 10, 16, 10), MapBlocks::metal);
+        prop("street_lamp", Block.box(4, 0, 0, 12, 12, 16), p -> metal(p).lightLevel(state -> 15));
+        prop("broken_street_lamp", Block.box(4, 0, 0, 12, 12, 16), MapBlocks::metal);
+        prop("flood_light", Block.box(0, 0, 4, 16, 14, 12), p -> metal(p).lightLevel(state -> 15));
+        prop("broken_flood_light", Block.box(0, 0, 4, 16, 14, 12), MapBlocks::metal);
+        prop("wall_lamp", Block.box(4, 3, 9, 12, 13, 16), p -> metal(p).lightLevel(state -> 12).noCollision());
+        prop("broken_wall_lamp", Block.box(4, 3, 9, 12, 13, 16), p -> metal(p).noCollision());
+        prop("hanging_lamp", Block.box(2, 4, 2, 14, 16, 14), p -> metal(p).lightLevel(state -> 14).noCollision());
+        prop("broken_hanging_lamp", Block.box(2, 4, 2, 14, 16, 14), p -> metal(p).noCollision());
+        prop("emergency_light", Block.box(4, 5, 11, 12, 11, 16), p -> metal(p).lightLevel(state -> 6).noCollision());
+        prop("broken_emergency_light", Block.box(4, 5, 11, 12, 11, 16), p -> metal(p).noCollision());
+        prop("floor_lamp", Block.box(4, 0, 4, 12, 16, 12), p -> metal(p).lightLevel(state -> 11));
+        prop("broken_floor_lamp", Block.box(4, 0, 4, 12, 16, 12), MapBlocks::metal);
+        prop("ibc_tote", Shapes.block(), MapBlocks::metal);
+        prop("dirty_ibc_tote", Shapes.block(), MapBlocks::metal);
+        prop("armchair", Shapes.or(Block.box(1, 0, 1, 15, 8, 15), Block.box(1, 8, 11, 15, 16, 15)), MapBlocks::soft);
+        prop("dining_table", Block.box(0, 0, 0, 16, 13, 16), MapBlocks::wood);
+        prop("wooden_chair", Shapes.or(Block.box(3, 0, 3, 13, 8, 13), Block.box(3, 8, 11, 13, 16, 13)), MapBlocks::wood);
+        prop("coffee_table", Block.box(0, 0, 2, 16, 8, 14), MapBlocks::wood);
+        prop("kitchen_counter", Block.box(0, 0, 2, 16, 15, 16), MapBlocks::wood);
+        prop("kitchen_sink", Block.box(0, 0, 2, 16, 16, 16), MapBlocks::wood);
+        prop("stove", Block.box(1, 0, 2, 15, 15, 16), MapBlocks::metal);
+        prop("television", Block.box(0, 0, 2, 16, 15, 15), MapBlocks::wood);
+        prop("toilet", Block.box(3, 0, 2, 13, 15, 16), MapBlocks::stone);
+        prop("washbasin", Block.box(2, 0, 5, 14, 14, 16), MapBlocks::stone);
+        prop("filing_cabinet", Block.box(2, 0, 2, 14, 16, 16), MapBlocks::metal);
+        prop("dresser", Block.box(0, 0, 4, 16, 14, 16), MapBlocks::wood);
+        for (String name : List.of("red_drum", "yellow_drum", "green_drum")) {
+            prop(name, Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        }
+        prop("wooden_barrel", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::wood);
+        prop("drum_pallet", Shapes.block(), MapBlocks::metal);
+        prop("power_pole", Block.box(5, 0, 5, 11, 16, 11), MapBlocks::wood);
+        prop("power_pole_top", Shapes.or(Block.box(5, 0, 5, 11, 16, 11), Block.box(0, 8, 6, 16, 11, 10)), MapBlocks::wood);
+        prop("power_pole_transformer", Shapes.or(Block.box(5, 0, 5, 11, 16, 11), Block.box(3, 1, 0, 13, 14, 6)), MapBlocks::wood);
+        prop("power_line", Block.box(0, 11, 0, 16, 13, 16), p -> p.strength(1).sound(SoundType.CHAIN).noCollision());
+        prop("low_power_line", Block.box(0, 3, 0, 16, 5, 16), p -> p.strength(1).sound(SoundType.CHAIN).noCollision());
+        prop("fallen_leaves", Block.box(0, 0, 0, 16, 1, 16), p -> p.instabreak().sound(SoundType.GRASS).noCollision());
+        prop("tree_stump", Block.box(2, 0, 2, 14, 9, 14), MapBlocks::wood);
+        prop("sandbags", Block.box(0, 0, 3, 16, 13, 13), p -> p.strength(1).sound(SoundType.SAND));
+        prop("turnstile", Shapes.or(Block.box(0, 0, 1, 6, 15, 15), Block.box(6, 9, 7, 16, 11, 9)), MapBlocks::metal);
+        prop("bollard", Block.box(2, 0, 2, 14, 13, 14), MapBlocks::metal);
+        prop("park_bench", Shapes.or(Block.box(0, 0, 3, 16, 8, 13), Block.box(0, 8, 11, 16, 16, 14)), MapBlocks::wood);
+        prop("headstone", Block.box(1, 0, 4, 15, 15, 13), MapBlocks::stone);
+        prop("mine_cart", Block.box(0, 0, 0, 16, 14, 16), MapBlocks::metal);
+
+        plant("dead_grass", 9, false);
+        plant("tall_dead_grass", 15, false);
+        plant("weeds", 8, false);
+        plant("brambles", 14, true);
+        // width, length, height in blocks and what stands in the way; the scripts read these lines
+        vehicle("burnt_car", 2, 4, 2, new double[][] {{2, 0, 1, 30, 13, 63}, {4, 13, 19, 28, 24, 49}});
+        vehicle("abandoned_car", 2, 4, 2, new double[][] {{2, 0, 1, 30, 13, 63}, {4, 13, 19, 28, 24, 49}});
+        vehicle("pickup_wreck", 2, 5, 2, new double[][] {{1, 0, 1, 31, 15, 79}, {3, 15, 20, 29, 29, 43}, {1, 15, 44, 31, 20, 79}});
+        vehicle("van_wreck", 2, 5, 3, new double[][] {{1, 0, 1, 31, 18, 79}, {1, 18, 12, 31, 38, 79}});
+        vehicle("truck_wreck", 3, 7, 3, new double[][] {{3, 0, 2, 45, 22, 110}, {4, 22, 14, 44, 40, 40}, {3, 22, 44, 45, 34, 110}});
+        vehicle("forklift_wreck", 2, 3, 3, new double[][] {{4, 0, 16, 28, 18, 47}, {4, 18, 18, 28, 37, 42}, {6, 0, 10, 26, 40, 16}, {8, 0, 0, 24, 3, 10}});
+
+        vehicle("tanker_wreck", 3, 9, 3, new double[][] {{3, 0, 2, 45, 22, 142}, {4, 22, 14, 44, 40, 40}, {4, 22, 46, 44, 46, 142}});
+        vehicle("sofa", 2, 1, 1, new double[][] {{1, 0, 1, 31, 8, 15}, {1, 8, 11, 31, 16, 15}});
+        vehicle("single_bed", 1, 2, 1, new double[][] {{0, 0, 0, 16, 9, 32}});
+        vehicle("bathtub", 1, 2, 1, new double[][] {{1, 0, 1, 15, 10, 31}});
+        vehicle("fridge", 1, 1, 2, new double[][] {{1, 0, 2, 15, 30, 16}});
+        vehicle("lockers", 1, 1, 2, new double[][] {{0, 0, 5, 16, 31, 16}});
+        vehicle("bookcase", 1, 1, 2, new double[][] {{0, 0, 7, 16, 31, 16}});
+        vehicle("wardrobe", 2, 1, 2, new double[][] {{1, 0, 4, 31, 31, 16}});
+        vehicle("dumpster", 3, 2, 2, new double[][] {{1, 0, 3, 47, 19, 29}, {1, 19, 12, 47, 24, 29}});
+
+        plant("nettles", 13, false);
+        plant("thistles", 14, false);
+        plant("ferns", 11, false);
+        plant("reeds", 15, false);
+        plant("dry_fern", 10, false);
+        plant("bare_shrub", 14, false);
+        // without random ticks it never spreads
+        add("ivy", p -> new VineBlock(p.replaceable().noCollision().strength(0.2F).sound(SoundType.VINE)));
+    }
+
+    private static void add(String name, Function<Properties, Block> maker) {
+        MAKERS.put(name, maker);
+    }
+
+    private static void prop(String name, VoxelShape north, Function<Properties, Properties> material) {
+        add(name, p -> new PropBlock(north, material.apply(p).noOcclusion()));
+    }
+
+    private static void vehicle(String name, int width, int length, int height, double[][] boxes) {
+        add(name, p -> new VehicleBlock(width, length, height, boxes, metal(p).noOcclusion().pushReaction(PushReaction.IMMOVEABLE)));
+    }
+
+    private static void plant(String name, double height, boolean thorns) {
+        add(name, p -> new PlantBlock(height, thorns, p.replaceable().noCollision().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)));
+    }
+
+    private static Properties stone(Properties p) {
+        return p.strength(2, 6).sound(SoundType.STONE).requiresCorrectToolForDrops();
+    }
+
+    private static Properties metal(Properties p) {
+        return p.strength(3, 6).sound(SoundType.METAL).requiresCorrectToolForDrops();
+    }
+
+    private static Properties soft(Properties p) {
+        return p.strength(0.6F).sound(SoundType.WOOL);
+    }
+
+    private static Properties wood(Properties p) {
+        return p.strength(2, 3).sound(SoundType.WOOD);
+    }
+
+    public static List<String> names() {
+        return List.copyOf(MAKERS.keySet());
+    }
+
+    /** Only while the registries are open or after. */
+    public static Block get(String name) {
+        Block made = MADE.get(name);
+        if (made == null) {
+            made = MAKERS.get(name).apply(Properties.of().setId(ResourceKey.create(Registries.BLOCK, Ids.id(name))));
+            MADE.put(name, made);
+        }
+        return made;
+    }
+}

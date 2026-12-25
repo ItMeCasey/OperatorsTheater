@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Block;
 /** Names what there is to register, and only touches {@link OtContent} once the registries ask for it. */
 final class Registration {
     private static final String TERMINAL = "raid_terminal";
-    private static final List<String> NAMES = Stream.concat(Stream.of(TERMINAL), FactoryBlocks.names().stream()).toList();
+    private static final List<String> NAMES = Stream.concat(Stream.of(TERMINAL), MapBlocks.names().stream()).toList();
 
     private Registration() {
     }
@@ -28,6 +28,6 @@ final class Registration {
     }
 
     private static Block block(String name) {
-        return name.equals(TERMINAL) ? OtContent.TERMINAL : FactoryBlocks.get(name);
+        return name.equals(TERMINAL) ? OtContent.TERMINAL : MapBlocks.get(name);
     }
 }

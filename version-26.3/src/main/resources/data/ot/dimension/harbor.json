@@ -1,0 +1,9 @@
+{
+  "type": "ot:harbor",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:harbor",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}

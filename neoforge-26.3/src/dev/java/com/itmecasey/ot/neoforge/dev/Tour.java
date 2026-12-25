@@ -2,7 +2,7 @@ package com.itmecasey.ot.neoforge.dev;
 
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
-import com.itmecasey.ot.FactoryBlocks;
+import com.itmecasey.ot.MapBlocks;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.RaidTerminalBlock;
@@ -18,6 +18,8 @@ import com.itmecasey.ot.raid.TerminalPayload;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -170,9 +172,9 @@ public final class Tour {
         minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false));
     }
 
-    /** Every block of the factory in rows, then the map itself from its workshop. */
-    private static void factory() {
-        List<String> names = FactoryBlocks.names();
+    /** Every block of the maps in rows. */
+    private static void shelf() {
+        List<String> names = MapBlocks.names();
         then(1, () -> {
             command("time set noon");
             command("recipe give @s *");
@@ -180,7 +182,7 @@ public final class Tour {
             command("fill -4 " + (g - 1) + " -4 44 " + (g - 1) + " 26 minecraft:smooth_stone");
             onServer(player -> {
                 for (int i = 0; i < names.size(); i++) {
-                    Block block = FactoryBlocks.get(names.get(i));
+                    Block block = MapBlocks.get(names.get(i));
                     BlockPos at = new BlockPos(i % 16 * 2 + 2, g, i / 16 * 4);
                     BlockState state = block.defaultBlockState();
                     if (block instanceof RailingBlock) {
@@ -206,19 +208,35 @@ public final class Tour {
                 shot(30, "shelf_" + row + (half == 0 ? "a" : "b"));
             }
         }
+        quit();
+    }
+
+    /** Looks at maps in their workshops. Each line of the file is a map, a position counted from its corner, and where to look. */
+    private static void views(Path file) {
         int cx = Plots.mapX(0) * 16;
         int cz = Plots.mapZ(0) * 16;
-        double[][] views = {{250, 105, 300, 130, 25}, {160, 66, 300, 180, 0}, {60, 100, 100, -60, 20}, {150, 66, 120, 90, 0}, {150, 66, 150, -60, 5}, {104, 74, 140, -70, 8}, {180, 66, 172, 90, 0},
-            {74, 66, 146, 130, 0}, {100, 66, 212, -30, 5}, {214, 66, 222, -100, 0}, {150, 66, 87, 100, 0}, {60, 66, 70, -95, 0}, {240, 66, 121, 90, 0}, {58, 66, 223, -90, 0}, {60, 56, 129, 90, 0},
-            {170, 56, 138, -60, 0}, {34, 66, 150, -80, 0}, {240, 66, 190, 60, 0}, {225, 66, 72, -90, 0}, {214, 66, 140, 150, -5}, {160, 120, 160, 180, 40}, {306, 66, 62, 90, 0}};
-        then(5, () -> {
+        then(1, () -> {
+            command("gamemode spectator");
             Minecraft.getInstance().options.renderDistance().set(16);
         });
-        for (int i = 0; i < views.length; i++) {
-            double[] v = views[i];
-            then(5, () -> command("execute in ot:factory run tp @s " + (cx + v[0]) + " " + v[1] + " " + (cz + v[2]) + " " + v[3] + " " + v[4]));
-            shot(i == 0 ? 400 : 110, String.format("map_%02d", i));
+        String last = "";
+        int number = 0;
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String[] v = line.split(" ");
+                boolean first = !v[0].equals(last);
+                number = first ? 0 : number + 1;
+                last = v[0];
+                then(5, () -> command("execute in ot:" + v[0] + " run tp @s " + (cx + Double.parseDouble(v[1])) + " " + v[2] + " " + (cz + Double.parseDouble(v[3])) + " " + v[4] + " " + v[5]));
+                shot(first ? 400 : 200, String.format("%s_%02d", v[0], number));
+            }
+        } catch (IOException e) {
+            System.out.println("OT-TOUR no views: " + e);
         }
+        quit();
+    }
+
+    private static void quit() {
         then(20, () -> {
             System.out.println("OT-TOUR done");
             Minecraft.getInstance().stop();
@@ -226,10 +244,14 @@ public final class Tour {
     }
 
     private static void plan() {
-        if ("factory".equals(System.getenv("OT_TOUR"))) {
-            factory();
-            return;
+        switch (System.getenv("OT_TOUR")) {
+            case "blocks" -> shelf();
+            case "maps" -> views(Path.of(System.getenv("OT_VIEWS")));
+            default -> raid();
         }
+    }
+
+    private static void raid() {
         int x = Plots.mapX(0) * 16;
         int z = Plots.mapZ(0) * 16;
         then(1, () -> {

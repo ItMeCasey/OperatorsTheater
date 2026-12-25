@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/yellow_drum"},"facing=east":{"model":"ot:block/yellow_drum","y":90},"facing=south":{"model":"ot:block/yellow_drum","y":180},"facing=west":{"model":"ot:block/yellow_drum","y":270}}}

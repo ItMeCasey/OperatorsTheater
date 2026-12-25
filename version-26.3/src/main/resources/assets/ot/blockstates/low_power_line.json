@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/low_power_line"},"facing=east":{"model":"ot:block/low_power_line","y":90},"facing=south":{"model":"ot:block/low_power_line","y":180},"facing=west":{"model":"ot:block/low_power_line","y":270}}}

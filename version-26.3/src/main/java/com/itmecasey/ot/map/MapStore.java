@@ -27,6 +27,7 @@ public final class MapStore {
 
     private final MinecraftServer server;
     private final Map<Identifier, Optional<MapFile>> maps = new ConcurrentHashMap<>();
+    private final Map<Identifier, Optional<MapFile>> scenery = new ConcurrentHashMap<>();
     /** What each open raid was started with. Saving a map does not change the raids that are running on it. */
     private final Map<Copy, MapFile> pinned = new ConcurrentHashMap<>();
 
@@ -50,6 +51,18 @@ public final class MapStore {
 
     public Optional<MapFile> get(Identifier map) {
         return maps.computeIfAbsent(map, this::load);
+    }
+
+    /** What is to be seen around a map, {@code data/<namespace>/raid_scenery/<path>.zip}. Nobody gets there. */
+    public Optional<MapFile> scenery(Identifier map) {
+        return scenery.computeIfAbsent(map, id -> {
+            try {
+                return shipped(id, "raid_scenery/");
+            } catch (IOException e) {
+                LOG.error("Could not read the scenery of {}", id, e);
+                return Optional.empty();
+            }
+        });
     }
 
     Optional<MapFile> forPlot(Identifier map, int plot) {
@@ -85,17 +98,25 @@ public final class MapStore {
                     return Optional.of(MapFile.read(in));
                 }
             }
-            Optional<Resource> shipped = server.getResourceManager().getResource(map.withPath(path -> "raid_map/" + path + ".zip"));
+            Optional<MapFile> shipped = shipped(map, "raid_map/");
             if (shipped.isPresent()) {
-                try (InputStream in = shipped.get().open()) {
-                    return Optional.of(MapFile.read(in));
-                }
+                return shipped;
             }
             LOG.warn("There is no map file for {}", map);
         } catch (IOException e) {
             LOG.error("Could not read the map {}", map, e);
         }
         return Optional.empty();
+    }
+
+    private Optional<MapFile> shipped(Identifier map, String folder) throws IOException {
+        Optional<Resource> file = server.getResourceManager().getResource(map.withPath(path -> folder + path + ".zip"));
+        if (file.isEmpty()) {
+            return Optional.empty();
+        }
+        try (InputStream in = file.get().open()) {
+            return Optional.of(MapFile.read(in));
+        }
     }
 
     private Path path(Identifier map) {

@@ -1,0 +1,9 @@
+{
+  "type": "ot:old_town",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:old_town",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}

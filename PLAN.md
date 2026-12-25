@@ -24,7 +24,7 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 - **Loot containers:** crate, weapon crate, toolbox, locker, filing cabinet, jacket, medical case, safe. Opening one takes a moment, then items are searched one by one.
 - **Loose loot:** items lying on shelves and floors.
 - **Enemies:** scav, raider (better gear and aim), factory boss with two guards.
-- **Secure pouches:** items in 2, 4 and 6 slots, crafted or found. Kept on death with their contents. Weapons, armor and other pouches do not fit.
+- **Secure containers:** Operator's Armory's Secure Pouch, Case and Container (2, 4 and 6 slots), kept on death with their contents. Theater does not make its own. The worn rig, backpack and secure container are player attachments of `oa` (`com.itmecasey.oa.item.Carry`), not part of the vanilla inventory, so the gear vault and the death rule must handle them too: rig and backpack are lost with what is in them, the secure container stays. Names: `Carry.all(body)`, `Carry.get(body, place)`, `Carry.set(body, place, stack)` with `Carry.RIG`, `Carry.BACK`, `Carry.SECURE`; a stack holds its contents, and a changed one is put back with `set`. Armory drops rig and backpack through `LivingDropsEvent`. Clothing is separate, in `Wardrobe`. This waits until the Armory version with them is on the Maven.
 - **Keys** and a **power lever** for extracts and locked rooms.
 - **Map editor** for operators: a marker tool and screen, a save command and a test-raid command.
 
@@ -44,7 +44,7 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 - Terminal, pick map, squad, ready, countdown, deploy. The place left from is remembered, and extracting returns there.
 - Extracts: always open; open by chance, marked with a flare or light; needing power or a key; paid vehicle that waits, then takes everyone in it, once per raid.
 - Leaving takes a few seconds in the zone; taking damage does not reset it, stepping out does.
-- Death: everything but the secure pouch stays on a lootable body. The player goes home.
+- Death: everything, the worn rig and backpack included, stays on a lootable body; only the secure container goes home with the player.
 - Timer at zero: missing in action, the same as death.
 - Disconnect: the body stays and can be killed. The player may rejoin until the raid ends, then is missing in action.
 - A server stop or crash during a raid ends it and gives players back what they carried in. Gear is saved on deploy for this. Known limit: gear that was handed to somebody who extracted before the stop is then there twice, because its owner gets back all they came with.
@@ -85,7 +85,7 @@ Names are the language keys `raid_map.<namespace>.<map>` and `raid_map.<namespac
 In the map's dimension file, the generator's `"surround": true` repeats the map's outermost chunks around it, so that nobody sees the edge of the world.
 
 ## The factory
-Built by script; `python scripts/factory_map.py` writes `raid_map/factory.zip` and `raid_settings/factory.json`, and stops if a player could not walk to every building, spawn, extract and the power switch. `--picture` draws it from above to `build/factory_map.png`. `scripts/mapkit.py` holds what the next maps can use too. `scripts/surfaces.py` and `scripts/factory.py` make the blocks' textures and models.
+Built by script; `python scripts/factory_map.py` writes `raid_map/factory.zip` and `raid_settings/factory.json`, and stops if a player could not walk to every building, spawn, extract and the power switch. `--picture` draws it from above to `build/factory_map.png`. `scripts/mapkit.py` holds what the next maps can use too. `scripts/surfaces.py` and `scripts/blocks.py` make the blocks' textures and models.
 
 - **North:** rail yard with wagons, a platform and an engine shed; the tracks leave through tunnels in both hills.
 - **Middle:** boiler house and chimney, main hall with a walkway and foreman's rooms, a bridge to the three-floor office, the tank farm.
@@ -99,6 +99,46 @@ Built by script; `python scripts/factory_map.py` writes `raid_map/factory.zip` a
 | Wall Breach | west wall | open in half of the raids |
 | Main Gate | south | power, switched on in the boiler house |
 | Van | south road | 5 emeralds, until there is raid money |
+
+## The other maps
+Asked for by Casey, 2026-12-24: five more, not all square, some with water, with places that force players and scavs together. Each has its own script (`scripts/harbor_map.py` and so on) on top of `scripts/parts.py`.
+
+| Map | Size | Minutes | Players | Divided by | Ways across |
+|---|---|---|---|---|---|
+| Harbor | 512 x 256 | 40 | 12 | a canal | swing bridge, lock gate, the train on the railway bridge, tunnel under the water, swimming |
+| Dam | 256 x 480 | 40 | 12 | a drop of 40 blocks | cliff road, stairs inside the dam, cliff stairs |
+| | | | | the river below | gallery in the dam, cliff stairs, footbridge, road bridge, swimming |
+| Old Town | 368 x 352 | 35 | 12 | a river | old bridge, main bridge, weir, tunnel from church to market, swimming |
+| Quarry | 272 x 432 | 35 | 10 | the pit | haul roads, conveyor gallery, mine |
+| | | | | the pond in it | two causeways, over the rim, swimming |
+| Metro | 512 x 112 | 25 | 8 | west tunnels | train, flooded tunnel, service corridor |
+| | | | | east tunnels | rockfall, checkpoint, cable corridor |
+
+Every map has five extracts: at least two that are always open, one paid van or boat, one that needs the power switched on, and one that is open in half of the raids.
+
+Not everything is open or lit (Casey, 2026-12-24). Every one of the five has places that are tight, dark or both: ducts one block wide, cellars cut up by walls, broken lamps in the ship's aft holds, the train, the rockfall, the cable corridor and the sewer, and a crawlway beside the quarry's mine. None of them adds a way across that is not in the table; the quarry's crawlway counts as part of the mine.
+
+One railway joins four of the six (Casey, 2026-12-24): Factory, Harbor, Dam and Quarry. On each it comes out of a tunnel at one edge and leaves through one at the other, with dead engines and wagons along it (`railway`, `boxcar` and `engine` in `parts.py`). In the harbor a train fills the bridge over the canal, so the way across is through its dark wagons; at the dam the river has taken the middle of the bridge. The tunnels end at shut gates and lead nowhere; only the factory's is an extract.
+
+Seven wrecks stand around on all six maps, most of them on the roads: burnt car, abandoned car, pickup, delivery van, army truck, fuel tanker and forklift. A wreck is one block type in many parts (`VehicleBlock`); `MapBlocks.java` holds its size and outline and `scripts/blocks.py` its model, and the asset script complains when the two do not match.
+
+The ground is not flat (Casey, 2026-12-24). `relief` in `parts.py` lifts open ground into hills after everything is built: a building goes up as a whole, roads climb in half steps, and water, rails and pits stay where they are. Whatever is placed before it is written for flat ground at the usual height.
+
+What fills the maps, all asked for by Casey on 2026-12-24, comes from `parts.py`:
+- **Clutter** (`mess`): trash, firewood, tires, barrels, plastic fluid totes, building material and old furniture, in groups along walls and singly.
+- **Buildings**: trusses and catwalks under the roofs of tall halls (`rafters`), scaffolds, and furniture by room: kitchens, bedrooms, offices, stores.
+- **Conex boxes** (`container`, `conexes`): some shut, some open with goods, some lived in, some stacked.
+- **Lights**: street lamps, floodlights on masts, caged wall lamps, lamps under the trusses and red emergency lights. About half are broken, and in a place marked with `dark` all of them are.
+- **Power poles** (`power_run`) with wires that sag and here and there have come down.
+- **Fences** (`fence`, `yards`): chain link on steel posts with barbed or razor wire, precast concrete, sheet metal, boards, brick walls and hedges. No vanilla fence is used. Every yard has at least two ways in.
+- **Plants**: trees with brown and green leaves, pines, bushes, stumps, fallen trunks and ten kinds of ground plants.
+
+Outside the playable area there is a landscape 176 blocks wide on every side (`scripts/outskirts.py`): roads and water go on where the map ends, then come hills, woods, houses, halls, flats, chimneys, pylons and, off the harbor, ships. It is a second file, `raid_scenery/<map>.zip`, with a hole where the map is. Players are still pushed back at the map's edge. Build a map first and its scenery after it, because the scenery reads the edge of the finished map.
+
+A map is only written when its script finds that:
+- every start, extract, switch and building can be reached, and nobody can get stuck anywhere,
+- no water would run off,
+- the two sides of every divide meet only at the listed crossings, even for somebody who swims, climbs over railings or drops 22 blocks, and each crossing alone is enough.
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.

@@ -50,6 +50,23 @@ MATERIALS = {
     "tube_off": ((150, 150, 142), 5, "soft", False),
     "exit": ((60, 150, 96), 4, None, False),
     "warning": ((206, 168, 60), 5, "soft", False),
+    "burnt": ((68, 56, 48), 12, "bevel", False),
+    "glass": ((92, 108, 106), 6, "soft", False),
+    "cream": ((156, 148, 124), 7, "bevel", False),
+    "bag": ((40, 42, 46), 5, "bevel", False),
+    "card": ((150, 116, 78), 6, "bevel", False),
+    "paper": ((176, 172, 158), 9, None, False),
+    "cone": ((186, 88, 44), 6, "soft", False),
+    "log_end": ((158, 126, 88), 9, "bevel", False),
+    "tote": ((188, 192, 184), 4, "soft", False),
+    "tote_fluid": ((142, 168, 178), 4, "soft", False),
+    "tote_dirt": ((132, 104, 58), 6, "soft", False),
+    "sofa": ((104, 70, 58), 7, "soft", False),
+    "blanket": ((76, 88, 74), 7, "soft", False),
+    "leaf": ((142, 98, 46), 12, None, False),
+    "burlap": ((140, 124, 90), 9, "soft", False),
+    "stone": ((132, 128, 118), 8, "soft", False),
+    "timber": ((96, 76, 58), 9, "soft", False),
     "bark": ((92, 78, 66), 9, None, False),
 }
 
@@ -90,7 +107,7 @@ def patch(material, width, height, rng):
         for y in range(3, height - 3, 4):
             d.rectangle([3, y, width - 4, y + 1], fill=(20, 21, 20, 255))
             d.line([3, y + 2, width - 4, y + 2], fill=shade(base, 30) + (255,))
-    if material in ("wood", "old_wood", "bark"):
+    if material in ("wood", "old_wood", "bark", "timber"):
         for y in range(height) if width >= height else range(width):
             tone = rng.randint(-12, 12)
             for x in range(max(width, height)):

@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"all":"ot:block/razor_wire","particle":"ot:block/razor_wire","edge":"ot:block/steel_plate"},"elements":[{"from":[8.0,0,8],"to":[8.0,16,16],"faces":{"west":{"uv":[8,0,16,16],"texture":"#all"},"east":{"uv":[16,0,8,16],"texture":"#all"}}}]}

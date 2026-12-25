@@ -1,0 +1,9 @@
+{
+  "type": "ot:metro",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:metro",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}

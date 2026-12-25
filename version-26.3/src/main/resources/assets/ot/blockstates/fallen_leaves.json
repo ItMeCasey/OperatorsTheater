@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/fallen_leaves"},"facing=east":{"model":"ot:block/fallen_leaves","y":90},"facing=south":{"model":"ot:block/fallen_leaves","y":180},"facing=west":{"model":"ot:block/fallen_leaves","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/ibc_tote"},"facing=east":{"model":"ot:block/ibc_tote","y":90},"facing=south":{"model":"ot:block/ibc_tote","y":180},"facing=west":{"model":"ot:block/ibc_tote","y":270}}}

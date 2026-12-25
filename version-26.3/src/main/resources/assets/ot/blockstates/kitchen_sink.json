@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/kitchen_sink"},"facing=east":{"model":"ot:block/kitchen_sink","y":90},"facing=south":{"model":"ot:block/kitchen_sink","y":180},"facing=west":{"model":"ot:block/kitchen_sink","y":270}}}

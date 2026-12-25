@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/power_pole_top"},"facing=east":{"model":"ot:block/power_pole_top","y":90},"facing=south":{"model":"ot:block/power_pole_top","y":180},"facing=west":{"model":"ot:block/power_pole_top","y":270}}}

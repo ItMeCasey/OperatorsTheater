@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/mattress"},"facing=east":{"model":"ot:block/mattress","y":90},"facing=south":{"model":"ot:block/mattress","y":180},"facing=west":{"model":"ot:block/mattress","y":270}}}

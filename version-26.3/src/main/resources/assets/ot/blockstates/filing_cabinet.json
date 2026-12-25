@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/filing_cabinet"},"facing=east":{"model":"ot:block/filing_cabinet","y":90},"facing=south":{"model":"ot:block/filing_cabinet","y":180},"facing=west":{"model":"ot:block/filing_cabinet","y":270}}}

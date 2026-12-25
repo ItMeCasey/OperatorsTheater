@@ -1,20 +1,21 @@
 package com.itmecasey.ot.raid;
 
-import static com.itmecasey.ot.neoforge.dev.SelfTest.check;
-import static com.itmecasey.ot.neoforge.dev.SelfTest.then;
-
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.block.VehicleBlock;
 import com.itmecasey.ot.map.RaidPlots;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -35,10 +36,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import static com.itmecasey.ot.neoforge.dev.SelfTest.check;
+import static com.itmecasey.ot.neoforge.dev.SelfTest.then;
 
 /** Raids from the terminal to the way home, with players that have no client. In this package to reach what players cannot. */
 public final class RaidTest {
@@ -48,7 +53,7 @@ public final class RaidTest {
     private static final Map<String, RaidPayload> TOLD = new HashMap<>();
     private static MinecraftServer server;
     private static ServerLevel gray;
-    private static ServerLevel factory;
+    private static ServerLevel place;
     private static Raid raid;
 
     private RaidTest() {
@@ -114,8 +119,81 @@ public final class RaidTest {
         return gray.getEntitiesOfClass(Mannequin.class, new AABB(raid.cornerX, -10, raid.cornerZ, raid.cornerX + 48, 50, raid.cornerZ + 48));
     }
 
+    /** Two players start on a map from the jar, look at every start and exit of it, and leave by its first two sure ways out. */
+    private static void shipped(String map) {
+        then(map + " begins", after(1), () -> {
+            place = RaidHost.level(server, Ids.id(map));
+            raid = beginOn(map, "Bob", "Cal");
+            check("a raid on " + map + " starts", raid != null && who("Bob").level() == place && who("Bob").distanceTo(who("Cal")) > 15);
+        });
+        then(map + " entered", after(20), () -> {
+            MapSettings settings = SettingsLoader.all().get(Ids.id(map));
+            BlockPos corner = new BlockPos(raid.cornerX, 0, raid.cornerZ);
+            List<Vec3> bad = settings.spawns().stream().map(MapSettings.Spawn::pos).filter(pos -> {
+                BlockPos feet = BlockPos.containing(pos).offset(corner);
+                return !free(feet) || !free(feet.above()) || free(feet.below());
+            }).toList();
+            check(map + " has room at all its " + settings.spawns().size() + " starts " + bad, bad.isEmpty() && settings.spawns().size() >= settings.squads());
+            check(map + " has names", Language.getInstance().has("raid_map.ot." + map) && settings.extracts().stream().allMatch(way -> Language.getInstance().has("raid_map.ot." + map + ".way." + way.id())));
+            check(map + " goes on outside", !place.getChunk(corner.offset(-20, 0, 100)).getSection(3).hasOnlyAir());
+            for (MapSettings.Extract way : settings.extracts()) {
+                way.lever().ifPresent(at -> {
+                    BlockPos lever = at.offset(corner);
+                    boolean there = place.getBlockState(lever).is(Blocks.LEVER);
+                    if (there) {
+                        place.setBlockAndUpdate(lever, place.getBlockState(lever).setValue(LeverBlock.POWERED, true));
+                    }
+                    check(map + " has a switch for " + way.id() + " that stays on its wall", there && place.getBlockState(lever).is(Blocks.LEVER));
+                });
+            }
+            List<MapSettings.Extract> sure = settings.extracts().stream().filter(way -> way.chance() >= 1 && way.price().isEmpty()).sorted(Comparator.comparing(way -> way.lever().isEmpty())).toList();
+            if (map.equals("factory")) {
+                wrecks(who("Bob").blockPosition().atY(150));
+            }
+            leave("Bob", sure.get(0), corner);
+            leave("Cal", sure.get(1), corner);
+        });
+        then(map + " left", after(225), () -> check(map + " lets both out, one of them with the power on", home("Bob") && home("Cal")));
+    }
+
+    /** Every wreck stands whole, whichever way it faces, and goes as a whole when any part of it is broken. */
+    private static void wrecks(BlockPos pos) {
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (!(block instanceof VehicleBlock)) {
+                continue;
+            }
+            boolean good = true;
+            int parts = 0;
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                BlockState first = block.defaultBlockState().setValue(VehicleBlock.FACING, facing);
+                place.setBlockAndUpdate(pos, first);
+                block.setPlacedBy(place, pos, first, null, ItemStack.EMPTY);
+                List<BlockPos> all = around(pos);
+                parts = all.size();
+                BlockPos last = all.getLast();
+                block.playerWillDestroy(place, last, place.getBlockState(last), who("Bob"));
+                place.removeBlock(last, false);
+                good &= parts > 1 && around(pos).isEmpty();
+            }
+            check("a " + BuiltInRegistries.BLOCK.getKey(block).getPath() + " of " + parts + " blocks comes and goes as one", good);
+        }
+    }
+
+    private static List<BlockPos> around(BlockPos pos) {
+        return BlockPos.betweenClosedStream(pos.offset(-8, 0, -8), pos.offset(8, 3, 8)).filter(at -> !place.getBlockState(at).isAir()).map(BlockPos::immutable).toList();
+    }
+
+    /** Puts somebody on the ground in the middle of a way out. */
+    private static void leave(String name, MapSettings.Extract way, BlockPos corner) {
+        BlockPos at = BlockPos.containing(way.middle()).offset(corner);
+        while (!free(at) && at.getY() < way.to().getY()) {
+            at = at.above();
+        }
+        who(name).teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
     private static boolean free(BlockPos pos) {
-        return factory.getBlockState(pos).getCollisionShape(factory, pos).isEmpty();
+        return place.getBlockState(pos).getCollisionShape(place, pos).isEmpty();
     }
 
     /** Lets a few ticks pass. */
@@ -247,32 +325,11 @@ public final class RaidTest {
         then("key and lever", after(50), () -> {
             check("the key opens the cellar and is kept", home("Bob") && has(who("Bob"), Items.TRIPWIRE_HOOK) == 1);
             check("the lever starts the elevator", home("Cal"));
-            factory = RaidHost.level(server, Ids.id("factory"));
-            raid = beginOn("factory", "Bob", "Cal");
-            check("a raid on the factory starts", raid != null && who("Bob").level() == factory && who("Bob").distanceTo(who("Cal")) > 60);
         });
-        then("factory entered", after(20), () -> {
-            MapSettings settings = SettingsLoader.all().get(Ids.id("factory"));
-            BlockPos corner = new BlockPos(raid.cornerX, 0, raid.cornerZ);
-            for (MapSettings.Spawn spawn : settings.spawns()) {
-                BlockPos feet = BlockPos.containing(spawn.pos()).offset(corner);
-                check("room to start at " + spawn.pos(), free(feet) && free(feet.above()) && !free(feet.below()));
-            }
-            for (MapSettings.Extract way : settings.extracts()) {
-                check("a name for " + way.id(), Language.getInstance().has("raid_map.ot.factory.way." + way.id()));
-            }
-            check("the woods go on outside of the map", !free(corner.offset(-20, 62, 100)));
-            check("nobody fell", who("Bob").getY() >= 64 && who("Cal").getY() >= 64);
-            BlockPos lever = corner.offset(76, 65, 136);
-            check("the power switch is there", factory.getBlockState(lever).is(Blocks.LEVER));
-            factory.setBlockAndUpdate(lever, factory.getBlockState(lever).setValue(LeverBlock.POWERED, true));
-            check("the power switch stays on its wall", factory.getBlockState(lever).is(Blocks.LEVER));
-            who("Bob").teleportTo(raid.cornerX + 160, 64, raid.cornerZ + 296);
-            who("Cal").teleportTo(raid.cornerX + 308, 64, raid.cornerZ + 62);
-        });
-        then("factory left", after(165), () -> {
-            check("the main gate opens with the power on", home("Bob"));
-            check("the rail tunnel leads out", home("Cal"));
+        for (String map : List.of("factory", "harbor", "dam", "old_town", "quarry", "metro")) {
+            shipped(map);
+        }
+        then("back to the gray map", after(1), () -> {
             raid = begin("Bob", "Cal");
             raid.ticksLeft = 3;
         });

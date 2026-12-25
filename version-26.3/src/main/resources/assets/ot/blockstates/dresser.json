@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/dresser"},"facing=east":{"model":"ot:block/dresser","y":90},"facing=south":{"model":"ot:block/dresser","y":180},"facing=west":{"model":"ot:block/dresser","y":270}}}

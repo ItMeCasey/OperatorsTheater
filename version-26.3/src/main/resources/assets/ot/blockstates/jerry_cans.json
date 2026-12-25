@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/jerry_cans"},"facing=east":{"model":"ot:block/jerry_cans","y":90},"facing=south":{"model":"ot:block/jerry_cans","y":180},"facing=west":{"model":"ot:block/jerry_cans","y":270}}}

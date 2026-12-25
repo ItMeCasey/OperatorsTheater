@@ -1,13 +1,15 @@
 """Runs the dev screenshot tour on a real client, hidden and muted, and leaves the frames in <module>/run/screenshots.
 
 The client runs through the studio's isolated launcher (its own hidden Windows desktop) and quits by itself when the tour ends.
-With the word factory it shows the factory's blocks and the map instead of a raid.
+With the word blocks it shows every block instead of a raid, with the word maps and names of maps the views of scripts/views.txt.
 """
 import os
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "neoforge-26.3"
@@ -29,7 +31,23 @@ def launcher(*args):
                    stdout=subprocess.DEVNULL, check=False)
 
 
-command = f'cd /d "{FOLDER}" && set "OT_TOUR={sys.argv[1] if len(sys.argv) > 1 else 1}"&& {GRADLE} runClient -PdevTools --offline --no-daemon'
+VIEWS = FOLDER / "build" / "views.txt"
+VIEWS.parent.mkdir(exist_ok=True)
+
+
+def raised(line):
+    """The views are written for the flat map; its hills lift the camera with the ground."""
+    name, x, y, z, *turn = line.split()
+    file = ROOT / f"build/{name}_rise.npz"
+    if file.exists():
+        for base, up in np.load(file).items():
+            if float(y) > int(base):
+                y = float(y) + int(up[min(max(int(float(x)), 0), up.shape[0] - 1), min(max(int(float(z)), 0), up.shape[1] - 1)])
+    return " ".join(str(v) for v in (name, x, y, z, *turn))
+
+
+VIEWS.write_text("\n".join(raised(l) for l in (ROOT / "scripts/views.txt").read_text().splitlines() if l and l.split()[0] in (sys.argv[2:] or [l.split()[0]])))
+command = f'cd /d "{FOLDER}" && set "OT_TOUR={sys.argv[1] if len(sys.argv) > 1 else 1}"&& set "OT_VIEWS={VIEWS}"&& {GRADLE} runClient -PdevTools --offline --no-daemon'
 if LOG.exists():
     LOG.unlink()
 launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)

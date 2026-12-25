@@ -38,7 +38,7 @@ import org.slf4j.Logger;
 
 /**
  * Fills every plot of a map's dimension with the saved map, chunk by chunk as they are loaded. Around it is nothing, or with
- * {@code surround} its outermost chunks over and over, so that nobody looks over the edge of the world.
+ * {@code surround} its scenery, a wider file with a hole for the map. Past that, or without one, the outermost chunks repeat.
  */
 public final class MapGenerator extends ChunkGenerator {
     public static final MapCodec<MapGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -94,13 +94,23 @@ public final class MapGenerator extends ChunkGenerator {
         }
         int x = at.x() - mapX;
         int z = at.z() - mapZ;
-        // the chunk that is shown here: outside of the map the nearest one inside
+        boolean inside = file.contains(x, z);
+        if (surround && !inside) {
+            MapFile scenery = MapStore.of(level.getServer()).scenery(map).orElse(null);
+            if (scenery != null) {
+                // the same middle as the map
+                x += (scenery.width() - file.width()) / 2;
+                z += (scenery.length() - file.length()) / 2;
+                file = scenery;
+            }
+        }
+        // the chunk that is shown here: further out the nearest one there is
         int fromX = surround ? Math.clamp(x, 0, file.width() - 1) : x;
         int fromZ = surround ? Math.clamp(z, 0, file.length() - 1) : z;
         byte[] packed = file.chunk(fromX, fromZ);
         if (packed != null) {
             try {
-                MapChunks.unpack(level, chunk, packed, at.x() - fromX, at.z() - fromZ, file.contains(x, z));
+                MapChunks.unpack(level, chunk, packed, at.x() - fromX, at.z() - fromZ, inside);
             } catch (IOException e) {
                 LOG.error("Chunk {} of the map {} is damaged", at, map, e);
             }

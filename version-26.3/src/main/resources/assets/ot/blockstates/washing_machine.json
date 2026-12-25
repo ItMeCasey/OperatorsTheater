@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/washing_machine"},"facing=east":{"model":"ot:block/washing_machine","y":90},"facing=south":{"model":"ot:block/washing_machine","y":180},"facing=west":{"model":"ot:block/washing_machine","y":270}}}

@@ -192,33 +192,43 @@ public final class SelfTest {
         return local.offset(Plots.mapX(plot) * 16, 0, Plots.mapZ(plot) * 16);
     }
 
-    /** Reads every chunk of the maps in the jar. A block state with a wrong property would load as the block's usual state, so each is compared. */
+    /** Reads every chunk of the maps in the jar and of their scenery. A block state with a wrong property would load as the block's usual state, so each is compared. */
     private static void shippedMaps(MinecraftServer server) {
-        var blocks = level.palettedContainerFactory().blockStatesContainerCodec();
         for (Identifier file : server.getResourceManager().listResources("raid_map", id -> id.getPath().endsWith(".zip")).keySet()) {
             Identifier id = file.withPath(path -> path.substring("raid_map/".length(), path.length() - ".zip".length()));
             MapFile map = MapStore.of(server).get(id).orElseThrow();
-            TreeSet<String> problems = new TreeSet<>();
-            int chunks = 0;
-            for (int i = 0; i < map.width() * map.length(); i++) {
-                byte[] packed = map.chunk(i % map.width(), i / map.width());
-                if (packed == null) {
-                    continue;
-                }
-                chunks++;
-                try {
-                    CompoundTag all = NbtIo.readCompressed(new ByteArrayInputStream(packed), NbtAccounter.unlimitedHeap());
-                    for (CompoundTag section : all.getListOrEmpty("sections").compoundStream().toList()) {
-                        CompoundTag tag = section.getCompoundOrEmpty("blocks");
-                        blocks.parse(NbtOps.INSTANCE, tag).error().ifPresent(error -> problems.add(error.message()));
-                        tag.getListOrEmpty("palette").compoundStream().forEach(entry -> state(entry, problems));
-                    }
-                } catch (IOException e) {
-                    problems.add(e.toString());
-                }
+            shipped("map " + id, map);
+            MapFile scenery = MapStore.of(server).scenery(id).orElse(null);
+            check("the map " + id + " has scenery on all sides", scenery != null && scenery.width() >= map.width() + 16 && scenery.length() >= map.length() + 16
+                && (scenery.width() - map.width()) % 2 == 0 && (scenery.length() - map.length()) % 2 == 0);
+            if (scenery != null) {
+                shipped("scenery of " + id, scenery);
             }
-            check("the map " + id + " can be read, " + chunks + " chunks " + problems.stream().limit(8).toList(), chunks > 0 && problems.isEmpty());
         }
+    }
+
+    private static void shipped(String what, MapFile map) {
+        var blocks = level.palettedContainerFactory().blockStatesContainerCodec();
+        TreeSet<String> problems = new TreeSet<>();
+        int chunks = 0;
+        for (int i = 0; i < map.width() * map.length(); i++) {
+            byte[] packed = map.chunk(i % map.width(), i / map.width());
+            if (packed == null) {
+                continue;
+            }
+            chunks++;
+            try {
+                CompoundTag all = NbtIo.readCompressed(new ByteArrayInputStream(packed), NbtAccounter.unlimitedHeap());
+                for (CompoundTag section : all.getListOrEmpty("sections").compoundStream().toList()) {
+                    CompoundTag tag = section.getCompoundOrEmpty("blocks");
+                    blocks.parse(NbtOps.INSTANCE, tag).error().ifPresent(error -> problems.add(error.message()));
+                    tag.getListOrEmpty("palette").compoundStream().forEach(entry -> state(entry, problems));
+                }
+            } catch (IOException e) {
+                problems.add(e.toString());
+            }
+        }
+        check("the " + what + " can be read, " + chunks + " chunks " + problems.stream().limit(8).toList(), chunks > 0 && problems.isEmpty());
     }
 
     private static void state(CompoundTag entry, Set<String> problems) {

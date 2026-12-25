@@ -6,54 +6,18 @@ python scripts/factory_map.py --picture   also draws it from above and in slices
 Once Casey has changed and saved this map in the game, the saved one is the master: do not run this over it.
 X goes east, Z goes south. The yard is at height 64: its blocks are at 63 and players stand at 64.
 """
-import json
 import sys
 
 import numpy as np
 
 from mapkit import AIR, DIRS, OPPOSITE, World, state
-from models import ROOT
+from parts import *
 
 S, G = 320, 64
 TUNNEL = 54
-w = World(S, S, 32, 144, 26)
+w = World(S, S, 32, 144, 26, "minecraft:the_void")
 r = w.r
-DATA = ROOT / "version-26.3/src/main/resources/data/ot"
-
-CONCRETE = [("stained_concrete", 0), ("cracked_concrete", .10), ("mossy_concrete", .05)]
-FLOOR = [("stained_concrete", 0), ("oily_concrete", .16), ("cracked_concrete", .12)]
-BRICK = [("factory_brick", 0), ("cracked_factory_brick", .14)]
-PAINT = [("painted_brick", 0), ("factory_brick", .12), ("cracked_factory_brick", .06)]
-WHITE = [("whitewashed_brick", 0), ("factory_brick", .08), ("cracked_factory_brick", .05)]
-YARD = [("asphalt", 0), ("cracked_asphalt", .22), ("dead_turf", .05)]
-GROUND = [("dead_turf", 0), ("packed_dirt", .30)]
-SHEET = [("corrugated_metal", 0), ("rusted_corrugated_metal", .26)]
-BLUE = [("blue_corrugated_metal", 0), ("rusted_corrugated_metal", .16)]
-WINDOW = [("industrial_window", 0), ("broken_industrial_window", .55)]
-TILE = [("floor_tiles", 0), ("cracked_floor_tiles", .25)]
-PLASTER = [("office_plaster", 0), ("factory_brick", .06)]
-SIDES = list(DIRS)
-
-SPAWNS, EXTRACTS, ROOMS = [], [], []
-
-
-def chance(p):
-    return r.random() < p
-
-
-def pick(options):
-    return options[r.integers(len(options))]
-
-
-def prop(x, y, z, name, facing=None):
-    return w.set(x, y, z, state(name, facing=facing or pick(SIDES)), over=False)
-
-
-def floor_at(x, z, top=G + 20):
-    for y in range(top, 40, -1):
-        if not w.free(x, y, z):
-            return y + 1
-    return G
+use(w)
 
 
 # ------------------------------------------------------------------ ground
@@ -78,20 +42,6 @@ def terrain():
         for px, pz in np.argwhere(height >= up):
             w.set(px, G - 1 + up, pz, "packed_dirt" if height[px, pz] > up else "dead_turf")
     return height
-
-
-def tree(x, z, y):
-    tall = int(r.integers(6, 12))
-    for k in range(tall):
-        w.set(x, y + k, z, state("dead_log", axis="y"))
-    for k in range(3, tall):
-        for side, (dx, dz) in DIRS.items():
-            if chance(0.42):
-                for n in range(1, int(r.integers(2, 4)) + (k < tall - 2)):
-                    w.set(x + dx * n, y + k, z + dz * n, "dead_branch", over=False)
-                    if n > 1 and chance(0.5):
-                        w.set(x + dx * n, y + k + 1, z + dz * n, "dead_branch", over=False)
-    w.set(x, y + tall, z, "dead_branch", over=False)
 
 
 def wood(height):
@@ -158,92 +108,6 @@ def outer_wall():
 
 
 # ------------------------------------------------------------------ building parts
-
-def shell(x0, z0, x1, z1, top, outside, inside=None, every=7, windows=((3, 4),), floor=FLOOR, wide=4):
-    """Two blocks of wall, pillars that stand out, and bands of windows set into it."""
-    w.fill(x0, G - 1, z0, x1, G - 1, z1, floor)
-    w.clear(x0, G, z0, x1, top, z1)
-    w.walls(x0, G, z0, x1, top, z1, outside)
-    if inside:
-        w.walls(x0 + 1, G, z0 + 1, x1 - 1, top, z1 - 1, inside)
-    w.walls(x0, G, z0, x1, G, z1, CONCRETE)
-    for lo, hi, axis in ((x0, x1, "x"), (z0, z1, "z")):
-        n = max(1, (hi - lo) // every)
-        marks = [lo + round(k * (hi - lo) / n) for k in range(n + 1)]
-        for k, at in enumerate(marks):
-            for edge, out in ((z0, -1), (z1, 1)) if axis == "x" else ((x0, -1), (x1, 1)):
-                px, pz = (at, edge + out) if axis == "x" else (edge + out, at)
-                w.fill(px, G, pz, px, top, pz, outside)
-                w.set(px, G, pz, "stained_concrete")
-                w.set(px, top + 1, pz, state("stained_concrete_slab", type="bottom", waterlogged=False))
-                if k + 1 < len(marks):
-                    mid = (at + marks[k + 1]) // 2 - wide // 2 + 1
-                    for low, tall in windows:
-                        for d in range(2 if inside else 1):
-                            for q in range(wide):
-                                ax, az = (mid + q, edge - out * d) if axis == "x" else (edge - out * d, mid + q)
-                                if d == 0 and inside:
-                                    w.clear(ax, G + low, az, ax, G + low + tall - 1, az)
-                                else:
-                                    w.fill(ax, G + low, az, ax, G + low + tall - 1, az, WINDOW if chance(.95) else BRICK)
-                                if d == 0:
-                                    w.set(ax, G + low - 1, az, "stained_concrete")
-
-
-def opening(x0, z0, x1, z1, tall, bottom=G):
-    """A way through a wall, with a steel frame."""
-    w.clear(x0, bottom, z0, x1, bottom + tall - 1, z1)
-
-
-def roof(x0, z0, x1, z1, y, kind=(("roof_felt", 0),), holes=0):
-    w.fill(x0, y, z0, x1, y, z1, list(kind))
-    w.walls(x0 - 1, y, z0 - 1, x1 + 1, y + 1, z1 + 1, CONCRETE)
-    for _ in range(holes):
-        x, z, n = int(r.integers(x0 + 6, x1 - 6)), int(r.integers(z0 + 6, z1 - 6)), int(r.integers(2, 5))
-        for a in range(-n, n + 1):
-            for b in range(-n, n + 1):
-                if a * a + b * b < n * n * r.uniform(.5, 1.1):
-                    w.set(x + a, y, z + b, AIR)
-                    f = floor_at(x + a, z + b, y - 1)
-                    if chance(.4) and w.name(x + a, f - 1, z + b) in ("stained_concrete", "oily_concrete", "cracked_concrete"):
-                        prop(x + a, f, z + b, "concrete_rubble" if chance(.6) else "metal_scrap")
-
-
-def lamps(x0, z0, x1, z1, y, step=7, lit=.45, facing="north"):
-    for x in range(x0, x1 + 1, step):
-        for z in range(z0, z1 + 1, step):
-            if w.free(x, y, z) and not w.free(x, y + 1, z):
-                w.set(x, y, z, state("tube_light" if chance(lit) else "broken_tube_light", facing=facing))
-
-
-def scatter(x0, z0, x1, z1, y, things, count):
-    """Clutter on a floor, never in a doorway: every place keeps a free way around it."""
-    for _ in range(count):
-        x, z = int(r.integers(x0, x1 + 1)), int(r.integers(z0, z1 + 1))
-        around = [w.free(x + a, y, z + b) and w.free(x + a, y + 1, z + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
-        if all(around) and not w.free(x, y - 1, z):
-            prop(x, y, z, pick(things))
-
-
-def against(x0, z0, x1, z1, y, things, count):
-    """Furniture with its back to a wall."""
-    for _ in range(count):
-        x, z = int(r.integers(x0, x1 + 1)), int(r.integers(z0, z1 + 1))
-        if not w.free(x, y, z) or w.free(x, y - 1, z):
-            continue
-        backs = [s for s, (dx, dz) in DIRS.items() if not w.free(x + dx, y, z + dz) and not w.free(x + dx, y + 1, z + dz) and w.name(x + dx, y, z + dz) not in ("steel_door", "office_door")]
-        doors = any("door" in w.name(x + a, y, z + b) or "stairs" in w.name(x + a, y, z + b) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2))
-        if backs and not doors:
-            back = pick(backs)
-            name = pick(things)
-            prop(x, y, z, name, OPPOSITE[back])
-            if name in ("metal_shelf", "electrical_cabinet") and w.free(x, y + 1, z):
-                prop(x, y + 1, z, name, OPPOSITE[back])
-
-
-JUNK = ["concrete_rubble", "metal_scrap", "pallet", "fallen_drum", "cinder_blocks", "wooden_crate", "rusted_drum"]
-OFFICE = ["office_desk", "metal_shelf", "office_chair", "wooden_crate", "radiator"]
-STORE = ["metal_shelf", "wooden_crate", "pallet_stack", "blue_drum", "rusted_drum", "gas_cylinders"]
 
 
 # ------------------------------------------------------------------ main hall
@@ -397,66 +261,6 @@ def main_hall():
 
 # ------------------------------------------------------------------ other buildings
 
-def storeys(x0, z0, x1, z1, floors, tall, outside, hall_axis, rooms, floor=TILE, stair_at=None):
-    """Floors with a corridor along the middle and rooms on both sides of it."""
-    top = G + floors * tall
-    shell(x0, z0, x1, z1, top - 1, outside, PLASTER, 6, tuple((2 + k * tall, 2) for k in range(floors)), floor, 3)
-    mid = (z0 + z1) // 2
-    for k in range(floors):
-        y = G + k * tall
-        if k:
-            w.fill(x0 + 2, y - 1, z0 + 2, x1 - 2, y - 1, z1 - 2, floor)
-        w.fill(x0 + 2, y + tall - 2, z0 + 2, x1 - 2, y + tall - 2, z1 - 2, [("ceiling_panel", 0), (AIR, .12)] if k + 1 < floors else [("ceiling_panel", 0), (AIR, .2)])
-        for z in (mid - 2, mid + 2):
-            w.fill(x0 + 2, y, z, x1 - 2, y + tall - 2, z, PLASTER)
-        cuts = [x0 + 1 + round(q * (x1 - x0 - 2) / rooms) for q in range(1, rooms)]
-        for x in cuts:
-            for a, b in ((z0 + 2, mid - 3), (mid + 3, z1 - 2)):
-                w.fill(x, y, a, x, y + tall - 2, b, PLASTER)
-        edges = [x0 + 1, *cuts, x1 - 1]
-        for q in range(rooms):
-            middle = (edges[q] + edges[q + 1]) // 2
-            for z, facing in ((mid - 2, "south"), (mid + 2, "north")):
-                w.door(middle, y, z, facing, "office_door", is_open=chance(.35))
-                if chance(.18):
-                    # a wall that came down
-                    w.clear(edges[q] + 2, y, z, edges[q] + 3, y + 2, z)
-                    prop(edges[q] + 2, y, z, "brick_rubble")
-    roof(x0, z0, x1, z1, top, holes=2)
-    return mid
-
-
-def furnish(x0, z0, x1, z1, floors, tall, things, count):
-    for k in range(floors):
-        y = G + k * tall
-        against(x0 + 2, z0 + 2, x1 - 2, z1 - 2, y, things, count)
-        scatter(x0 + 2, z0 + 2, x1 - 2, z1 - 2, y, ["office_chair", "concrete_rubble", "cinder_blocks", "wooden_crate"], count // 5)
-        lamps(x0 + 4, z0 + 4, x1 - 3, z1 - 3, y + tall - 3, 5, .4)
-
-
-def stairwell(x, z, floors, tall, wall, basement=0):
-    """A tower of two flights a floor, 6 x 9 inside; (x, z) is its north-west corner. Doors are made by the caller."""
-    low = G - basement
-    w.clear(x, low, z, x + 5, G + (floors - 1) * tall + tall - 2, z + 8)
-    w.walls(x - 1, low - 1, z - 1, x + 6, G + floors * tall - 1, z + 9, wall)
-    w.fill(x, low - 1, z, x + 5, low - 1, z + 8, "stained_concrete")
-    levels = ([(low, basement)] if basement else []) + [(G + k * tall, tall) for k in range(floors - 1)]
-    for base, rise in levels:
-        half = (rise + 1) // 2
-        # up the west side to the north, then up the east side to the south
-        for i in range(half):
-            for a in (0, 1):
-                w.set(x + a, base + i, z + 7 - i, state("stained_concrete_stairs", facing="north", half="bottom", shape="straight", waterlogged=False))
-        landing = z + 7 - half
-        w.fill(x, base + half - 1, z, x + 5, base + half - 1, landing, "stained_concrete")
-        for i in range(rise - half):
-            for a in (4, 5):
-                w.set(x + a, base + half + i, landing + 1 + i, state("stained_concrete_stairs", facing="south", half="bottom", shape="straight", waterlogged=False))
-        end = landing + 1 + rise - half
-        w.fill(x + 2, base + rise - 1, end, x + 5, base + rise - 1, z + 8, "stained_concrete")
-        w.fill(x, base + rise - 1, z + 8, x + 5, base + rise - 1, z + 8, "stained_concrete")
-
-
 def office():
     x0, z0, x1, z1 = 222, 104, 263, 137
     mid = storeys(x0, z0, x1, z1, 3, 6, WHITE, "x", 5)
@@ -591,6 +395,7 @@ def warehouse():
     roof(x0, z0, x1, z1, top + 1, SHEET, 3)
     for z in range(z0 + 8, z1, 8):
         w.fill(x0 + 1, top, z, x1 - 1, top, z, state("steel_beam", axis="x"))
+    rafters(x0, z0, x1, z1, top - 2, top)
     # rows of racks with gaps to slip through
     for x in range(102, 143, 6):
         for z in range(214, 252):
@@ -622,36 +427,6 @@ def warehouse():
     scatter(98, 210, 145, 255, G, ["pallet", "pallet_stack", "wooden_crate", "cinder_blocks", "cable_reel"], 110)
     lamps(99, 212, 144, 254, top, 6, .4)
     ROOMS.append(("warehouse", 124, G, 226))
-
-
-def wagon(x, z, long, kind, is_open=False):
-    """A goods wagon along the track, three wide on the inside."""
-    for a in (x + 1, x + 2, x + long - 3, x + long - 2):
-        for b in (z - 1, z + 1):
-            w.set(a, G + 1, b, "rusted_plate")
-    w.fill(x, G + 2, z - 2, x + long - 1, G + 2, z + 2, "wood_floor")
-    if kind == "flat":
-        for a in range(x, x + long, 3):
-            prop(a, G + 3, z + int(r.integers(-1, 2)), pick(["wooden_crate", "cable_reel", "pallet_stack", "blue_drum"]))
-        return
-    if kind == "tank":
-        w.fill(x + 1, G + 3, z - 1, x + long - 2, G + 5, z + 1, [("rusted_plate", 0), ("steel_plate", .3)])
-        w.fill(x + 2, G + 6, z, x + long - 3, G + 6, z, "rusted_plate")
-        w.set(x + long // 2, G + 7, z, "steel_plate")
-        return
-    sheet = [("blue_corrugated_metal" if chance(.5) else "rusted_corrugated_metal", 0), ("rusted_corrugated_metal", .3)]
-    w.walls(x, G + 3, z - 2, x + long - 1, G + 5, z + 2, sheet)
-    w.fill(x, G + 6, z - 2, x + long - 1, G + 6, z + 2, sheet)
-    w.clear(x + 1, G + 3, z - 1, x + long - 2, G + 5, z + 1)
-    m = x + long // 2
-    for b in (z - 2, z + 2):
-        if is_open or b == z + 2:
-            w.clear(m - 1, G + 3, b, m + 1, G + 5, b)
-            step = b + (1 if b > z else -1)
-            w.set(m, G, step, state("wooden_crate", facing="north"))
-            w.set(m, G + 1, step, "stained_concrete_slab[type=bottom,waterlogged=false]")
-    for a in (x + 1, x + long - 2):
-        prop(a, G + 3, z + int(r.integers(-1, 2)), "wooden_crate")
 
 
 def rail_yard():
@@ -694,6 +469,7 @@ def rail_yard():
     opening(240, z1 - 1, 241, z1, 2)
     w.door(240, G, z1, "south")
     w.door(241, G, z1, "south", hinge="right")
+    rafters(x0, z0, x1, z1, top - 1, top, [("south", 238, 243, True)])
     against(224, 64, 275, 81, G, STORE + ["workbench", "lathe", "tire_stack"], 160)
     scatter(224, 69, 275, 73, G, JUNK, 25)
     lamps(226, 65, 274, 80, top, 8, .4)
@@ -748,16 +524,6 @@ def tank_farm():
     ROOMS.append(("tank farm", 245, G, 168))
 
 
-def container(x, z, y, along, colors):
-    long, across = (12, 5)
-    x1, z1 = (x + long - 1, z + across - 1) if along == "x" else (x + across - 1, z + long - 1)
-    w.fill(x, y, z, x1, y, z1, "steel_plate")
-    w.walls(x, y + 1, z, x1, y + 3, z1, colors)
-    w.fill(x, y + 4, z, x1, y + 4, z1, colors)
-    w.clear(x + 1, y + 1, z + 1, x1 - 1, y + 3, z1 - 1)
-    return x1, z1
-
-
 def container_yard():
     spots = [(176, 206, "x"), (192, 206, "x"), (208, 206, "z"), (216, 206, "x"), (234, 206, "x"), (252, 206, "z"), (260, 208, "z"), (176, 215, "z"), (185, 216, "x"), (184, 226, "z"), (193, 226, "x"),
              (217, 215, "z"), (226, 218, "x"), (242, 216, "z"), (226, 227, "x"), (212, 232, "x"), (228, 236, "z"), (237, 234, "x"), (252, 224, "z"), (176, 242, "x"), (194, 236, "z"), (203, 244, "x"),
@@ -789,24 +555,6 @@ def container_yard():
     w.fill(257, G + 25, 230, 262, G + 28, 233, "stained_concrete")
     scatter(174, 204, 268, 259, G, JUNK + ["cable_reel", "tire_stack", "concrete_barrier"], 90)
     ROOMS.append(("container yard", 214, G, 226))
-
-
-def van(x, z):
-    """A panel van facing east: cab in front, open at the back."""
-    for a in (x + 1, x + 7):
-        for b in (z, z + 3):
-            w.set(a, G, b, state("tire_stack", facing="north"))
-    w.fill(x, G + 1, z, x + 9, G + 1, z + 3, "steel_plate")
-    w.walls(x, G + 2, z, x + 6, G + 3, z + 3, "blue_corrugated_metal")
-    w.clear(x, G + 2, z + 1, x + 5, G + 3, z + 2)
-    w.fill(x, G + 4, z, x + 6, G + 4, z + 3, "blue_corrugated_metal")
-    w.fill(x + 7, G + 2, z, x + 8, G + 2, z + 3, "blue_corrugated_metal")
-    w.fill(x + 7, G + 3, z, x + 8, G + 3, z + 3, "industrial_window")
-    w.set(x + 9, G + 2, z + 1, "steel_plate_slab[type=bottom,waterlogged=false]")
-    w.set(x + 9, G + 2, z + 2, "steel_plate_slab[type=bottom,waterlogged=false]")
-    for b in (z + 1, z + 2):
-        w.set(x - 1, G, b, "stained_concrete_slab[type=bottom,waterlogged=false]")
-        w.set(x - 1, G + 1, b, AIR)
 
 
 def small_buildings():
@@ -864,18 +612,10 @@ def small_buildings():
 
 # ------------------------------------------------------------------ below
 
-def tunnel(x0, z0, x1, z1):
-    """A straight passage four wide and four high between two points on a line."""
-    if z0 == z1:
-        w.fill(min(x0, x1) - 1, TUNNEL - 1, z0 - 2, max(x0, x1) + 1, TUNNEL + 4, z0 + 3, CONCRETE)
-    else:
-        w.fill(x0 - 2, TUNNEL - 1, min(z0, z1) - 1, x0 + 3, TUNNEL + 4, max(z0, z1) + 1, CONCRETE)
-
-
 def tunnels():
     ways = [(3, 128, 252, 128), (150, 128, 150, 240), (98, 240, 240, 240), (98, 240, 98, 256), (47, 122, 47, 128), (226, 108, 226, 128), (200, 128, 200, 160), (240, 214, 240, 240)]
     for way in ways:
-        tunnel(*way)
+        tunnel(*way, TUNNEL)
     for x0, z0, x1, z1 in ways:
         if z0 == z1:
             w.clear(min(x0, x1), TUNNEL, z0 - 1, max(x0, x1), TUNNEL + 3, z0 + 2)
@@ -977,29 +717,6 @@ def yard():
                         w.set(x + a, G, z + b, state(pick(["tire_stack", "cable_reel", "pallet_stack"]), facing=pick(SIDES)))
 
 
-def wreck(x, z):
-    """What is left of a car."""
-    w.fill(x, G, z, x + 3, G, z + 1, "rusted_plate")
-    for a in (1, 2):
-        for b in (0, 1):
-            w.set(x + a, G + 1, z + b, "rusted_corrugated_metal_slab[type=bottom,waterlogged=false]")
-
-
-def ivy():
-    """Climbs what faces the open air, in patches."""
-    walls = {"factory_brick", "cracked_factory_brick", "stained_concrete", "mossy_concrete", "cracked_concrete", "whitewashed_brick"}
-    solid = np.isin(w.a, [i for i, s in enumerate(w.states) if s in walls])
-    for side, (dx, dz) in DIRS.items():
-        near = np.roll(solid, (-dx, -dz), (0, 2)) & (w.a == 0) & (w.patch < .075)
-        near[:, :G - w.low] = False
-        near[:, G - w.low + 10:] = False
-        for x, y, z in np.argwhere(near):
-            if 0 < x < S - 1 and 0 < z < S - 1 and w.a[x, y, z] == 0 and not w.a[x, y:y + 24, z].any():
-                props = dict.fromkeys(("north", "south", "east", "west", "up"), False)
-                props[side] = True
-                w.a[x, y, z] = w.id(state("ivy", **props))
-
-
 def markers():
     van(196, 266)
     # where squads start: at the edge, far from each other
@@ -1021,31 +738,6 @@ def markers():
     w.fill(2, TUNNEL, 127, 2, TUNNEL + 3, 130, "chain_link_fence")
 
 
-def picture(path):
-    from PIL import Image
-    from models import ASSETS
-    colors = np.zeros((len(w.states), 3), np.float32)
-    for i, s in enumerate(w.states[1:], 1):
-        name = s.partition("[")[0]
-        for part in (name, name.removesuffix("_slab"), name.removesuffix("_stairs")):
-            file = ASSETS / f"textures/block/{part}.png"
-            if file.exists():
-                a = np.asarray(Image.open(file).convert("RGBA"), np.float32).reshape(-1, 4)
-                colors[i] = a[a[:, 3] > 0][:, :3].mean(0)
-                break
-    views = []
-    for top, bottom in ((144, 40), (G + 7, 62), (TUNNEL + 3, TUNNEL - 1), (G + 11, G + 7)):
-        part = w.a[:, bottom - w.low:top - w.low]
-        full = part > 0
-        first = part.shape[1] - 1 - np.argmax(full[:, ::-1], axis=1)
-        image = np.take_along_axis(part, first[:, None], 1)[:, 0]
-        light = .55 + .45 * (first - first.min()) / max(1, np.ptp(first))
-        shade = np.clip(1 + (first - np.roll(first, 1, 0)) * .12, .7, 1.3)
-        views.append(np.clip(colors[image] * (light * shade)[..., None] * full.any(1)[..., None], 0, 255).transpose(1, 0, 2))
-    sheet = np.vstack([np.hstack(views[:2]), np.hstack(views[2:])]).astype(np.uint8)
-    Image.fromarray(sheet).resize((1280, 1280), Image.NEAREST).save(path)
-
-
 def main():
     height = terrain()
     paving()
@@ -1063,40 +755,27 @@ def main():
     tunnels()
     markers()
     yard()
+    ground(64)
+    park(176, 202, 270, 262, 1, ["tanker_wreck"])
+    park(36, 88, 282, 99, 2, ["tanker_wreck", "truck_wreck", "van_wreck"])
+    park(36, 262, 282, 273, 2, ["pickup_wreck", "truck_wreck"])
+    conexes(222, 204, 282, 262, 1)
+    for x0, z0, x1, z1, facing in ((38, 100, 280, 100, "north"), (38, 200, 280, 200, "north"), (38, 274, 280, 274, "north"), (151, 204, 151, 258, "east")):
+        lamp_line(x0, z0, x1, z1, facing, 23)
+    for x, z, facing in ((172, 204, "east"), (270, 260, "west"), (90, 86, "east"), (214, 104, "west")):
+        mast(x, z, facing, chance(.7))
+    x, z = grids()
+    yards(30, 80, 290, 290, 7)
+    relief(9, (x > 29) & (x < S - 30) & (z > 29) & (z < S - 30))
+    for run in ((36, 101, 280, 101), (36, 201, 280, 201), (82, 104, 82, 260), (150, 204, 150, 262)):
+        power_run(*run)
+    x, z = grids()
+    thickets((x > 29) & (x < S - 30) & (z > 78) & (z < S - 30), 420)
+    woods((x > 31) & (x < S - 32) & (z > 80) & (z < S - 32), 160, .2, 3)
     w.connect()
     ivy()
-    # everything has to be within reach of everybody
-    problems = []
-    seen = w.reach(tuple(int(v) for v in (SPAWNS[0]["pos"][0], G, SPAWNS[0]["pos"][2])))
-    for i, spawn in enumerate(SPAWNS):
-        at = tuple(int(v) for v in spawn["pos"])
-        if at not in seen:
-            problems.append(f"spawn {i} at {at} is cut off")
-    for e in EXTRACTS:
-        if not any((x, y, z) in seen for x in range(e["from"][0], e["to"][0] + 1) for y in range(e["from"][1], e["to"][1] + 1) for z in range(e["from"][2], e["to"][2] + 1)):
-            problems.append(f"extract {e['id']} cannot be reached")
-    for name, x, y, z in ROOMS:
-        if not any((x + a, y + c, z + b) in seen for a in range(-3, 4) for b in range(-3, 4) for c in (0, 1)):
-            problems.append(f"{name} at {x} {y} {z} cannot be reached")
-    lx, ly, lz = EXTRACTS[3]["lever"]
-    if w.name(lx, ly, lz) != "lever" or not any((lx + a, y, lz + b) in seen for a in range(-3, 1) for b in range(-2, 3) for y in (G,)):
-        problems.append("the power switch cannot be reached")
-    solid = int((w.a > 0).sum())
-    print(f"{solid} blocks, {len(w.states)} states, {len(seen)} places to stand, {len(SPAWNS)} spawns, {len(EXTRACTS)} extracts")
-    for p in problems:
-        print("  ", p)
-    if "--picture" in sys.argv:
-        (ROOT / "build").mkdir(exist_ok=True)
-        picture(ROOT / "build/factory_map.png")
-    if problems:
-        return 1
-    (DATA / "raid_map").mkdir(parents=True, exist_ok=True)
-    w.save(DATA / "raid_map/factory.zip")
-    settings = {"minutes": 30, "squads": 10, "squad_size": 4, "players": 10, "countdown": 20, "pvp": True, "friendly_fire": True, "spawns": SPAWNS, "extracts": EXTRACTS}
-    (DATA / "raid_settings").mkdir(exist_ok=True)
-    (DATA / "raid_settings/factory.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print("factory.zip", (DATA / "raid_map/factory.zip").stat().st_size, "bytes")
-    return 0
+    settings = {"minutes": 30, "squads": 10, "squad_size": 4, "players": 10, "countdown": 20, "pvp": True, "friendly_fire": True}
+    return finish("factory", settings, ((144, 40), (G + 7, 62), (TUNNEL + 3, TUNNEL - 1), (G + 11, G + 7)))
 
 
 if __name__ == "__main__":

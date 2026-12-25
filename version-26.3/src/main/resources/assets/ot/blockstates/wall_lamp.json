@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/wall_lamp"},"facing=east":{"model":"ot:block/wall_lamp","y":90},"facing=south":{"model":"ot:block/wall_lamp","y":180},"facing=west":{"model":"ot:block/wall_lamp","y":270}}}

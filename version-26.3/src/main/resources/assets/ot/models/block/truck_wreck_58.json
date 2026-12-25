@@ -1,0 +1,1 @@
+{"textures":{"atlas":"ot:block/truck_wreck","particle":"ot:block/truck_wreck"},"elements":[{"from":[10,0,10],"to":[16,1,16],"faces":{"north":{"uv":[5.8594,6.5625,6.2344,6.6253],"texture":"#atlas"},"west":{"uv":[6.2344,6.5625,6.6094,6.6253],"texture":"#atlas"},"up":{"uv":[3.9062,6.5625,4.2812,6.9375],"texture":"#atlas"}}}]}

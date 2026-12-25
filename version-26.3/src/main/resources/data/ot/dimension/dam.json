@@ -1,0 +1,9 @@
+{
+  "type": "ot:dam",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:dam",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}

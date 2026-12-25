@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/tree_stump"},"facing=east":{"model":"ot:block/tree_stump","y":90},"facing=south":{"model":"ot:block/tree_stump","y":180},"facing=west":{"model":"ot:block/tree_stump","y":270}}}

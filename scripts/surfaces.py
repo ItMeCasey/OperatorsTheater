@@ -1,4 +1,4 @@
-"""64 x 64 textures that tile, for the factory's walls, floors and plants. Everything is seeded by name: the same bytes every run."""
+"""64 x 64 textures that tile, for the maps' walls, floors, ground and plants. Everything is seeded by name: the same bytes every run."""
 import random
 import zlib
 
@@ -131,6 +131,28 @@ def corrugated(n, color, rust=0.55, streaks=4):
     return s
 
 
+def conex(n, color):
+    """The wall of a shipping container: deep square ribs from top to bottom."""
+    s = Surface(n, color, 3, 5)
+    x = np.arange(N) % 16
+    s.a += np.select([x < 6, x == 6, x == 7, x < 14, x == 14], [8, -26, -34, -14, 22], 14)[None, :, None]
+    return s.stains(RUST, .62, strength=.6).streaks(RUST, 5, .55).streaks(DIRT, 4, .3)
+
+
+def conex_door(n, color):
+    """One leaf of its doors: two bars that lock at both ends."""
+    s = Surface(n, color, 3, 5).stains(RUST, .66, strength=.6)
+    s.a[:, [0, 63]] -= 44
+    s.a[:, 1] += 16
+    for at in (18, 42):
+        s.a[:, at:at + 4] = np.array((132, 134, 132), float) + np.array([12, 4, -8, -40])[None, :, None]
+        for y in (10, 50):
+            s.a[y:y + 5, at - 3:at + 7] = np.array((88, 90, 90), float) + np.linspace(14, -24, 5)[:, None, None]
+    s.a[30:33, 22:36] = (120, 122, 120)
+    s.a[33, 22:36] = (58, 58, 58)
+    return s.streaks(RUST, 4, .6)
+
+
 def asphalt(n):
     return Surface(n, (62, 62, 64), 9, 7).holes(60, (88, 87, 86), (1, 1)).holes(30, (44, 44, 46), (1, 1))
 
@@ -195,7 +217,91 @@ def ballast(n):
     return s
 
 
+def rock(n, color=(112, 108, 102)):
+    """Layers that lie almost flat, with ledges that catch the light."""
+    s = Surface(n, color, 6, 14)
+    wave = np.round(noise(s.r, 4) * 3).astype(int)
+    y = (np.arange(N)[:, None] + wave) % N
+    for at in sorted(s.py.sample(range(0, N, 4), 7)):
+        s.a[y == at] -= 34
+        s.a[y == (at + 1) % N] += 20
+    return s.stains((92, 86, 78), 0.3, strength=0.5).crack(3, 26, -34)
+
+
+def cut_stone(n):
+    """Limestone as the saws left it: smooth, with the marks of the drills."""
+    s = Surface(n, (170, 158, 132), 4, 9)
+    for x in range(4, N, 16):
+        s.a[:, x] -= 24
+        s.a[:, x + 1] += 12
+    return s.stains((146, 128, 98), 0.25, strength=0.5).streaks((126, 104, 76), 4, 0.4)
+
+
+def cobbles(n, base, low, high, sizes=(6, 10)):
+    """Round stones in sand or mortar."""
+    s = Surface(n, base, 5, 5)
+    for gy in range(0, N, 8):
+        for gx in range(0, N, 8):
+            w, h = s.py.randint(*sizes) - 1, s.py.randint(*sizes) - 2
+            w, h = min(w, 8), min(h, 7)
+            x, y, tone = gx + (gy // 8 % 2) * 4 + s.py.randint(0, 1), gy + s.py.randint(0, 1), s.py.uniform(low, high)
+            for i in range(w):
+                for j in range(h):
+                    if i in (0, w - 1) and j in (0, h - 1):
+                        continue
+                    s.a[(y + j) % N, (x + i) % N] = np.array((tone, tone * .97, tone * .9)) + (14 if j == 0 else -20 if j == h - 1 else 0) + s.py.uniform(-4, 4)
+    return s
+
+
+def roof_tiles(n):
+    s = Surface(n, (134, 78, 56), 6, 10)
+    for row in range(8):
+        for x in range(N):
+            c = (x + row % 2 * 4) % 8
+            s.a[row * 8:row * 8 + 8, x] += (-26, -4, 10, 16, 12, 4, -8, -18)[c]
+        s.a[row * 8 + 7] -= 30
+        s.a[row * 8] += 12
+    return s.stains((88, 62, 52), 0.3, strength=0.6).stains(MOSS, 0.6, strength=0.6)
+
+
+def hull(n):
+    s = plate(n, (116, 56, 46))
+    return s.stains((92, 48, 32), 0.2).streaks((146, 96, 62), 5, 0.5)
+
+
+def needles(n):
+    """Twigs with needles, and holes between them."""
+    s = Surface(n, (58, 70, 44), 7, 12)
+    s.alpha[:] = 0
+    for _ in range(480):
+        x, y, d, tone = s.py.randrange(N), s.py.randrange(N), s.py.choice((-1, 1)), s.py.uniform(-16, 22)
+        for k in range(s.py.randint(4, 8)):
+            at = (y + k // 2) % N, (x + k * d) % N
+            s.alpha[at] = 255
+            s.a[at] = np.array((60, 74, 46)) + tone - k * 2
+    return s
+
+
+def leaves(n, colors, holes=.24):
+    """Small leaves in clumps; {@code holes} of it can be seen through."""
+    s = Surface(n, colors[0], 6, 10)
+    s.a *= .55
+    for _ in range(300):
+        x, y, tone = s.py.randrange(N), s.py.randrange(N), s.py.uniform(-14, 16)
+        c = np.array(s.py.choice(colors), float) + tone
+        for a, b, k in ((0, 0, 8), (1, 0, 0), (0, 1, 0), (1, 1, -12), (2, 1, -20), (1, 2, -20)):
+            s.a[(y + b) % N, (x + a) % N] = c + k
+    if holes:
+        field = fbm(s.r, (8, 16, 32))
+        s.alpha[field > np.quantile(field, 1 - holes)] = 0
+    return s
+
+
 CUBES = {
+    "bush": (2, lambda n: leaves(n, [(78, 86, 46), (66, 74, 40), (96, 98, 54)])),
+    "hedge": (2, lambda n: leaves(n, [(62, 74, 42), (54, 66, 38), (74, 84, 48)], .07)),
+    "autumn_leaves": (3, lambda n: leaves(n, [(150, 108, 48), (132, 88, 42), (120, 104, 52), (146, 82, 40)], .3)),
+    "green_leaves": (2, lambda n: leaves(n, [(84, 92, 48), (72, 82, 42), (104, 100, 52)], .3)),
     # name: (variants, maker)
     "stained_concrete": (3, concrete),
     "cracked_concrete": (2, lambda n: concrete(n).crack(3).holes(5, (100, 96, 90), (2, 4))),
@@ -216,12 +322,36 @@ CUBES = {
     "corrugated_metal": (2, lambda n: corrugated(n, (134, 140, 140))),
     "blue_corrugated_metal": (2, lambda n: corrugated(n, (76, 98, 112), 0.4, 6)),
     "rusted_corrugated_metal": (2, lambda n: corrugated(n, (128, 104, 88), -0.05, 10)),
+    "red_conex": (2, lambda n: conex(n, (136, 62, 48))),
+    "red_conex_door": (1, lambda n: conex_door(n, (136, 62, 48))),
+    "blue_conex": (2, lambda n: conex(n, (56, 88, 118))),
+    "blue_conex_door": (1, lambda n: conex_door(n, (56, 88, 118))),
+    "green_conex": (2, lambda n: conex(n, (72, 98, 76))),
+    "green_conex_door": (1, lambda n: conex_door(n, (72, 98, 76))),
+    "gray_conex": (2, lambda n: conex(n, (142, 144, 138))),
+    "gray_conex_door": (1, lambda n: conex_door(n, (142, 144, 138))),
     "steel_plate": (2, lambda n: plate(n, (104, 108, 108)).streaks(RUST, 4)),
     "rusted_plate": (2, lambda n: plate(n, (122, 82, 58)).stains((92, 50, 30), 0.1).stains((104, 104, 102), 0.55)),
     "diamond_plate": (2, treads),
     "roof_felt": (2, lambda n: Surface(n, (58, 56, 54), 6, 8).holes(50, (76, 74, 70), (1, 1)).crack(1, 60, -16).stains((82, 80, 70), 0.45)),
     "office_plaster": (2, lambda n: Surface(n, (176, 166, 140), 3, 7).stains((150, 132, 100), 0.35).crack(1, 30, -28).streaks(DIRT, 3, 0.3)),
     "ceiling_panel": (2, lambda n: tiles(n, (176, 174, 164)).stains((136, 112, 78), 0.45).holes(60, (140, 138, 130), (1, 1))),
+    "cliff_rock": (3, rock),
+    "mossy_cliff_rock": (2, lambda n: rock(n).stains(MOSS, 0.05).stains((96, 88, 58), 0.45)),
+    "cut_stone": (3, cut_stone),
+    "shingle": (3, lambda n: cobbles(n, (112, 104, 92), 96, 156)),
+    "mud": (2, lambda n: Surface(n, (78, 66, 52), 5, 12).stains((58, 50, 42), 0.1).holes(16, (62, 54, 44), (1, 3))),
+    "cobbled_street": (3, lambda n: cobbles(n, (66, 63, 58), 88, 126, (8, 10))),
+    "town_stone": (2, lambda n: Surface(n, (138, 128, 110), 6, 10).grid(32, 16, 16, (94, 88, 78), 8, 14).stains((108, 100, 84), 0.3, strength=0.6)),
+    "ochre_plaster": (2, lambda n: Surface(n, (178, 146, 92), 4, 8).stains((146, 116, 76), 0.3).crack(1, 34, -30).streaks(DIRT, 4, 0.35)),
+    "rose_plaster": (2, lambda n: Surface(n, (164, 120, 102), 4, 8).stains((134, 100, 86), 0.3).crack(1, 34, -30).streaks(DIRT, 4, 0.35)),
+    "roof_tiles": (2, roof_tiles),
+    "weathered_planks": (2, lambda n: wood(n, (122, 114, 102), 16).stains((88, 82, 74), 0.3)),
+    "hull_plate": (2, hull),
+    "metro_tiles": (2, lambda n: Surface(n, (190, 186, 168), 3, 4).grid(16, 8, 8, (128, 122, 108), 8, 6).streaks(DIRT, 5, 0.4)),
+    "green_metro_tiles": (2, lambda n: Surface(n, (72, 104, 90), 3, 5).grid(16, 8, 8, (56, 66, 58), 10, 8).streaks(DIRT, 3, 0.3)),
+    "platform_edge": (2, lambda n: Surface(n, (186, 156, 74), 5, 8).grid(8, 8, 0, (130, 108, 58), 12, 6).stains(DIRT, 0.25)),
+    "pine_needles": (2, needles),
     "wood_floor": (2, lambda n: wood(n, (112, 84, 58), 8).stains((74, 60, 46), 0.3)),
 }
 
@@ -293,10 +423,15 @@ def ivy(name):
 
 
 PLANTS = {
+    "nettles": lambda n: twigs(n, [(72, 84, 44), (84, 94, 50)], 13, (30, 52), [(82, 98, 48), (68, 84, 42), (94, 104, 58)]),
+    "thistles": lambda n: grass(n, 26, (28, 56), [(94, 102, 62), (112, 110, 72), (82, 90, 54)], [(122, 84, 112), (138, 102, 124)]),
+    "ferns": lambda n: twigs(n, [(74, 88, 48), (88, 98, 54)], 14, (26, 42), [(84, 102, 52), (72, 92, 46), (100, 108, 60)]),
     "dead_grass": lambda n: grass(n, 46, (14, 36), [(150, 134, 88), (128, 112, 70), (166, 150, 104)]),
     "tall_dead_grass": lambda n: grass(n, 40, (34, 60), [(150, 134, 88), (120, 106, 66), (170, 154, 108)], [(134, 104, 66), (116, 90, 58)]),
     "weeds": lambda n: grass(n, 38, (10, 30), [(88, 100, 50), (74, 84, 42), (108, 112, 60)], [(150, 146, 96), (92, 104, 52)]),
     "brambles": lambda n: twigs(n, [(92, 66, 50), (74, 54, 42), (106, 76, 58)], 11, (44, 80), [(72, 82, 44), (96, 78, 44)], True),
+    "reeds": lambda n: grass(n, 34, (40, 62), [(112, 116, 66), (96, 100, 56), (138, 128, 82)], [(96, 66, 44), (80, 54, 38)]),
+    "dry_fern": lambda n: twigs(n, [(116, 92, 56), (98, 80, 48)], 12, (24, 40), [(130, 104, 62), (112, 98, 56), (92, 88, 48)]),
     "bare_shrub": lambda n: twigs(n, [(104, 88, 70), (84, 70, 56), (120, 104, 84)], 9, (40, 66)),
 }
 
@@ -306,6 +441,40 @@ def lattice(kind):
     im = blank()
     d = ImageDraw.Draw(im)
     r = random.Random(kind)
+    if kind in ("concrete_panel", "sheet", "boards"):
+        name = {"concrete_panel": "stained_concrete", "sheet": "rusted_corrugated_metal", "boards": "weathered_planks"}[kind]
+        a = np.array(CUBES[name][1](f"fence {kind}").image().convert("RGBA"))
+        if kind == "concrete_panel":
+            # precast slabs lying on each other between two posts
+            for y in range(0, 64, 16):
+                a[y, :, :3] = a[y, :, :3] * .55
+                a[y + 1, :, :3] = np.minimum(255, a[y + 1, :, :3] * 1.14)
+        elif kind == "boards":
+            a = np.array(Image.fromarray(a).transpose(Image.Transpose.ROTATE_90))
+            for x in range(0, 64, 11):
+                a[:, x, 3] = 0
+                a[:r.randint(0, 5), x:x + 11, 3] = 0
+            a[[14, 50], :, :3] = a[[14, 50], :, :3] // 2
+        return Image.fromarray(a)
+    if kind == "razor":
+        for k in range(5):
+            cx = 6 + k * 13
+            for t in range(120):
+                at = t / 120 * 2 * np.pi
+                x, y = int(cx + 9 * np.cos(at)), int(36 + 20 * np.sin(at))
+                v = r.randint(128, 172)
+                im.putpixel((x % 64, y), (v, v, v, 255))
+                if t % 12 == 0:
+                    for d_ in (-1, 1):
+                        im.putpixel(((x + d_) % 64, min(63, max(0, y + d_))), (190, 190, 188, 255))
+        return im
+    if kind == "torn_chain":
+        im = lattice("chain_link")
+        a = np.array(im)
+        yy, xx = np.mgrid[:64, :64]
+        hole = ((xx - 34) / 19) ** 2 + ((yy - 42) / 24) ** 2 + np.random.default_rng(4).normal(0, .1, (64, 64)) < 1
+        a[hole] = 0
+        return Image.fromarray(a)
     if kind == "chain_link":
         for y in range(64):
             for x in range(64):

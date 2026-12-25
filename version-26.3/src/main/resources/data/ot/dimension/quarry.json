@@ -1,0 +1,9 @@
+{
+  "type": "ot:quarry",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:quarry",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}
