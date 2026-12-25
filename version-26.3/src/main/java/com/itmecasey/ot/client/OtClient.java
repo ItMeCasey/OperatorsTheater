@@ -54,6 +54,7 @@ public final class OtClient {
         Raids.onMarkers = payload -> MarkerScreen.show(payload.mode());
         BarelyCoreClient.tick(AfterScreen::tick);
         BarelyCoreClient.clientLeave(AfterScreen::clear);
+        ArmoryLights.init();
         BarelyCoreClient.clientLeave(RaidWorld::left);
         FactionDesk.onScreen = FactionScreen::show;
         // core-bypass: the key that BarelyCoreClient.keyMapping takes

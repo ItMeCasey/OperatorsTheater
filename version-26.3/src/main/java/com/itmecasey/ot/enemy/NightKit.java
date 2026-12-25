@@ -4,13 +4,8 @@ import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ItemSupplier;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -21,8 +16,7 @@ final class NightKit {
     private static final @Nullable MethodHandle THERMAL = find("thermal", BODY);
     private static final @Nullable MethodHandle INFRARED = find("infraredLight", BODY);
     private static final @Nullable MethodHandle HIDDEN = find("thermalHidden", BODY);
-    /** How far a burning flare lights. */
-    private static final double FLARE = 10;
+    private static final @Nullable MethodHandle FLARE = find("flareLit", MethodType.methodType(boolean.class, Level.class, Vec3.class, boolean.class));
 
     private NightKit() {
     }
@@ -64,13 +58,12 @@ final class NightKit {
         return ask(HIDDEN, body);
     }
 
-    /** Whether a thrown flare lights this place. An infrared one only does for night vision. */
+    /** Whether a burning flare lights this place for eyes with or without night vision. */
     static boolean flareLit(Level level, Vec3 at, boolean nightVision) {
-        return !level.getEntitiesOfClass(Projectile.class, AABB.ofSize(at, FLARE * 2, FLARE, FLARE * 2), thrown -> thrown instanceof ItemSupplier supplier && lights(supplier.getItem(), nightVision)).isEmpty();
-    }
-
-    private static boolean lights(ItemStack stack, boolean nightVision) {
-        String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        return item.contains("flare") && (nightVision || !item.contains("ir_flare"));
+        try {
+            return FLARE != null && (boolean) FLARE.invokeExact(level, at, nightVision);
+        } catch (Throwable t) {
+            throw Arms.failed(t);
+        }
     }
 }
