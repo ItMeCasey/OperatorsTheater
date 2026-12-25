@@ -8,5 +8,11 @@
   "round": 0.7,
   "bosses": 1.5,
   "loot": 1.3,
-  "experience": 1.25
+  "experience": 1.25,
+  "goggles": {
+    "night_vision": 0.25,
+    "thermal": 0.05,
+    "tough_night_vision": 0.6,
+    "tough_thermal": 0.3
+  }
 }
