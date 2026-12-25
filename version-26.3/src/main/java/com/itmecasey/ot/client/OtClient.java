@@ -3,6 +3,7 @@ package com.itmecasey.ot.client;
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.enemy.BlackGuard;
 import com.itmecasey.ot.enemy.Hunter;
 import com.itmecasey.ot.enemy.Boss;
@@ -49,6 +50,7 @@ public final class OtClient {
         Raids.onMarkers = payload -> MarkerScreen.show(payload.mode());
         BarelyCoreClient.tick(AfterScreen::tick);
         BarelyCoreClient.clientLeave(AfterScreen::clear);
+        BarelyCoreClient.clientLeave(RaidWorld::left);
         FactionDesk.onScreen = FactionScreen::show;
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(new KeyMapping("key.ot.faction", InputConstants.KEY_K, KEYS), FactionScreen::press);
