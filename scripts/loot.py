@@ -2,7 +2,7 @@
 Where loot can be on a finished map: spots for containers and for loose items, written to data/ot/raid_loot/<map>.json.
 
 A spot only says what may be there and in what kind of place. What is in it comes from loot tables. The names of the places are those of Operator's
-Exchange (house, shop, office, barracks, bank, bunker, server_room, manor, checkpoint) with industrial and outdoors added.
+Exchange (house, shop, office, barracks, bank, bunker, server_room, manor, checkpoint, crash_site) with industrial and outdoors added.
 Every spot can be reached, and a container on the floor never shuts a way. Spots belong to areas: a house, one floor of a larger building, or a square of open
 ground. Each area has a least and a most of how many of its spots a raid fills.
 """
@@ -17,7 +17,8 @@ from mapkit import DIRS, GREEN, HUNG, OPPOSITE, PLANTS, VEHICLES, WIRES, split
 # furniture and wrecks of the map that can be searched: the kind of container they are, and how far apart
 SEARCHED = {"filing_cabinet": ("filing_cabinet", 7), "lockers": ("locker", 5), "dresser": ("drawers", 7), "wardrobe": ("wardrobe", 7), "fridge": ("fridge", 7), "electrical_cabinet": ("electrical_cabinet", 24),
             "trash_bin": ("trash", 18), "wheelie_bin": ("trash", 18), "dumpster": ("trash", 18),
-            **{car: ("trunk", 6) for car in ("abandoned_car", "pickup_wreck", "van_wreck", "truck_wreck")}}
+            "ammo_crates": ("ammo_box", 9),
+            **{car: ("trunk", 6) for car in ("scout_car_wreck", "abandoned_car", "pickup_wreck", "van_wreck", "truck_wreck")}}
 # containers that stand on the floor or hang on the wall, and how often beside each other
 KINDS = {
     "house": {"duffel_bag": 3, "suitcase": 4, "jacket": 4, "toolbox": 2, "medical_case": 1, "safe": 1},
@@ -29,11 +30,12 @@ KINDS = {
     "barracks": {"duffel_bag": 5, "ammo_box": 4, "weapon_crate": 3, "jacket": 3, "medical_case": 2},
     "bunker": {"ammo_box": 4, "weapon_crate": 3, "medical_case": 3, "supply_crate": 3, "duffel_bag": 2, "safe": 1},
     "checkpoint": {"ammo_box": 4, "weapon_crate": 3, "duffel_bag": 3, "medical_case": 2},
+    "crash_site": {"duffel_bag": 4, "weapon_crate": 3, "medical_case": 3, "briefcase": 2, "ammo_box": 2},
     "industrial": {"toolbox": 6, "supply_crate": 5, "duffel_bag": 3, "ammo_box": 1, "weapon_crate": 1, "medical_case": 1, "jacket": 2},
 }
 ON_THE_WALL = {"jacket"}
 # what loose things lie on, and how high it is in sixteenths
-TOPS = {"metal_shelf": 16, "workbench": 13, "office_desk": 12, "wooden_crate": 16, "dining_table": 12.8, "coffee_table": 7.5, "kitchen_counter": 15, "dresser": 13.8, "cardboard_boxes": 13, "drum_pallet": 15.5, "pallet_stack": 16}
+TOPS = {"metal_shelf": 16, "workbench": 13, "office_desk": 12, "wooden_crate": 16, "ammo_crates": 10, "dining_table": 12.8, "coffee_table": 7.5, "kitchen_counter": 15, "dresser": 13.8, "cardboard_boxes": 13, "drum_pallet": 15.5, "pallet_stack": 16}
 SOFT = {"air", "litter", *PLANTS, *HUNG, *WIRES}
 
 # (place, box), the height only where it matters; the last one that fits counts. Heights are those before the ground was lifted.
@@ -51,7 +53,7 @@ ZONES = {
 def spots(w, name, seen, zones, risen):
     rng = random.Random(f"loot {name}")
     boxes = []
-    for place, x0, z0, x1, z1, *high in [*zones, *ZONES[name]]:
+    for place, x0, z0, x1, z1, *high in [*(q for q in zones if len(q) == 5), *ZONES[name], *(q for q in zones if len(q) > 5)]:
         low, up = high or (-60, 400)
         mid = (x0 + x1) // 2, (z0 + z1) // 2
         boxes.append((place, x0, risen((mid[0], low, mid[1]))[1], z0, x1, risen((mid[0], up, mid[1]))[1], z1))
@@ -65,7 +67,7 @@ def spots(w, name, seen, zones, risen):
     def place(x, y, z):
         found = "industrial" if roofed(x, y, z) else "outdoors"
         for p, x0, y0, z0, x1, y1, z1 in boxes:
-            if x0 <= x <= x1 and y0 <= y < y1 and z0 <= z <= z1 and (found != "outdoors" or p == "checkpoint"):
+            if x0 <= x <= x1 and y0 <= y < y1 and z0 <= z <= z1 and (found != "outdoors" or p in ("checkpoint", "crash_site")):
                 found = p
         return found
 

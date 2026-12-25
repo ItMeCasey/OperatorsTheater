@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/shell_casings"},"facing=east":{"model":"ot:block/shell_casings","y":90},"facing=south":{"model":"ot:block/shell_casings","y":180},"facing=west":{"model":"ot:block/shell_casings","y":270}}}

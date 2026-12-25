@@ -38,13 +38,17 @@ def main():
     depot_yard()
     street()
     ways_out()
+    roadblocks()
     ribs()
     wrecks()
     lights()
     ground(TRACK_Y)
+    army(402, 16, 498, 97, ["battery", "carrier"])
     yards(402, 16, 498, 40, 1)
     yards(402, 70, 498, 97, 1)
     ground(STREET_Y)
+    army(38, 22, 122, 90, ["checkpoint", "armor"])
+    army(224, 24, 302, 88, ["checkpoint", "carrier"])
     yards(40, 24, 120, 88, 2, ("brick", "hedge", "concrete"))
     yards(226, 26, 300, 86, 2, ("brick", "hedge", "chain"))
     relief(5, plazas, 30)
@@ -314,8 +318,8 @@ def lights():
 
 def wrecks():
     ground(STREET_Y)
-    park(40, 24, 120, 88, 8)
-    park(226, 26, 300, 86, 8)
+    park(40, 24, 120, 88, 5)
+    park(226, 26, 300, 86, 5)
     ground(TRACK_Y)
     park(434, 89, 474, 96, 1, ["forklift_wreck"])
     park(402, 16, 476, 34, 2, ["truck_wreck", "pickup_wreck"])
@@ -375,6 +379,32 @@ def street():
                 for q in (z - 4, z + 1):
                     w.fill(x, G, q, x, G, q, "town_stone")
             w.fill(x0 + 21, G, z - 4, x0 + 21, G, z + 1, "town_stone")
+
+
+def roadblocks():
+    """The army held the line to the end: posts in the halls, on the platforms, in the tunnels, at the depot and on the streets."""
+    for x0 in (44, 214):
+        # between the stairs from the street and the ticket gates; then the far end of the platform
+        roadblock(x0 + 22, 38, 72, HALL_Y, deep=5, flip=x0 > 100, traps=False)
+        roadblock(x0 + 80, 47, 63, 41, flip=x0 < 100, traps=False)
+        roadblock(x0 + 14, 47, 63, 41, flip=x0 > 100, traps=False)
+    # the dead tunnels, the ways into the train and the water, and the way to the depot
+    for at, (lo, hi), flip in ((30, A, False), (28, B, True), (316, A, True), (384, A, False)):
+        roadblock(at, lo, hi, TRACK_Y, flip=flip, deep=5)
+    # around the barriers that stood in the last tunnel before
+    for x, z in ((328, 65), (328, 68), (384, 66), (384, 69)):
+        prop(x, TRACK_Y, z, "tank_trap")
+    for x, z, name in ((344, 70, "ammo_crates"), (345, 70, "field_radio"), (344, 69, "shell_casings"), (360, 64, "ammo_crates"), (361, 65, "shell_casings"), (369, 70, "jerry_cans")):
+        prop(x, TRACK_Y, z, name)
+    # the depot's gate, and both streets out of the squares
+    roadblock(485, 50, 60, TRACK_Y, deep=5, flip=True)
+    roadblock(24, 50, 60, STREET_Y, car="scout_car_wreck", traps=False)
+    roadblock(14, 258, 268, STREET_Y, along="z", deep=4, traps=False)
+    # sandbags in both service corridors
+    for x, z, way, y in ((168, 83, "west", HALL_Y), (168, 84, "west", HALL_Y), (190, 83, "east", HALL_Y), (190, 84, "east", HALL_Y), (310, 25, "west", HALL_Y), (356, 25, "east", HALL_Y)):
+        for h in (0, 1):
+            w.set(x, y + h, z, state("sandbags", facing=way), over=False)
+    ZONES.append(("checkpoint", 164, 81, 194, 84, HALL_Y - 1, HALL_Y + 4))
 
 
 def ways_out():

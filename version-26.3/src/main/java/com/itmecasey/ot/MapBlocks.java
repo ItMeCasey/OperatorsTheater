@@ -220,6 +220,26 @@ public final class MapBlocks {
         vehicle("forklift_wreck", 2, 3, 3, new double[][] {{4, 0, 16, 28, 18, 47}, {4, 18, 18, 28, 37, 42}, {6, 0, 10, 26, 40, 16}, {8, 0, 0, 24, 3, 10}});
 
         vehicle("tanker_wreck", 3, 9, 3, new double[][] {{3, 0, 2, 45, 22, 142}, {4, 22, 14, 44, 40, 40}, {4, 22, 46, 44, 46, 142}});
+        // what the army left
+        vehicle("battle_tank_wreck", 3, 9, 3, new double[][] {{1, 0, 38, 47, 17, 144}, {6, 17, 40, 42, 23, 144}, {8, 23, 50, 40, 36, 118}, {20, 24, 0, 28, 32, 58}, {12, 36, 68, 37, 47, 103}});
+        vehicle("troop_carrier_wreck", 3, 8, 3, new double[][] {{1, 0, 4, 47, 16, 120}, {4, 16, 4, 44, 31, 120}, {9, 31, 20, 43, 39, 106}, {10, 9, 119, 46, 28, 128}});
+        vehicle("scout_car_wreck", 2, 5, 2, new double[][] {{1, 0, 2, 31, 15, 80}, {3, 15, 4, 29, 20, 80}, {4, 20, 28, 28, 32, 60}});
+        vehicle("field_gun", 3, 6, 2, new double[][] {{4, 0, 26, 44, 18, 52}, {9, 16, 26, 39, 28, 36}, {18, 13, 0, 31, 26, 58}, {2, 0, 50, 46, 8, 94}});
+        vehicle("helicopter_wreck", 3, 8, 3, new double[][] {{8, 0, 4, 40, 33, 98}, {5, 0, 30, 43, 2, 86}, {11, 33, 48, 37, 42, 97}, {13, 8, 98, 35, 30, 124}, {4, 43, 42, 44, 47, 88}});
+        vehicle("helicopter_tail", 2, 7, 3, new double[][] {{8, 0, 0, 24, 17, 88}, {4, 9, 79, 28, 12, 90}, {14, 14, 80, 21, 46, 110}});
+        vehicle("rotor_blade", 1, 5, 1, new double[][] {{4, 0, 0, 12, 3, 50}, {4, 0, 50, 12, 13, 79}});
+        vehicle("camp_bed", 1, 2, 1, new double[][] {{1, 0, 1, 15, 8, 31}});
+        prop("tank_trap", Block.box(2, 0, 2, 14, 14, 14), MapBlocks::metal);
+        prop("ammo_crates", Block.box(0, 0, 1, 16, 10, 15), MapBlocks::wood);
+        prop("artillery_shells", Block.box(0, 0, 0, 16, 14, 16), MapBlocks::metal);
+        prop("shell_casings", Block.box(1, 0, 1, 15, 2, 15), p -> p.instabreak().sound(SoundType.METAL).noCollision());
+        prop("field_radio", Block.box(1, 0, 3, 15, 11, 14), MapBlocks::metal);
+        prop("camo_net", Block.box(0, 15, 0, 16, 16, 16), p -> soft(p).noCollision());
+        add("scorched_earth", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
+        add("tent_canvas", p -> new Block(soft(p)));
+        add("tent_canvas_slab", p -> new SlabBlock(soft(p)));
+        add("tent_canvas_stairs", p -> new StairBlock(get("tent_canvas").defaultBlockState(), soft(p)));
+
         vehicle("sofa", 2, 1, 1, new double[][] {{1, 0, 1, 31, 8, 15}, {1, 8, 11, 31, 16, 15}});
         vehicle("single_bed", 1, 2, 1, new double[][] {{0, 0, 0, 16, 9, 32}});
         vehicle("bathtub", 1, 2, 1, new double[][] {{1, 0, 1, 15, 10, 31}});

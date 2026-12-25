@@ -18,6 +18,8 @@ Spend: none
 - [x] Places for loot on all six maps: containers of 20 kinds and loose things, a random number per area in each raid, self test passed (w:3)
 - [x] A hook that hands a raid's drawn places to the loot mod, self test passed (w:2)
 - [ ] Operator's Exchange puts its containers and loot there; they are made in that mod (w:2)
+- [x] What the army left: tank, troop carrier, scout car, field gun, crashed helicopter and gear, in checkpoints, camps, gun positions and crash sites, and roadblocks all along the metro, self test passed and seen in a client (w:4)
+- [x] Realistic vehicles: shapes and weathered paint of all wrecks, seen in a client (w:3)
 - [x] Blocks for the maps: 223 with plants, seven wrecks, furniture, lights, fences, Conex boxes, barrels and power poles, seen in a client (w:5)
 - [~] Factory map, 320 x 320: buildings, tunnels, spawns and five extracts done, a raid on it passes the self test and it was seen in a client; loot and enemy spots come with those steps (w:5)
 - [~] Harbor, Dam, Old Town, Quarry and Metro: built with proven chokepoints, water, tight and dark places, hills, clutter, a railway through three of them and the factory, and a landscape outside each map's edge, a raid on each passes the self test and all were seen in a client; loot and enemy spots come with those steps (w:5)

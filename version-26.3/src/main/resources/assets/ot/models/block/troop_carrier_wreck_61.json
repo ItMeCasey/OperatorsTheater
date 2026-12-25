@@ -1,0 +1,1 @@
+{"textures":{"atlas":"ot:block/troop_carrier_wreck","particle":"ot:block/troop_carrier_wreck"},"elements":[{"from":[0,1.4,15.8],"to":[1.8,2.4,16],"faces":{"north":{"uv":[4.7188,12.83,4.8594,12.86],"texture":"#atlas"},"east":{"uv":[13.7656,12.78,13.7812,12.81],"texture":"#atlas"},"up":{"uv":[2.9531,8.25,3.0938,8.255],"texture":"#atlas"}}}]}

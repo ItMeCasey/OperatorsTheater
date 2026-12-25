@@ -1,0 +1,1 @@
+{"textures":{"atlas":"ot:block/field_gun","particle":"ot:block/field_gun"},"elements":[{"from":[7.12,5.931,-0.01],"to":[10.48,9.109,1.4],"faces":{"north":{"uv":[8.75,9.85,9.03125,10.25],"texture":"#atlas"}}},{"from":[6.448,6.024,-0.48],"to":[11.152,9.016,0.977],"faces":{"north":{"uv":[8.3125,9.85,8.6875,10.25],"texture":"#atlas"}}}]}

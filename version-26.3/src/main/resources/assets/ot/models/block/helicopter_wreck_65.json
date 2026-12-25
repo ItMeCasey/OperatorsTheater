@@ -1,0 +1,1 @@
+{"textures":{"atlas":"ot:block/helicopter_wreck","particle":"ot:block/helicopter_wreck"},"elements":[{"from":[0,0,0],"to":[2.6,0.78,5.98],"faces":{"south":{"uv":[10.0021,14.0333,10.2188,14.0748],"texture":"#atlas"},"east":{"uv":[11.2812,13.4833,11.7487,13.5248],"texture":"#atlas"},"up":{"uv":[12.8771,1.0173,13.0938,1.2667],"texture":"#atlas"}}}]}

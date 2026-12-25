@@ -102,7 +102,7 @@ def side_patch(material, width, height, rng):
     long, wide = (width, height) if across else (height, width)
     for s in range(long):
         tone = 0
-        if look != "hole" and long > 3:
+        if look not in ("hole", "flat") and long > 3:
             tone = {0: 14, 1: 20, long - 2: -14, long - 1: -24}.get(s, 0) if look != "tread" else 0
         if look == "hoops" and long > 20 and s % (long // 3) in (0, 1, 2) and s > 3:
             tone = (26, 8, -24)[s % (long // 3)]
@@ -133,7 +133,7 @@ def disc_patch(material, width, height, rng):
             if d > 1.0 or d < hole:
                 continue
             # light from the upper left
-            light = -(px + pz) * 10
+            light = -(px + pz) * (0 if look == "dome" else 10)
             tone, coat = 0, base
             edge = 2.4 / max(width, 3)
             if look == "tire":
@@ -161,7 +161,7 @@ def disc_patch(material, width, height, rng):
                 tone = -24 if d > 1 - edge else tone
             elif look == "open":
                 tone = 20 if d > 1 - edge * 1.6 else -52 + 20 * d
-            elif d > 1 - edge:
+            elif d > 1 - edge and look != "dome":
                 tone = 12
             image.putpixel((x, y), shade(coat, tone + light + rng.randint(-grain, grain)) + (255,))
     return image

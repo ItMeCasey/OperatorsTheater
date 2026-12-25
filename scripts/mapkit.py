@@ -45,12 +45,13 @@ HUNG = tuple(b + n for n in ("wall_lamp", "hanging_lamp", "emergency_light") for
 # things without a full side, which fences and windows do not hold on to
 GREEN = ("bush", "hedge", "autumn_leaves", "green_leaves", "pine_needles")
 WIRES = ("power_line", "low_power_line")
-OPEN = PLANTS + HUNG + GREEN + WIRES + ("red_drum", "yellow_drum", "green_drum", "wooden_barrel", "drum_pallet", "power_pole", "power_pole_top", "power_pole_transformer", "tree_stump") + ("ivy", "lamp_post", "street_lamp", "broken_street_lamp", "flood_light", "broken_flood_light", "railing", "catwalk", "steel_ladder", "pallet", "railway_track", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "thin_pipe",
+GEAR = ("tank_trap", "ammo_crates", "artillery_shells", "shell_casings", "field_radio")
+OPEN = GEAR + ("camo_net",) + PLANTS + HUNG + GREEN + WIRES + ("red_drum", "yellow_drum", "green_drum", "wooden_barrel", "drum_pallet", "power_pole", "power_pole_top", "power_pole_transformer", "tree_stump") + ("ivy", "lamp_post", "street_lamp", "broken_street_lamp", "flood_light", "broken_flood_light", "railing", "catwalk", "steel_ladder", "pallet", "railway_track", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "thin_pipe",
                  *CLUTTER, "concrete_rubble", "brick_rubble", "metal_scrap", "steel_beam", "work_light", "office_chair", "office_desk", "blue_drum", "rusted_drum", "fallen_drum", "tire_stack", "radiator",
                  "lathe", "press", "control_panel", "conveyor", "workbench", "metal_shelf", "electrical_cabinet", "gas_cylinders", "cinder_blocks", "concrete_barrier", "cable_reel", "buffer_stop",
                  "steel_door", "office_door", "rolling_door", "catwalk_stairs", "bunk_bed", *VEHICLES, "lever", "dead_branch", "dead_log", "timber_beam", "sandbags", "turnstile", "bollard", "park_bench", "headstone", "mine_cart", "pine_needles", "water", "air_duct", "rusted_pipe", "painted_pipe")
 # what a player walks through
-PASS = PLANTS + HUNG + WIRES + ("razor_wire",) + ("ivy", "litter", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "steel_door", "office_door", "rolling_door", "barbed_wire", "lever", "steel_ladder")
+PASS = PLANTS + HUNG + WIRES + ("shell_casings", "camo_net",) + ("razor_wire",) + ("ivy", "litter", "tube_light", "broken_tube_light", "exit_sign", "warning_sign", "valve", "steel_door", "office_door", "rolling_door", "barbed_wire", "lever", "steel_ladder")
 LOW = ("trash_bags", "old_tire", "mattress", "paint_buckets", "pallet", "railway_track", "concrete_rubble", "brick_rubble", "metal_scrap")
 
 

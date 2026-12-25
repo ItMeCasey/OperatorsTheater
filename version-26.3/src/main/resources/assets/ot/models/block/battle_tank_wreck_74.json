@@ -1,0 +1,1 @@
+{"textures":{"atlas":"ot:block/battle_tank_wreck","particle":"ot:block/battle_tank_wreck"},"elements":[{"from":[1.4,0.1,5.1],"to":[1.4,3.9,8.9],"faces":{"east":{"uv":[10.09375,8.75925925925926,10.40625,8.851851851851851],"texture":"#atlas"}}}]}

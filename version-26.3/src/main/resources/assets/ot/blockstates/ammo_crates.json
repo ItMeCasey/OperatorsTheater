@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/ammo_crates"},"facing=east":{"model":"ot:block/ammo_crates","y":90},"facing=south":{"model":"ot:block/ammo_crates","y":180},"facing=west":{"model":"ot:block/ammo_crates","y":270}}}

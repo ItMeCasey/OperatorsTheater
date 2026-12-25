@@ -9,7 +9,7 @@ import numpy as np
 from scipy import ndimage
 
 import rounds
-from mapkit import AIR, CLUTTER, DIRS, GREEN, LAMPS, PANES, OPPOSITE, PLANTS, VEHICLES, state
+from mapkit import AIR, CLUTTER, DIRS, GEAR, GREEN, LAMPS, PANES, OPPOSITE, PLANTS, VEHICLES, state
 from models import ROOT
 
 DATA = ROOT / "version-26.3/src/main/resources/data/ot"
@@ -559,7 +559,7 @@ ROAD = [("asphalt", 0), ("cracked_asphalt", .22)]
 PLANK = [("weathered_planks", 0), ("wood_floor", .2)]
 HOME = ["single_bed", "single_bed", "sofa", "armchair", "dining_table", "wooden_chair", "wooden_chair", "coffee_table", "television", "dresser", "wardrobe", "bookcase", "radiator", "floor_lamp", "broken_floor_lamp", "broken_floor_lamp", "cardboard_boxes", "mattress"]
 KITCHEN = ["kitchen_counter", "kitchen_counter", "kitchen_sink", "stove", "fridge", "washing_machine", "toilet", "washbasin", "bathtub", "dining_table", "wooden_chair"]
-LOOSE = set(JUNK + OFFICE + STORE + HOME + KITCHEN) | {"control_panel", "electrical_cabinet", "workbench", "lathe", "press", "tire_stack", "cable_reel", "sandbags", "concrete_barrier", "brick_rubble", "bush", "hedge", "tree_stump", "wooden_barrel", *CLUTTER}
+LOOSE = set(JUNK + OFFICE + STORE + HOME + KITCHEN) | {"control_panel", "electrical_cabinet", "workbench", "lathe", "press", "tire_stack", "cable_reel", "sandbags", "concrete_barrier", "brick_rubble", "bush", "hedge", "tree_stump", "wooden_barrel", "camo_net", *GEAR, *CLUTTER}
 LOWER = "[type=bottom,waterlogged=false]"
 WILD = ["dead_grass"] * 7 + ["tall_dead_grass"] * 5 + ["dry_fern", "ferns", "ferns", "nettles", "nettles", "thistles", "bare_shrub", "weeds", "weeds", "fallen_leaves[facing=north]"]
 
@@ -711,6 +711,270 @@ def yards(x0, z0, x1, z1, count, kinds=("chain", "razor", "concrete", "sheet", "
                 for i, k in ((0, 0), (1, 0), (0, 1)):
                     prop(px + i, G, pz + k, pick(things))
         count -= 1
+
+
+class Plot:
+    """A piece of open ground that is built on as if its front pointed north, and turned as a whole."""
+
+    def __init__(self, x, z, a, b, turn):
+        self.x, self.z, self.a, self.b, self.turn = x, z, a, b, turn
+
+    def at(self, u, v):
+        x, z, a, b = self.x, self.z, self.a, self.b
+        return ((x + u, z + v), (x + b - 1 - v, z + u), (x + a - 1 - u, z + b - 1 - v), (x + v, z + a - 1 - u))[self.turn]
+
+    def way(self, facing):
+        order = ["north", "east", "south", "west"]
+        return order[(order.index(facing) + self.turn) % 4]
+
+    def put(self, name, u, v, facing="north", h=0, over=False, **props):
+        x, z = self.at(u, v)
+        if over or w.free(x, G + h, z) or w.name(x, G + h, z) in PLANTS:
+            w.set(x, G + h, z, state(name, facing=self.way(facing), **props))
+
+    def block(self, name, u, v, h=0):
+        x, z = self.at(u, v)
+        w.set(x, G + h, z, name)
+
+    def soil(self, name, u, v):
+        x, z = self.at(u, v)
+        if w.name(x, G - 1, z) in EARTH | set(PAVED_SLAB):
+            w.set(x, G - 1, z, name)
+
+    def vehicle(self, name, u, v, facing="north"):
+        """(u, v) is its corner with the smallest numbers."""
+        wide, long = VEHICLES[name][:2]
+        a, b = (wide, long) if facing in ("north", "south") else (long, wide)
+        corners = [self.at(u, v), self.at(u + a - 1, v + b - 1)]
+        return w.vehicle(name, min(c[0] for c in corners), G, min(c[1] for c in corners), self.way(facing))
+
+    def zone(self, place):
+        corners = [self.at(0, 0), self.at(self.a - 1, self.b - 1)]
+        ZONES.append((place, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners)))
+
+
+def burnt(p, u, v, far):
+    """Scorched ground around a place, thinner toward its rim."""
+    for a in range(-far, far + 1):
+        for b in range(-far, far + 1):
+            if 0 <= u + a < p.a and 0 <= v + b < p.b and r.random() < 1.7 - 1.6 * (a * a + b * b) ** .5 / far:
+                p.soil("scorched_earth", u + a, v + b)
+                x, z = p.at(u + a, v + b)
+                if w.name(x, G, z) in PLANTS:
+                    w.set(x, G, z, AIR)
+
+
+def tent(p, u, v, long=7):
+    """Seven wide, open in front, with beds and boxes in it."""
+    stair = lambda facing: dict(facing=facing, half="bottom", shape="straight", waterlogged=False)
+    for k in range(long):
+        for side, facing in ((0, "east"), (6, "west")):
+            step = 1 if side == 0 else -1
+            p.block("tent_canvas", u + side, v + k)
+            for h in range(3):
+                p.block(state("tent_canvas_stairs", **{**stair(p.way(facing))}), u + side + step * h, v + k, h + 1)
+        p.block("tent_canvas", u + 3, v + k, 3)
+    for a in range(1, 6):
+        for h in range(3 if 1 < a < 5 else 2):
+            p.block("tent_canvas", u + a, v + long - 1, h)
+    p.vehicle("camp_bed", u + 1, v + long - 4, "south")
+    p.vehicle("camp_bed", u + 5, v + long - 4, "south")
+    p.put(pick(["ammo_crates", "field_radio", "wooden_crate"]), u + 3, v + long - 2)
+    x, z = p.at(u + 3, v + 2)
+    w.set(x, G + 2, z, state("hanging_lamp" if chance(.4) else "broken_hanging_lamp", facing="north"))
+
+
+def net(p, u, v, a, b):
+    """A camouflage net on four posts."""
+    for i in (u, u + a - 1):
+        for k in (v, v + b - 1):
+            for h in range(3):
+                p.block(state("timber_beam", axis="y"), i, k, h)
+    for i in range(u, u + a):
+        for k in range(v, v + b):
+            if (i, k) not in ((u, v), (u + a - 1, v), (u, v + b - 1), (u + a - 1, v + b - 1)):
+                p.put("camo_net", i, k, h=2)
+
+
+def checkpoint(p):
+    """A road block: traps, barriers in turn, a post under a net and the car of whoever stood there."""
+    for u, v in ((1, 1), (1, 3), (1, 9), (1, 11), (3, 2), (3, 10)):
+        p.put("tank_trap", u, v)
+    for v in (1, 2, 3, 4):
+        p.put("concrete_barrier", 5, v, "east")
+    for v in (7, 8, 9):
+        p.put("concrete_barrier", 11, v, "east")
+    p.vehicle("scout_car_wreck", 5, 10, "west")
+    for u in (12, 13, 14):
+        p.put("sandbags", u, 4)
+        p.put("sandbags", u, 4, h=1) if u == 12 else None
+    for v in (1, 2):
+        p.put("sandbags", 11, v, "east")
+    net(p, 11, 0, 5, 4)
+    p.put("ammo_crates", 13, 1, "south")
+    p.put("field_radio", 14, 1, "south")
+    p.put("shell_casings", 13, 5)
+    for v in (0, 1, 2):
+        x, z = p.at(8, v)
+        w.set(x, G, z, "razor_wire")
+    for h in range(4):
+        p.put("lamp_post", 14, 10, h=h)
+    p.put("flood_light" if chance(.5) else "broken_flood_light", 14, 10, "west", 4)
+    p.zone("checkpoint")
+
+
+def camp(p):
+    tent(p, 1, 1)
+    tent(p, 10, 1)
+    p.vehicle("truck_wreck", 9, 11, "west")
+    p.put("burn_barrel", 6, 10)
+    for u, v, name in ((4, 10, "ammo_crates"), (3, 11, "ammo_crates"), (3, 13, "wooden_crate"), (2, 13, "jerry_cans"), (6, 13, "jerry_cans"), (8, 9, "wooden_chair"), (5, 12, "mattress")):
+        p.put(name, u, v, pick(SIDES))
+    p.zone("barracks")
+
+
+def battery(p):
+    """A gun behind sandbags."""
+    p.vehicle("field_gun", 6, 2)
+    for u in (3, 4, 5, 9, 10, 11):
+        p.put("sandbags", u, 1)
+        p.put("sandbags", u, 1, h=1) if u in (3, 11) else None
+    for v in (2, 3, 4):
+        p.put("sandbags", 3, v, "west")
+        p.put("sandbags", 11, v, "east")
+    for u, v, name in ((3, 7, "artillery_shells"), (3, 8, "artillery_shells"), (4, 9, "ammo_crates"), (11, 7, "ammo_crates"), (10, 8, "shell_casings"), (10, 9, "shell_casings"), (5, 8, "shell_casings"), (12, 9, "field_radio")):
+        p.put(name, u, v, pick(SIDES))
+    burnt(p, 7, 0, 3)
+
+
+def armor(p):
+    """A tank where it was stopped."""
+    p.vehicle("battle_tank_wreck", 6, 3)
+    burnt(p, 7, 8, 7)
+    for v in range(12, 15):
+        for u in (6, 8):
+            p.soil("mud", u, v)
+    for u, v, name in ((3, 5, "shell_casings"), (11, 9, "shell_casings"), (11, 6, "metal_scrap"), (4, 11, "ammo_crates"), (10, 2, "metal_scrap"), (12, 12, "tank_trap")):
+        p.put(name, u, v, pick(SIDES))
+
+
+def carrier(p):
+    p.vehicle("troop_carrier_wreck", 5, 2)
+    burnt(p, 9, 9, 4)
+    for u, v, name in ((3, 11, "ammo_crates"), (9, 11, "mattress"), (10, 10, "jerry_cans"), (2, 5, "sandbags"), (2, 6, "sandbags"), (2, 7, "sandbags"), (10, 4, "shell_casings")):
+        p.put(name, u, v, "west" if name == "sandbags" else pick(SIDES))
+
+
+def crash(p):
+    """A helicopter that came down from the south: its tail lies behind it, blades and scrap all around."""
+    burnt(p, 9, 8, 9)
+    for k in range(13, 24):
+        for u in (9, 10, 11):
+            if chance(.8):
+                p.soil("mud" if u == 10 else "packed_dirt", u + (k - 13) // 4, k)
+    p.vehicle("helicopter_wreck", 8, 4)
+    p.vehicle("helicopter_tail", 11, 17, pick(["east", "south"]))
+    p.vehicle("rotor_blade", 3, 6, "south")
+    p.vehicle("rotor_blade", 14, 3, "east")
+    p.vehicle("rotor_blade", 4, 16, "west")
+    for _ in range(16):
+        p.put(pick(["metal_scrap", "metal_scrap", "metal_scrap", "ammo_crates", "jerry_cans", "old_tire"]), int(r.integers(2, 20)), int(r.integers(2, 23)), pick(SIDES))
+    p.zone("crash_site")
+
+
+def small_crash(p):
+    """The same between houses and quays: the tail lies right beside the cabin."""
+    burnt(p, 6, 7, 7)
+    p.vehicle("helicopter_wreck", 5, 3)
+    p.vehicle("helicopter_tail", 9, 6, "south")
+    p.vehicle("rotor_blade", 2, 2, "south")
+    p.vehicle("rotor_blade", 3, 12, "west")
+    for _ in range(9):
+        p.put(pick(["metal_scrap", "metal_scrap", "ammo_crates", "jerry_cans"]), int(r.integers(1, 12)), int(r.integers(1, 13)), pick(SIDES))
+    p.zone("crash_site")
+
+
+def roadblock(at, lo, hi, y, along="x", flip=False, deep=6, car=None, traps=True):
+    """
+    Two lines across a tunnel, hall or street from {@code lo} to {@code hi}, open at opposite ends, so that whoever passes has to turn twice. Between them the post of the
+    soldiers who stood there. {@code at} is the first line, {@code along} the way one walks, {@code flip} changes the sides.
+    """
+    wide = hi - lo + 1
+    gap = 2 if wide < 9 else 3
+    spare = {"railway_track", "metal_scrap", "wooden_crate", *CLUTTER, *PLANTS}
+
+    def put(u, v, name, facing=None, h=0):
+        q = hi - (v - lo) if flip else v
+        x, z = (u, q) if along == "x" else (q, u)
+        if w.free(x, y + h, z) or h == 0 and w.name(x, y, z) in spare:
+            turn = {"x": {"front": "west", "back": "east"}, "z": {"front": "north", "back": "south"}}[along]
+            w.set(x, y + h, z, name if name == "razor_wire" else state(name, facing=turn.get(facing) or pick(SIDES)))
+
+    for line, (a, b), way in ((at, (lo, hi - gap), "front"), (at + deep, (lo + gap, hi), "back")):
+        middle = (a + b) // 2
+        for v in range(a, b + 1):
+            sand = abs(v - middle) <= 1
+            put(line, v, "sandbags" if sand else "concrete_barrier", way)
+            if sand and v != middle:
+                put(line, v, "sandbags", way, 1)
+    if traps:
+        for v in range(lo + 1, hi - gap, 3):
+            put(at - 3, v, "tank_trap")
+        for v in range(lo + gap + 1, hi, 3):
+            put(at + deep + 3, v, "tank_trap")
+    for v in (lo, lo + 1):
+        put(at - 1, v, "razor_wire")
+    for v in (hi - 1, hi):
+        put(at + deep + 1, v, "razor_wire")
+    # what is left at the post, along the side one does not walk on
+    for u, v, name in ((at + 1, lo, "ammo_crates"), (at + 2, lo, "field_radio"), (at + 1, lo + 1, "shell_casings"), (at + deep - 1, hi, "ammo_crates"), (at + deep - 2, hi, "jerry_cans"), (at + deep - 1, hi - 1, "shell_casings")):
+        put(u, v, name)
+    put(at + 1, hi - gap, "work_light", "front")
+    if car:
+        # it blocks part of the way in front of the first line
+        x, z = (at - 9, lo) if along == "x" else (lo, at - 9)
+        if flip:
+            x, z = (x, hi - 1) if along == "x" else (hi - 1, z)
+        if not w.vehicle(car, x, y, z, "west" if along == "x" else "north"):
+            print(f"  roadblock: no room for {car} at {x} {y} {z}")
+    a, b = (at - 3, at + deep + 3), (lo, hi)
+    ZONES.append(("checkpoint", *((a[0], b[0], a[1], b[1]) if along == "x" else (b[0], a[0], b[1], a[1])), y - 1, y + 5))
+
+
+SCENES = {"small_crash": (13, 14, small_crash), "checkpoint": (16, 13, checkpoint), "camp": (18, 15, camp), "battery": (15, 11, battery), "armor": (15, 16, armor), "carrier": (13, 13, carrier), "crash": (21, 25, crash)}
+ARMY = ["scout_car_wreck", "truck_wreck", "troop_carrier_wreck"]
+
+
+def army(x0, z0, x1, z1, scenes, open_sky=True):
+    """What is left of the soldiers: each scene on open level ground somewhere in the rectangle, all of it with free ground around."""
+    bare = np.isin(w.a, [i for i, s in enumerate(w.states) if s.partition("[")[0] in ("air", "litter", *PLANTS)])
+    firm = ~np.isin(w.a[:, G - 1 - w.low], [i for i, s in enumerate(w.states) if s.partition("[")[0] in ("air", "water", "ballast", "railway_track", *PLANTS)])
+    good = firm & (bare[:, G - w.low:] if open_sky else bare[:, G - w.low:G - w.low + 5]).all(1)
+    keep = [(s_["pos"][0], s_["pos"][2], s_["pos"][0], s_["pos"][2], 7) for s_ in SPAWNS] + [(min(e["from"][0], e["to"][0]), min(e["from"][2], e["to"][2]), max(e["from"][0], e["to"][0]), max(e["from"][2], e["to"][2]), 5) for e in EXTRACTS] \
+        + [(e["lever"][0], e["lever"][2], e["lever"][0], e["lever"][2], 5) for e in EXTRACTS if "lever" in e]
+    for a, b, c, d, far in keep:
+        good[max(0, int(a) - far):int(c) + far + 1, max(0, int(b) - far):int(d) + far + 1] = False
+    total = np.pad(np.cumsum(np.cumsum(good, 0), 1), ((1, 0), (1, 0)))
+    for scene in scenes:
+        for scene in (scene, "small_crash") if scene == "crash" else (scene,):
+            a, b, build = SCENES[scene]
+            found = []
+            for turn in range(4):
+                wide, long = (a, b) if turn % 2 == 0 else (b, a)
+                n, m = wide + 2, long + 2
+                free = total[n:, m:] - total[:-n, m:] - total[n:, :-m] + total[:-n, :-m] == n * m
+                xs, zs = np.nonzero(free[x0:x1 - n + 2, z0:z1 - m + 2])
+                found += [(int(x) + x0 + 1, int(z) + z0 + 1, turn, wide, long) for x, z in zip(xs, zs)]
+            if found:
+                break
+        if not found:
+            print(f"  army: no room for {scene} in {x0} {z0} {x1} {z1}")
+            continue
+        x, z, turn, wide, long = found[int(r.integers(len(found)))]
+        build(Plot(x, z, a, b, turn))
+        print(f"  army: {scene} at {x} {G} {z} turned {turn}")
+        good[max(0, x - 1):x + wide + 1, max(0, z - 1):z + long + 1] = False
+        total = np.pad(np.cumsum(np.cumsum(good, 0), 1), ((1, 0), (1, 0)))
 
 
 def power_run(x0, z0, x1, z1, gap=24):
@@ -1204,7 +1468,7 @@ def settings(minutes, squads, squad_size, players):
     return {"minutes": minutes, "squads": squads, "squad_size": squad_size, "players": players, "countdown": 20, "pvp": True, "friendly_fire": True}
 
 
-EARTH = {"dead_turf", "packed_dirt", "cliff_rock", "mossy_cliff_rock", "shingle", "mud", "cut_stone", "stone", "ballast"}
+EARTH = {"scorched_earth", "dead_turf", "packed_dirt", "cliff_rock", "mossy_cliff_rock", "shingle", "mud", "cut_stone", "stone", "ballast"}
 PAVED_SLAB = {"asphalt": "asphalt_slab", "cracked_asphalt": "cracked_asphalt_slab", "stained_concrete": "stained_concrete_slab", "cobbled_street": "cobbled_street_slab", "town_stone": "town_stone_slab"}
 EARTH_SLAB = {"dead_turf": "dead_turf_slab", "packed_dirt": "packed_dirt_slab"}
 RISE = []

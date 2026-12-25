@@ -339,6 +339,8 @@ CUBES = {
     "cliff_rock": (3, rock),
     "mossy_cliff_rock": (2, lambda n: rock(n).stains(MOSS, 0.05).stains((96, 88, 58), 0.45)),
     "cut_stone": (3, cut_stone),
+    "scorched_earth": (3, lambda n: Surface(n, (50, 44, 38), 8, 14).stains((28, 26, 25), 0.05).stains((92, 82, 62), 0.55).holes(26, (112, 104, 94), (1, 2))),
+    "tent_canvas": (2, lambda n: Surface(n, (92, 96, 68), 4, 6).streaks((66, 66, 48), 5, 0.4).stains((112, 108, 80), 0.4)),
     "shingle": (3, lambda n: cobbles(n, (112, 104, 92), 96, 156)),
     "mud": (2, lambda n: Surface(n, (78, 66, 52), 5, 12).stains((58, 50, 42), 0.1).holes(16, (62, 54, 44), (1, 3))),
     "cobbled_street": (3, lambda n: cobbles(n, (66, 63, 58), 88, 126, (8, 10))),

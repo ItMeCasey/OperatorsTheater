@@ -56,6 +56,15 @@ def rod(middle, r, lo, hi, paint, axis=1, cap=None, hole=0, look="band", ends=(T
     return out
 
 
+def tire(middle, r, lo, wide, axis=1, hole=None, whole=None, flat=0.0):
+    """A tire: tread in the middle, shoulders that step back to the sidewalls, and one sees through the hole."""
+    hole = hole or r * .56
+    s = wide * .2
+    b = rod(middle, r, lo + s, lo + wide - s, "rubber", axis, ("rubber", "plain"), r * .85, "tread", whole=whole)
+    b += rod(middle, r * .955, lo + s * .4, lo + wide - s * .4, "rubber", axis, ("rubber", "plain"), r * .8, whole=whole)
+    return b + rod(middle, r * .9, lo, lo + wide, "rubber", axis, ("rubber", "tire"), hole, whole=whole)
+
+
 # ------------------------------------------------------------------ rings of many blocks
 
 # name -> (radius in blocks, thickness of the wall in sixteenths or 0 when it is filled, texture of the side, texture of top and bottom); Java has the same list

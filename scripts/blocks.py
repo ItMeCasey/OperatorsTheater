@@ -10,12 +10,17 @@ import json
 import random
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
+import military
+import models
 import rounds
 import surfaces
+import vehicles
+import weather
 from mapkit import VEHICLES, cells
 from models import ASSETS, ROOT, bake, box, clash, flush, write
-from rounds import rod
+from rounds import rod, tire
 
 DATA = ASSETS.parent.parent / "data"
 JAVA = ROOT / "version-26.3/src/main/java/com/itmecasey/ot/MapBlocks.java"
@@ -185,15 +190,6 @@ def cinder_blocks():
     return b
 
 
-def tire(middle, r, lo, wide, axis=1, hole=None, whole=None, flat=0.0):
-    """A tire: tread in the middle, shoulders that step back to the sidewalls, and one sees through the hole."""
-    hole = hole or r * .56
-    s = wide * .2
-    b = rod(middle, r, lo + s, lo + wide - s, "rubber", axis, ("rubber", "plain"), r * .85, "tread", whole=whole)
-    b += rod(middle, r * .955, lo + s * .4, lo + wide - s * .4, "rubber", axis, ("rubber", "plain"), r * .8, whole=whole)
-    return b + rod(middle, r * .9, lo, lo + wide, "rubber", axis, ("rubber", "tire"), hole, whole=whole)
-
-
 def tires():
     b = []
     for k, (x, z) in enumerate(((8, 8), (8.5, 7.8), (7.7, 8.3))):
@@ -325,120 +321,6 @@ def mine_cart():
     return b + [box([3, 9, 3], [8, 14.6, 8], "stone"), box([7.4, 8, 6], [13, 14, 12], "stone"), box([3.4, 8, 8.6], [8.6, 13.4, 13.4], "concrete"), box([2.2, 5, 1.6], [13.8, 10, 14.4], "stone")]
 
 
-def wheel(x, z, flat=False, y=0.0):
-    """A wheel five wide with its rim; a flat one has sunk. (x, z) is its corner."""
-    r, middle = 5.5, (y + (4.5 if flat else 5.5), z + 5.5)
-    there = (x + 2.5, middle[0], middle[1])
-    b = tire(middle, r, x, 5, 0, 3.4, there)
-    b += rod(middle, 3.4, x + .7, x + 4.3, "steel", 0, ("steel", "hub"), whole=there) + rod(middle, .8, x + .1, x + 4.9, "gunmetal", 0, whole=there)
-    if flat:
-        # what the ground pressed out of it; the rest is below the ground
-        b.append(box([x - .4, y + .02, z + 1.6], [x + 5.4, y + 1.5, z + 9.4], "rubber"))
-    return b
-
-
-def stand(x, z):
-    """Bricks where a wheel was."""
-    return [box([x, 0, z + 2], [x + 5, 2.4, z + 9], "concrete"), box([x + .4, 2.4, z + 2.6], [x + 4.6, 4.8, z + 8.4], "concrete")]
-
-
-def car(paint, trim, burnt):
-    b = [box([3, 3, 3], [29, 6, 61], "dark"), box([2, 5, 1.6], [30, 11, 62.4], paint), box([2.5, 10.9, 2.2], [29.5, 13, 19], paint), box([2.5, 10.9, 49], [29.5, 13.2, 61.8], paint)]
-    # wheel arches, bumpers, grille, lamps
-    b += [box([1.6, 4, z], [30.4, 10.4, z + 1], "dark") for z in (6, 19, 44, 57)]
-    b += [box([1.7, 3.6, 0.6], [30.3, 6.4, 2.4], trim), box([1.7, 3.6, 61.6], [30.3, 6.6, 63.4], trim), box([9, 6.8, 1.2], [23, 10, 2], "vent")]
-    b += [box([x, 7, 1.1], [x + 5, 10, 2], "dark" if burnt or x > 10 else "glass") for x in (3, 24)] + [box([x, 7.6, 62], [x + 4.6, 10, 62.9], "red" if not burnt else "dark") for x in (3, 24.4)]
-    # hood: a gap with the engine under it
-    if burnt:
-        b += [box([5, 13, 4], [27, 13.9, 6.4], "rust"), box([6, 13, 7], [26, 14.6, 16.6], "dark"), box([9, 14.5, 8], [18, 16, 14], "rust"), box([19.4, 14.5, 9], [24, 15.6, 13], "gunmetal")]
-    else:
-        b += [box([3.6, 13, 3.4], [28.4, 13.6, 18], paint), box([14.6, 13.5, 4], [17.4, 13.9, 17.6], trim)]
-    b += [box([4, 13.1, 50.4], [28, 13.8, 60.6], paint)]
-    # inside
-    b += [box([4, 10.9, 19], [28, 11.6, 49], "black"), box([5, 11.5, 20], [27, 15, 22.6], "dark"), box([19.4, 14.4, 22.5], [24.4, 17.6, 23.3], "black")]
-    for x in (6, 18):
-        b += [box([x, 11.5, 27], [x + 8, 13.8, 34], "cloth" if not burnt else "gunmetal"), box([x + .3, 13.7, 32.4], [x + 7.7, 20.4, 34], "cloth" if not burnt else "gunmetal")]
-    b += [box([6, 11.5, 39], [26, 13.6, 45], "cloth" if not burnt else "gunmetal"), box([6.3, 13.5, 44], [25.7, 19.4, 45.8], "cloth" if not burnt else "gunmetal")]
-    # pillars, doors, roof
-    for x in (3.4, 26.6):
-        b += [box([x, 12.6, 18.6], [x + 2, 15.4, 21.4], paint), box([x + .05, 15.3, 20.4], [x + 1.95, 18.4, 22.8], paint), box([x + .1, 18.3, 22], [x + 1.9, 22.4, 24.4], paint)]
-        b += [box([x, 12.6, 34.6], [x + 2, 22.4, 36.6], paint), box([x, 12.6, 46.6], [x + 2, 16, 49.6], paint), box([x + .05, 15.9, 45.4], [x + 1.95, 22.4, 47.8], paint)]
-    b += [box([4, 22.3, 22.8], [28, 23.8, 47], paint), box([5, 23.7, 25], [27, 24.2, 45], paint)]
-    # one side has lost a door, the other keeps its glass
-    b += [box([26.9, 10.9, 21.4], [29.8, 13.6, 34.7], paint), box([26.9, 10.9, 36.5], [29.8, 13.6, 46.8], paint), box([2.2, 10.9, 36.5], [5.1, 13.6, 46.8], paint), box([29.6, 11.9, 31], [30.3, 12.7, 33.6], trim)]
-    if not burnt:
-        b += [box([27.3, 13.5, 36.5], [28, 22.4, 45.5], "glass"), box([5.4, 13, 20.8], [12, 15.6, 21.6], "glass"), box([5.4, 15.5, 21.6], [9, 18.4, 22.4], "glass"), box([6, 14, 47.2], [26, 18, 48], "glass")]
-    b += wheel(1.4, 7.2, True) + (stand(25, 7.2) if burnt else wheel(25.4, 7.2)) + wheel(1.4, 45.2, burnt) + wheel(25.4, 45.2, True)
-    return b
-
-
-def pickup():
-    paint, trim = "cream", "steel"
-    b = [box([4, 4, 3], [28, 7, 77], "dark"), box([1.6, 6, 2], [30.4, 12.6, 44], paint), box([2, 12.5, 2.6], [30, 15, 20], paint), box([1.4, 4, 0.8], [30.6, 7.4, 2.8], trim), box([8, 7.6, 1.4], [24, 11.8, 2.3], "vent")]
-    b += [box([x, 7.8, 1.3], [x + 5, 11.4, 2.3], m) for x, m in ((2.4, "glass"), (24.6, "dark"))] + [box([13.6, 14.9, 4], [18.4, 15.6, 18], paint)]
-    # cab
-    b += [box([3, 12.4, 20], [29, 13, 44], "black"), box([4, 12.9, 21], [28, 17, 23.6], "dark"), box([19.6, 16.4, 23.5], [25, 20, 24.3], "black"), box([4.4, 12.9, 33], [27.6, 15.6, 40.6], "cloth"), box([4.6, 15.5, 38.8], [27.4, 23.6, 40.7], "cloth")]
-    for x in (2.6, 27.4):
-        b += [box([x, 12.5, 19.6], [x + 2, 17.4, 22.2], paint), box([x + .05, 17.3, 21.2], [x + 1.95, 27.4, 23.8], paint), box([x, 12.5, 41.4], [x + 2, 27.4, 43.8], paint)]
-    b += [box([3, 27.3, 21.6], [29, 29, 43.8], paint), box([4.4, 12.5, 42.4], [27.6, 18, 43.6], paint), box([4.5, 17.9, 42.7], [16, 27.4, 43.3], "glass"), box([28.2, 12.5, 22], [30.2, 17.6, 41.5], paint), box([29.9, 15.4, 37], [30.7, 16.3, 40], trim),
-          box([28.6, 17.5, 23.6], [29.2, 27.4, 41.4], "glass")]
-    # bed with rust and a spare wheel
-    b += [box([2, 11.6, 44.4], [30, 13.4, 78], "rust"), box([1.2, 8, 44.2], [3.6, 20, 78.4], paint), box([28.4, 8, 44.2], [30.8, 20, 78.4], paint), box([3.5, 13, 44.3], [28.5, 19.6, 46], paint), box([1.3, 5, 77.4], [30.7, 8, 79], trim), box([3.5, 13, 76.6], [14, 19.4, 78.3], paint),
-          box([1, 19.7, 44.1], [3.8, 20.6, 78.5], trim), box([28.2, 19.7, 44.1], [31, 20.6, 78.5], trim), box([8, 13.3, 52], [19, 17.4, 63], "rubber"), box([11, 17.3, 55], [16, 18, 60], "gunmetal"), box([20, 13.3, 66], [27, 18.6, 74], "wood")]
-    return b + wheel(1, 7) + wheel(26, 7, True) + wheel(1, 57, True) + stand(26, 57)
-
-
-def delivery():
-    paint, trim = "white", "gunmetal"
-    b = [box([4, 4, 3], [28, 7, 77], "dark"), box([1.6, 6, 3], [30.4, 17, 14], paint), box([1.4, 4, 1], [30.6, 8, 3.4], trim), box([8, 9, 2.2], [24, 14.4, 3.2], "vent"), box([2.4, 16.8, 4.6], [29.6, 18.6, 14], paint)]
-    b += [box([x, 9, 2.1], [x + 5, 13.4, 3.2], m) for x, m in ((2.4, "dark"), (24.6, "glass"))]
-    b += [box([3, 8, 14], [29, 9.4, 77], "gunmetal"), box([4, 9.3, 15], [28, 18, 18], "dark"), box([19.6, 17.4, 17.9], [25, 21, 18.7], "black")]
-    for x in (5.4, 18):
-        b += [box([x, 9.3, 22], [x + 8.6, 14, 29], "cloth"), box([x + .3, 13.9, 27.4], [x + 8.3, 24, 29.2], "cloth")]
-    for x, far in ((1.4, False), (28.6, True)):
-        b += [box([x, 6, 13.8], [x + 2, 18, 33], paint), box([x + .05, 17.9, 13.4], [x + 1.95, 36, 16.4], paint), box([x, 17.9, 30], [x + 2, 36, 33], paint), box([x, 6, 33 if far else 54], [x + 2, 36, 78], paint), box([x + .1, 24, 40 if far else 58], [x + 2.1 if far else x - .1 + 2, 27, 74], "blue")]
-    b += [box([1.6, 35.8, 13.6], [30.4, 38, 78], paint), box([4, 37.9, 20], [28, 38.4, 74], paint), box([3.3, 18.5, 14.6], [28.7, 35.9, 15.2], "glass"), box([29.2, 17.9, 16.3], [29.8, 35.9, 30.1], "glass"), box([3.3, 9.3, 33], [28.7, 35.9, 34], "gunmetal")]
-    # the load, and one back door that hangs
-    b += [box([5, 9.3, 38], [15, 19, 48], "wood"), box([16, 9.3, 60], [27, 17, 72], "tan"), box([17, 16.9, 62], [25, 22, 70], "wood"), box([3.3, 7, 76.6], [15.8, 35.9, 78.3], paint), box([1.4, 4, 77.8], [30.6, 7.2, 79], trim), box([2, 20, 78], [4, 25, 78.9], "red")]
-    return b + wheel(1, 8, True) + wheel(26, 8) + stand(1, 56) + wheel(26, 56, True)
-
-
-def army_truck():
-    paint, trim = "olive", "gunmetal"
-    b = [box([10, 9, 4], [38, 13, 109], "dark"), box([6, 12, 3], [42, 22, 15], paint), box([10, 21.8, 4], [38, 24, 15], "olive_flat"), box([3, 8, 1.6], [45, 13, 4], trim), box([15, 13.4, 2.2], [33, 21, 3.2], "vent"),
-         box([2.6, 14, 6], [9, 16, 24], paint), box([39, 14, 6], [45.4, 16, 24], paint)]
-    b += [box([x, 15.8, 4.4], [x + 4.4, 20, 6.4], m) for x, m in ((4, "glass"), (39.6, "dark"))]
-    # cab, its windows gone
-    b += [box([4, 13, 15], [44, 15, 41], paint), box([4, 14.9, 38.6], [44, 38, 41], paint), box([6, 14.9, 15.4], [42, 23, 18.6], "dark"), box([28, 22, 18.5], [36, 27, 19.4], "black"), box([8, 14.9, 28], [40, 20, 36], "cloth"), box([8.2, 19.9, 34], [39.8, 30, 36.2], "cloth")]
-    for x in (3.8, 41.8):
-        b += [box([x, 14.8, 14.8], [x + 2.4, 25, 17.6], paint), box([x + .05, 24.9, 15], [x + 2.35, 38, 17.4], paint)]
-    b += [box([3.9, 14.9, 17.4], [6, 25, 38.7], paint), box([42.2, 14.9, 28], [44.3, 25, 38.7], paint), box([4, 37.8, 14.8], [44, 40, 41], "olive_flat"), box([23, 24.9, 15.2], [25, 38, 17], paint), box([7, 25, 15.6], [16, 31, 16.2], "glass"), box([5.6, 24.6, 15.3], [42.4, 26, 17.2], paint)]
-    # bed: boards, bows that held the canvas, a rag of it, a few crates
-    b += [box([3, 20, 44], [45, 22.4, 110], "wood"), box([5, 13, 50], [43, 15, 53], trim), box([10, 12.9, 44], [14, 20.1, 109], trim), box([34, 12.9, 44], [38, 20.1, 109], trim)]
-    b += [box([x, y, 44.4], [x + 1.6, y + 3.4, 109.4], "old_wood") for x in (3, 43.4) for y in (23, 28)] + [box([4.7, y, 44.2], [43.3, y + 3.4, 45.8], "old_wood") for y in (23, 28)]
-    b += [box([x, 22.3, z], [x + 2, 33.6, z + 2.4], "timber") for x in (2.6, 43.4) for z in (46, 66, 86, 106)] + [box([4.6, 23, 108], [22, 26.4, 109.6], "old_wood")]
-    b += [box([8, 22.3, 50], [20, 32, 62], "wood"), box([22, 22.3, 48], [40, 28, 60], "olive"), box([10, 22.3, 74], [22, 27, 82], "burlap"), box([26, 22.3, 90], [38, 33, 101], "wood")]
-    b += wheel(3, 9, y=0) + wheel(40, 9, True) + wheel(3, 74) + wheel(40, 74) + wheel(3, 90, True) + [box([40, 0, 92], [45, 8.8, 99], "concrete")]
-    return b + [box([8, 5, z], [40, 7.6, z + 3], "gunmetal") for z in (13, 78, 94)]
-
-
-def forklift():
-    paint = "warning"
-    b = [box([5, 3, 17], [27, 9, 46], "dark"), box([4.4, 8, 18], [27.6, 14, 30], paint), box([4.4, 8, 30], [27.6, 18, 47], paint), box([6, 17.8, 33], [26, 19.4, 46], "gunmetal"), box([7, 9, 46.4], [25, 16, 47.4], "vent")]
-    b += [box([9, 14, 29], [23, 16.6, 38], "cloth"), box([9.2, 16.5, 36], [22.8, 26, 38.2], "cloth"), box([15, 13.9, 21], [17, 22, 23], "gunmetal"), box([12.4, 21.6, 20.6], [19.6, 22.6, 26], "black")]
-    b += [box([x, y, z], [x + 1.6, 36, z + 1.6], "gunmetal") for x in (4.8, 25.6) for y, z in ((14, 18.4), (18, 40))] + [box([4.4, 35.8, 18], [27.6, 37.2, 42], paint)]
-    # mast and fork
-    b += [box([x, 1, 12], [x + 2.6, 40, 16], "gunmetal") for x in (7, 22.4)] + [box([9.5, y, 12.6], [22.5, y + 2, 15], "steel") for y in (4, 20, 37)] + [box([15, 5.8, 13], [17, 37.2, 14.4], "brass")]
-    b += [box([6.4, 1.6, 10], [25.6, 4, 12.1], "rust"), box([6.4, 8, 10], [25.6, 10, 12.1], "rust")] + [box([x, 0.4, 0.4], [x + 3, 1.6, 11.8], "rust") for x in (8.4, 20.6)] + [box([x + .1, 1.5, 9.6], [x + 2.9, 11, 11], "rust") for x in (8.4, 20.6)]
-    for x in (3.4, 23.6):
-        for r, z in ((5, 23.6), (3.8, 41)):
-            there = (x + 2.5, r, z)
-            b += tire((r, z), r, x, 5, 0, r * .6, there) + rod((r, z), r * .6, x + .5, x + 4.5, "steel", 0, ("steel", "hub"), whole=there)
-    return b
-
-
-
-
 def cut(element, cell):
     """The part of a painted box that lies in one block, with its share of the texture; None if there is none."""
     if "whole" in element:
@@ -460,6 +342,8 @@ def cut(element, cell):
         edge = (low, high)[end][axis]
         if abs(edge - element[("from", "to")[end]][axis]) > 1e-6:
             continue
+        if face not in element["faces"]:
+            continue
         x0, y0, x1, y1 = element["faces"][face]["uv"]
         a, b = (1 - share(u, high[u]), 1 - share(u, low[u])) if uback else (share(u, low[u]), share(u, high[u]))
         c, d = (1 - share(v, high[v]), 1 - share(v, low[v])) if vback else (share(v, low[v]), share(v, high[v]))
@@ -472,13 +356,24 @@ def cut(element, cell):
 def wrecks():
     for name, elements in WRECKS.items():
         width, length, height, _ = VEHICLES[name]
-        size = (width * 16, height * 16, length * 16)
         settle(elements)
-        hits = [h for a, b in itertools.combinations(elements, 2) if (h := clash(a, b))]
+        blocks = {(i, k, j) for _, i, j, k in cells(name)}
+        for e in elements:
+            # what is round or turned cannot be cut; the nearest block that can hold it draws it
+            if ("turn" in e or "only" in e) and "whole" not in e:
+                middle = e["turn"][2] if "turn" in e else [(a + b) / 2 for a, b in zip(e["from"], e["to"])]
+                over = lambda c: sum(max(0, c[a] * 16 - 16 - e["from"][a]) + max(0, e["to"][a] - c[a] * 16 - 32) for a in range(3))
+                e["whole"] = min(sorted(blocks), key=lambda c: (over(c) > 1e-6, sum((c[a] * 16 + 8 - middle[a]) ** 2 for a in range(3))))
+    with ProcessPoolExecutor(4) as pool:
+        paint = {name: pool.submit(weather.painted, name, WRECKS[name], style) for name, (_, style) in vehicles.VEHICLES.items()}
+    for name, elements in WRECKS.items():
+        width, length, height, _ = VEHICLES[name]
+        size = (width * 16, height * 16, length * 16)
+        hits = [h for a, b, *_ in level(elements) if (h := clash(a, b))]
         outside = [e for e in elements if "turn" not in e and min(e["from"][0], e["from"][2]) < -0.01 or any(e["to"][a] > size[a] + 0.01 for a in range(3))]
         if hits or outside:
             report.append(f"{name}: {len(hits)} same plane, {len(outside)} outside: {hits[:3]} {[(e['from'], e['to']) for e in outside[:3]]}")
-        atlas, baked = bake(elements)
+        atlas, baked = paint[name].result() if name in paint else bake(elements)
         textures[name] = atlas
         tex = {"atlas": m(name), "particle": m(name)}
         variants, there = {}, {part: (i, k, j) for part, i, j, k in cells(name)}
@@ -834,29 +729,8 @@ def wardrobe():
     return b + [box([x, y, 4.1], [x + 10, y + h, 4.6], "timber") for x in (3.8, 18.2) for y, h in ((4, 9), (16, 10.4))] + [box([x, 13.8, 3.6], [x + .8, 16.4, 4.5], "brass") for x in (14, 17.2)]
 
 
-def tanker():
-    """A road tanker: the army truck's cab in white with a tank of fuel behind it."""
-    b = []
-    for e in army_truck():
-        if e["from"][2] < 41.5 and e["to"][2] < 43 and e["from"][1] < 41:
-            b.append(box(e["from"], e["to"], {"olive": "cream", "olive_flat": "cream"}.get(e["material"], e["material"])))
-    b += [box([10, 9, 40], [38, 13, 141], "dark"), box([8, 13, 47], [40, 17, 140], "gunmetal")]
-    # the tank, drawn block by block along its length, with hoops, a stripe and rust on some of it
-    middle, r = (24, 29.2), 18.4
-    for j in range(2, 9):
-        lo, hi = max(47, j * 16), min(141, j * 16 + 16)
-        there = (24, 20, (lo + hi) / 2)
-        b += rod(middle, r, lo, hi, "rust" if j == 7 else "white", 2, ("white", "plain"), look="plain", ends=(j == 2, j == 8), whole=there)
-        b += rod(middle, r + .35, lo + 6, lo + 8, "steel", 2, hole=r - .5, whole=there)
-    b += [box([5.2, 27.6, z], [5.8, 30.8, z + 20], "red") for z in (56, 82)] + [box([42.2, 27.6, z], [42.8, 30.8, z + 20], "red") for z in (56, 82)]
-    for z in (68, 106):
-        b += rod((24, z), 5, 45.6, 47.9, "gunmetal", 1, ("gunmetal", "hub"), whole=(24, 40, z))
-    b += [box([16.6, 45.4, 50], [17.6, 46.4, 138], "steel"), box([30.4, 45.4, 50], [31.4, 46.4, 138], "steel")]
-    b += [box([18, 20, 140.4], [30, 26, 142], "gunmetal"), box([20, 30, 140.5], [28, 38, 141.8], "warning"), box([4, 8, 139], [44, 11.4, 142], "gunmetal"), box([6, 16, 141], [9, 41, 142], "steel"), box([12, 16, 141], [15, 41, 142], "steel")] + [box([8.9, y, 141.2], [12.1, y + 1, 141.8], "steel") for y in (18, 23, 28, 33, 38)]
-    return b + wheel(3, 88) + wheel(40, 88, True) + wheel(3, 104) + wheel(40, 104) + wheel(3, 122, True) + wheel(40, 122) + [box([8, 5, z], [40, 7.6, z + 3], "gunmetal") for z in (92, 108, 126)]
-
-
 PROPS = {
+    "tank_trap": military.tank_trap(), "ammo_crates": military.ammo_crates(), "artillery_shells": military.artillery_shells(), "shell_casings": military.shell_casings(), "field_radio": military.field_radio(),
     "red_drum": drum("red"), "yellow_drum": drum("warning"), "green_drum": drum("olive"), "wooden_barrel": wooden_barrel(), "drum_pallet": drum_pallet(), "power_pole": power_pole(), "power_pole_top": power_pole(True),
     "power_pole_transformer": power_pole(False, True), "power_line": wires(11.6), "low_power_line": wires(3.6), "fallen_leaves": fallen_leaves(), "tree_stump": tree_stump(),
     "lamp_post": lamp_post(), **{b + n: f(not b) for n, f in (("street_lamp", street_lamp), ("flood_light", flood_light), ("wall_lamp", wall_lamp), ("hanging_lamp", hanging_lamp), ("emergency_light", emergency_light), ("floor_lamp", floor_lamp)) for b in ("", "broken_")},
@@ -873,7 +747,8 @@ PROPS = {
     "valve": valve(), "bunk_bed": bunk(), "steel_ladder": ladder(),
     "sandbags": sandbags(), "turnstile": turnstile(), "bollard": bollard(), "park_bench": bench(), "headstone": headstone(), "mine_cart": mine_cart(),
 }
-WRECKS = {"burnt_car": car("burnt", "rust", True), "abandoned_car": car("blue", "steel", False), "pickup_wreck": pickup(), "van_wreck": delivery(), "truck_wreck": army_truck(), "forklift_wreck": forklift(), "dumpster": dumpster(), "tanker_wreck": tanker(), "sofa": sofa(), "single_bed": single_bed(), "bathtub": bathtub(), "fridge": fridge(), "lockers": lockers(), "bookcase": bookcase(), "wardrobe": wardrobe()}
+WRECKS = {**{name: build() for name, (build, _) in vehicles.VEHICLES.items()}, "dumpster": dumpster(), "sofa": sofa(), "single_bed": single_bed(), "bathtub": bathtub(), "fridge": fridge(), "lockers": lockers(), "bookcase": bookcase(), "wardrobe": wardrobe(),
+          "camp_bed": military.camp_bed()}
 AXIS = {"steel_beam": beam(), "dead_log": log(), "timber_beam": timber()}
 
 
@@ -933,15 +808,28 @@ textures = {}
 report = []
 
 
+def level(elements):
+    """Pairs of parts with a face in one plane: (first, second, axis, side)."""
+    for axis, side in itertools.product(range(3), ("from", "to")):
+        planes = {}
+        for k, e in enumerate(elements):
+            if "turn" not in e and models.PLANES[axis, side] in e.get("only", models.FACES):
+                planes.setdefault(round(e[side][axis], 4), []).append(k)
+        for same in planes.values():
+            for i, j in itertools.combinations(same, 2):
+                a, b = elements[i], elements[j]
+                if all(min(a["to"][o], b["to"][o]) - max(a["from"][o], b["from"][o]) > 1e-6 for o in range(3) if o != axis):
+                    yield a, b, axis, side
+
+
 def settle(elements):
     """Where two faces lie in one plane, the later box gives way by a hair, so that they do not flicker."""
     for _ in range(60):
         moved = False
-        for a, b in itertools.combinations(elements, 2):
-            for axis, (side, way) in itertools.product(range(3), (("from", 1), ("to", -1))):
-                if flush(a, b, axis, side) and abs(a[side][axis] - b[side][axis]) < 1e-6 and all(min(a["to"][o], b["to"][o]) - max(a["from"][o], b["from"][o]) > 1e-6 for o in range(3) if o != axis):
-                    b[side][axis] = round(b[side][axis] + way * 0.02, 4)
-                    moved = True
+        for a, b, axis, side in list(level(elements)):
+            if abs(a[side][axis] - b[side][axis]) < 1e-6:
+                b[side][axis] = round(b[side][axis] + (0.02 if side == "from" else -0.02), 4)
+                moved = True
         if not moved:
             return
 
@@ -956,7 +844,7 @@ def boxes(name, parts):
     at = 0
     for part, elements in parts.items():
         hits = [h for a, b in itertools.combinations(elements, 2) if (h := clash(a, b))]
-        outside = [e for e in elements if min(e["from"]) < -0.01 or max(e["to"]) > 16.01]
+        outside = [e for e in elements if "turn" not in e and (min(e["from"]) < -0.01 or max(e["to"]) > 16.01)]
         if hits or outside:
             report.append(f"{part}: {len(hits)} same plane, {len(outside)} outside: {hits[:3]}")
         out[part] = {"parent": "minecraft:block/block", "textures": {"atlas": m(name), "particle": m(name)}, "elements": baked[at:at + len(elements)]}
@@ -1055,7 +943,16 @@ def stairs(name, lock):
     return variants
 
 
+def camo():
+    """A net of colored rags over a place, seen from both sides."""
+    textures["camo_net"] = surfaces.leaves("camo_net", [(84, 90, 58), (62, 70, 44), (128, 114, 76), (92, 78, 56)], .36).image()
+    out["camo_net"] = {"parent": "minecraft:block/block", "ambientocclusion": False, **flat([slabby([0, 15, 0], [16, 15.1, 16], ("north", "south", "east", "west"))], m("camo_net"))}
+    states["camo_net"] = {"variants": {f"facing={f}": {"model": m("camo_net"), **({"y": y} if y else {})} for f, y in YAW.items()}}
+    items["camo_net"] = m("camo_net")
+
+
 def catwalks():
+    camo()
     textures["grating"] = surfaces.lattice("grating")
     frame = {"edge": m("steel_plate")}
     bars = [slabby([0, 14, z], [16, 16, z + 0.8], textures=dict.fromkeys(("north", "south", "east", "west", "up", "down"), "#edge")) for z in (0, 15.2)]
@@ -1168,8 +1065,8 @@ def plants():
     items["ivy"] = m("ivy_item")
 
 
-SLABS = ["stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "steel_plate", "roof_felt", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock", "cobbled_street", "asphalt", "cracked_asphalt", "dead_turf", "packed_dirt"]
-STAIRS = ["stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock"]
+SLABS = ["stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "steel_plate", "roof_felt", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock", "cobbled_street", "asphalt", "cracked_asphalt", "dead_turf", "packed_dirt", "tent_canvas"]
+STAIRS = ["tent_canvas", "stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock"]
 NAMES = {"ibc_tote": "Fluid Tote", "dirty_ibc_tote": "Dirty Fluid Tote", "tanker_wreck": "Fuel Tanker", "railway_track": "Railway Track", "fallen_drum": "Fallen Drum", "tube_light": "Tube Light"}
 
 
@@ -1198,9 +1095,9 @@ def main():
             if name in rounds.RINGS:
                 pool["conditions"].append({"condition": "minecraft:block_state_property", "block": f"ot:{name}", "properties": {"facing": "north", "part": str(rounds.RINGS[name][0] * 10 - 10)}})
             write(DATA / f"ot/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
-        soft = {"packed_dirt", "dead_turf", "ballast", "shingle", "mud"}
+        soft = {"scorched_earth", "packed_dirt", "dead_turf", "ballast", "shingle", "mud"}
         axe = {n for n in states if any(k in n for k in ("wood", "pallet", "office", "dead_log", "dead_branch", "cable_reel", "crate", "planks", "timber", "plank"))} | {"bunk_bed", "park_bench", "dining_table", "coffee_table", "kitchen_counter", "kitchen_sink", "television", "dresser", "bookcase", "wardrobe"}
-        plant = set(surfaces.PLANTS) | {"ivy", "pine_needles", "sandbags", "bush", "hedge", "autumn_leaves", "green_leaves", "fallen_leaves"}
+        plant = set(surfaces.PLANTS) | {"ivy", "pine_needles", "sandbags", "bush", "hedge", "autumn_leaves", "green_leaves", "fallen_leaves", "camo_net", "tent_canvas", "tent_canvas_slab", "tent_canvas_stairs"}
         tag = lambda path, names: write(DATA / f"minecraft/tags/block/{path}.json", {"values": [f"ot:{n}" for n in sorted(names)]})
         tag("mineable/shovel", soft)
         tag("mineable/axe", axe)

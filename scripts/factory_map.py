@@ -753,6 +753,8 @@ def main():
     for x, z, facing in ((172, 204, "east"), (270, 260, "west"), (90, 86, "east"), (214, 104, "west")):
         mast(x, z, facing, chance(.7))
     x, z = grids()
+    army(30, 30, 290, 290, ["crash", "checkpoint", "checkpoint", "armor", "carrier", "battery", "camp"])
+    park(36, 88, 282, 273, 2, ARMY)
     yards(30, 80, 290, 290, 7)
     relief(9, (x > 29) & (x < S - 30) & (z > 29) & (z < S - 30))
     for run in ((36, 101, 280, 101), (36, 201, 280, 201), (82, 104, 82, 260), (150, 204, 150, 262)):

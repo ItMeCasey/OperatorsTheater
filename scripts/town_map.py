@@ -41,6 +41,8 @@ def main():
     outside()
     wrecks()
     lights()
+    army(26, 26, 340, 162, ["checkpoint", "armor", "carrier", "battery", "checkpoint"])
+    army(26, 196, 340, 326, ["crash", "checkpoint", "camp", "armor", "carrier"])
     yards(26, 26, 340, 160, 5, ("brick", "board", "hedge", "hedge", "chain"))
     yards(26, 200, 340, 326, 6, ("brick", "board", "hedge", "hedge", "sheet"))
     relief(13)
