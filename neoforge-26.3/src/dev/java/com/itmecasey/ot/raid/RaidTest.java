@@ -36,6 +36,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -129,7 +131,16 @@ public final class RaidTest {
     private static Raid beginOn(String map, String... names) {
         UUID id = UUID.randomUUID();
         RaidHost.start(server, new Ticket(id, Ids.id(map), Arrays.stream(names).map(name -> List.of(IDS.get(name))).toList()));
-        return RaidHost.raidOf(IDS.get(names[0]));
+        return now(RaidHost.raidOf(IDS.get(names[0])));
+    }
+
+    /** Waits for the starts, which a running game does not, so that a check can follow at once. */
+    static Raid now(Raid raid) {
+        if (raid != null) {
+            raid.members.values().forEach(member -> raid.level.getChunk(BlockPos.containing(raid.world(member.start))));
+            raid.bring();
+        }
+        return raid;
     }
 
     private static List<Mannequin> bodies() {
@@ -242,6 +253,10 @@ public final class RaidTest {
         RaidLoot.onPlace((level, id, map, containers, loose) -> containers.forEach(spot -> handed.add(spot.pos())));
     }
 
+    private static ItemStack of(String item) {
+        return BuiltInRegistries.ITEM.getValue(Identifier.parse(item)).getDefaultInstance();
+    }
+
     private static boolean within(LootSpots.Range range, int n) {
         return n >= range.least() && n <= range.most();
     }
@@ -306,7 +321,7 @@ public final class RaidTest {
             }
             check("nobody is in a raid before the countdown", !RaidHost.inRaid(IDS.get("Ann")));
         });
-        then("the terminal launches the raid", () -> RaidHost.inRaid(IDS.get("Ann")), () -> {
+        then("the terminal launches the raid", () -> RaidHost.inRaid(IDS.get("Ann")) && List.of("Ann", "Bob", "Cal").stream().allMatch(name -> who(name).level() == gray), () -> {
             raid = RaidHost.raidOf(IDS.get("Ann"));
             check("both squads are in one raid", RaidHost.raidOf(IDS.get("Bob")) == raid && RaidHost.raidOf(IDS.get("Cal")) == raid);
             check("they are on the map, in adventure mode", List.of("Ann", "Bob", "Cal").stream().allMatch(name -> who(name).level() == gray && who(name).gameMode() == GameType.ADVENTURE));
@@ -380,6 +395,21 @@ public final class RaidTest {
             check("the key opens the cellar and is kept", home("Bob") && has(who("Bob"), Items.TRIPWIRE_HOOK) == 1);
             check("the lever starts the elevator", home("Cal"));
         });
+        then("loot without a loot mod", after(1), () -> {
+            raid = begin("Bob");
+            BlockPos corner = new BlockPos(raid.cornerX, 0, raid.cornerZ);
+            BlockPos barrel = corner.offset(8, 1, 20);
+            Vec3 floor = new Vec3(corner.getX() + 8.5, 1, corner.getZ() + 24.5);
+            SimpleLoot.place(gray, List.of(new LootSpots.Container("toolbox", "house", "a", barrel, Direction.SOUTH, false)), List.of(new LootSpots.Loose("house", "a", floor)));
+            boolean full = gray.getBlockEntity(barrel) instanceof BarrelBlockEntity found && found.getLootTable() != null;
+            if (full) {
+                ((BarrelBlockEntity) gray.getBlockEntity(barrel)).unpackLootTable(who("Bob"));
+                full = !((BarrelBlockEntity) gray.getBlockEntity(barrel)).isEmpty();
+            }
+            check("a free spot gets a barrel with something in it", full);
+            check("something lies at a loose spot", !gray.getEntitiesOfClass(ItemEntity.class, new AABB(floor, floor).inflate(1)).isEmpty());
+            RaidHost.stopping(server);
+        });
         for (String map : List.of("factory", "harbor", "dam", "old_town", "quarry", "metro")) {
             shipped(map);
         }
@@ -391,8 +421,25 @@ public final class RaidTest {
             check("out of time is missing in action", home("Bob") && home("Cal") && who("Bob").getInventory().isEmpty() && who("Cal").getInventory().isEmpty());
             who("Bob").getInventory().add(new ItemStack(Items.EMERALD, 5));
             who("Cal").getInventory().add(new ItemStack(Items.GOLD_INGOT, 4));
+            if (Worn.there()) {
+                Worn.set(who("Bob"), Worn.BACK, of("oa:day_pack"));
+                Worn.set(who("Bob"), Worn.SECURE, of("oa:secure_pouch"));
+                Worn.set(who("Cal"), Worn.RIG, of("oa:light_rig"));
+            }
+            if (Scrip.there()) {
+                Item hundred = BuiltInRegistries.ITEM.getValue(Identifier.parse("oe:notes"));
+                who("Cal").getInventory().setItem(8, new ItemStack(hundred, 4));
+                check("scrip pays a way out and leaves the rest", Scrip.pay(who("Cal"), 300) && has(who("Cal"), hundred) == 1);
+                check("too little scrip pays nothing", !Scrip.pay(who("Cal"), 300) && has(who("Cal"), hundred) == 1);
+                who("Cal").getInventory().setItem(8, ItemStack.EMPTY);
+            }
             raid = begin("Bob", "Cal");
             hurt(who("Bob"));
+            if (Worn.there()) {
+                var body = Bodies.contents(bodies().getFirst());
+                check("death leaves the backpack on the body and keeps the secure container", body.getItem(Vault.WORN + Worn.BACK).is(of("oa:day_pack").getItem())
+                    && body.getItem(Vault.WORN + Worn.SECURE).isEmpty() && Worn.get(who("Bob")).get(Worn.BACK).isEmpty() && !Worn.get(who("Bob")).get(Worn.SECURE).isEmpty());
+            }
             check("the dead leave their gear in the raid", bodies().size() == 1 && Bodies.contents(bodies().getFirst()).countItem(Items.EMERALD) == 5);
             who("Bob").connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
         });
@@ -401,10 +448,12 @@ public final class RaidTest {
             // the server goes down without a word: raids are only in memory
             who("Cal").getInventory().clearContent();
             who("Cal").getInventory().add(new ItemStack(Items.NETHERITE_INGOT, 9));
+            Worn.set(who("Cal"), Worn.RIG, ItemStack.EMPTY);
             RaidHost.forget();
             RaidHost.joined(who("Cal"));
         });
         then("after a crash", after(5), () -> {
+            check("after a crash the rig is back too", !Worn.there() || Worn.get(who("Cal")).get(Worn.RIG).is(of("oa:light_rig").getItem()));
             check("after a crash Cal has what they came with", home("Cal") && has(who("Cal"), Items.GOLD_INGOT) == 4 && has(who("Cal"), Items.NETHERITE_INGOT) == 0);
             raid = begin("Cal");
             RaidHost.stopping(server);

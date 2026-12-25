@@ -720,7 +720,7 @@ def markers():
         {"id": "storm_drain", "from": [3, TUNNEL, 127], "to": [10, TUNNEL + 2, 130], "seconds": 7},
         {"id": "wall_breach", "from": [18, G, 222], "to": [27, G + 6, 232], "seconds": 7, "chance": 0.5},
         {"id": "main_gate", "from": [152, G, 292], "to": [167, G + 3, 300], "seconds": 7, "lever": [76, G + 1, 136]},
-        {"id": "van", "from": [196, G + 1, 267], "to": [201, G + 3, 268], "seconds": 30, "price": {"item": "minecraft:emerald", "count": 5}},
+        {"id": "van", "from": [196, G + 1, 267], "to": [201, G + 3, 268], "seconds": 30, "price": {"item": "minecraft:emerald", "count": 5, "scrip": 300}},
     ])
     # the drain's end: a grate with daylight behind it
     w.fill(2, TUNNEL, 127, 2, TUNNEL + 3, 130, "chain_link_fence")

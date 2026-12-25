@@ -62,10 +62,12 @@ public record MapSettings(int minutes, int squads, int squadSize, int players, i
         }
     }
 
-    public record Price(Item item, int count) {
+    /** What a way out costs: the item, or with Operator's Exchange installed this much of its money where {@code scrip} says so. */
+    public record Price(Item item, int count, int scrip) {
         static final Codec<Price> CODEC = RecordCodecBuilder.create(i -> i.group(
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Price::item),
-            Codec.intRange(1, 1000).optionalFieldOf("count", 1).forGetter(Price::count)
+            Codec.intRange(1, 1000).optionalFieldOf("count", 1).forGetter(Price::count),
+            Codec.intRange(0, 1000000).optionalFieldOf("scrip", 0).forGetter(Price::scrip)
         ).apply(i, Price::new));
     }
 }

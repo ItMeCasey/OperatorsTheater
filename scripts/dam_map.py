@@ -401,7 +401,7 @@ def wrecks():
 
 def ways_out():
     exit_to("north_road", (120, UP, 1), (131, UP + 3, 9))
-    exit_to("motorboat", (106, 101, 86), (110, 104, 94), 30, price={"item": "minecraft:emerald", "count": 5})
+    exit_to("motorboat", (106, 101, 86), (110, 104, 94), 30, price={"item": "minecraft:emerald", "count": 5, "scrip": 300})
     passage(44, 211, 59, 214, 62, lit=0)
     w.clear(59, 62, 211, 60, 65, 214)
     exit_to("drain", (44, 62, 211), (52, 64, 214), chance=.5)

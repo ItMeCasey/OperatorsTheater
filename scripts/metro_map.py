@@ -423,7 +423,7 @@ def ways_out():
     van(290, 76)
     exit_to("west_street", (4, G, 50), (14, G + 3, 60))
     exit_to("north_street", (258, G, 3), (268, G + 3, 11), chance=.5)
-    exit_to("van", (290, G + 1, 77), (295, G + 3, 78), 30, price={"item": "minecraft:emerald", "count": 5})
+    exit_to("van", (290, G + 1, 77), (295, G + 3, 78), 30, price={"item": "minecraft:emerald", "count": 5, "scrip": 300})
     exit_to("depot_gate", (503, TRACK_Y, 50), (510, TRACK_Y + 3, 60), lever=lever)
     exit_to("dead_tunnel", (8, TRACK_Y, 64), (14, TRACK_Y + 3, 70), 10)
     for x, z, yaw, y in ((40, 24, -45, 64), (118, 88, 135, 64), (24, 43, -90, 40), (226, 86, -135, 64), (300, 26, 45, 64), (320, 66, 90, 40), (496, 18, 45, 40), (496, 90, 135, 40)):

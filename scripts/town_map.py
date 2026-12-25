@@ -330,7 +330,7 @@ def outside():
     van(177, L - 40)
     exit_to("north_gate", (176, G, 8), (185, G + 3, 19))
     exit_to("west_gate", (6, G, 110), (18, G + 3, 116), lever=lever)
-    exit_to("van", (177, G + 1, L - 39), (182, G + 3, L - 38), 30, price={"item": "minecraft:emerald", "count": 5})
+    exit_to("van", (177, G + 1, L - 39), (182, G + 3, L - 38), 30, price={"item": "minecraft:emerald", "count": 5, "scrip": 300})
     exit_to("sewer", (40, 44, 122), (48, 46, 124), 10)
     zz = next(z for z in range(150, 200) if w.name(224, RIVER, z) == "water")
     boat(220, zz + 3, RIVER, 9)

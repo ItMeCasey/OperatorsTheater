@@ -1,0 +1,62 @@
+package com.itmecasey.ot.raid;
+
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
+import com.itmecasey.ot.Ids;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What the places for loot hold without a loot mod: a barrel with vanilla goods, or with Armory's gear, where a spot is free, and things on the floor
+ * at loose spots. Furniture of the map stays furniture. All of it goes with the raid's copy of the map.
+ */
+final class SimpleLoot {
+    private SimpleLoot() {
+    }
+
+    private static ResourceKey<LootTable> table(String name) {
+        return ResourceKey.create(Registries.LOOT_TABLE, Ids.id("loot/" + name));
+    }
+
+    private static String of(String kind) {
+        return switch (kind) {
+            case "weapon_crate", "ammo_box", "supply_crate" -> BarelyCoreMods.isLoaded("oa") ? "weapons_armory" : "weapons";
+            case "medical_case" -> "medical";
+            case "safe", "cash_register", "briefcase" -> "valuables";
+            default -> "general";
+        };
+    }
+
+    static void place(ServerLevel level, List<LootSpots.Container> containers, List<LootSpots.Loose> loose) {
+        for (LootSpots.Container spot : containers) {
+            if (!spot.block() && level.getBlockState(spot.pos()).canBeReplaced() && !spot.facing().getAxis().isVertical()) {
+                level.setBlock(spot.pos(), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, spot.facing()), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                if (level.getBlockEntity(spot.pos()) instanceof BarrelBlockEntity barrel) {
+                    barrel.setLootTable(table(of(spot.kind())), level.getRandom().nextLong());
+                }
+            }
+        }
+        for (LootSpots.Loose spot : loose) {
+            Vec3 at = spot.pos();
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST);
+            for (ItemStack stack : level.getServer().reloadableRegistries().getLootTable(table("loose")).getRandomItems(params)) {
+                ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, stack, 0, 0, 0);
+                lying.setUnlimitedLifetime();
+                level.addFreshEntity(lying);
+            }
+        }
+    }
+}

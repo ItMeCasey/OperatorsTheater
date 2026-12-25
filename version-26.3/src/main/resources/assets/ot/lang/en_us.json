@@ -308,6 +308,7 @@
   "gui.ot.way.needs_price": "Price",
   "gui.ot.way.no_power": "No power",
   "gui.ot.way.open": "Open",
+  "gui.ot.way.scrip": "%s scrip",
   "gui.ot.way.price": "%s %s",
   "gui.ot.way.unknown": "Unknown",
   "gui.ot.way.waiting": "Leaving",

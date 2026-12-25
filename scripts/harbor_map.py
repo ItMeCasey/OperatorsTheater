@@ -446,7 +446,7 @@ def outside():
     lever = switch(330, G, 41, "south")
     w.fill(327, G, 40, 333, G + 3, 40, "steel_plate")
     exit_to("road_gate", (97, G, 8), (108, G + 3, 20))
-    exit_to("fishing_boat", (201, 61, 184), (206, G + 1, 191), 30, price={"item": "minecraft:emerald", "count": 5})
+    exit_to("fishing_boat", (201, 61, 184), (206, G + 1, 191), 30, price={"item": "minecraft:emerald", "count": 5, "scrip": 300})
     exit_to("lighthouse", (385, G, 214), (398, G + 2, 226))
     exit_to("container_gate", (W - 22, G, 96), (W - 8, G + 3, 107), lever=lever)
     exit_to("lifeboat", (59, 71, 181), (61, 74, 199), chance=.5)

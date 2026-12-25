@@ -87,22 +87,15 @@ public final class RaidHost {
             return false;
         }
         Raid raid = new Raid(ticket, level, settings, plot.getAsInt());
-        RAIDS.put(raid.id, raid);
-        for (Member member : List.copyOf(raid.members.values())) {
-            ServerPlayer player = server.getPlayerList().getPlayer(member.id);
-            if (player == null || !player.isAlive()) {
-                raid.members.remove(member.id);
-                continue;
-            }
-            // what is on the cursor or in a crafting grid goes back into the inventory first
-            player.closeContainer();
-            player.stopRiding();
-            if (Vault.of(server).deposit(player, raid.id)) {
-                raid.arrive(member, player);
-            } else {
-                raid.members.remove(member.id);
+        for (UUID id : List.copyOf(raid.members.keySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || !player.isAlive() || raidOf(id) != null || Vault.of(server).get(id) != null) {
+                raid.members.remove(id);
             }
         }
+        RAIDS.put(raid.id, raid);
+        RaidEvents.started(raid.id, raid.map);
+        raid.bring();
         return true;
     }
 
@@ -132,8 +125,12 @@ public final class RaidHost {
                 continue;
             }
             member.done = true;
+            if (!member.there) {
+                continue;
+            }
             ServerPlayer player = server.getPlayerList().getPlayer(member.id);
             Vault.of(server).lose(server, member.id);
+            RaidEvents.died(member.id, raid.map);
             if (player != null) {
                 player.closeContainer();
                 UNSETTLED.add(member.id);
@@ -141,6 +138,7 @@ public final class RaidHost {
         }
         RAIDS.remove(raid.id);
         RaidPlots.of(raid.level).close(raid.level, raid.id);
+        RaidEvents.ended(raid.id, raid.map);
     }
 
     static void extracted(Raid raid, Member member, ServerPlayer player) {
@@ -151,6 +149,7 @@ public final class RaidHost {
         vault.close(player);
         BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
         player.sendSystemMessage(Component.translatable("ot.raid.extracted", Raid.name(raid.map)));
+        RaidEvents.extracted(member.id, raid.map);
     }
 
     /** Brings a player's entry to its end, unless their raid is still going. */
@@ -168,13 +167,14 @@ public final class RaidHost {
         }
         Raid raid = RAIDS.get(entry.raid());
         Member member = raid == null ? null : raid.members.get(player.getUUID());
-        if (entry.fate() == Vault.Fate.AWAY && member != null && !member.done) {
+        if (entry.fate() == Vault.Fate.AWAY && member != null && !member.done && member.there) {
             rejoin(raid, member, player);
             return;
         }
         String message;
         if (entry.fate() == Vault.Fate.LOST) {
             player.getInventory().clearContent();
+            Worn.strip(player);
             message = "ot.raid.lost";
         } else {
             Vault.equip(player, entry.gear());
@@ -208,7 +208,7 @@ public final class RaidHost {
             Member member = raid.members.get(player.getUUID());
             member.in = null;
             leaving = player.getUUID();
-            member.standIn = Bodies.leave(raid.level, player, player.getGameProfile(), player.getHealth(), true, Vault.carried(player)).getUUID();
+            member.standIn = Bodies.leave(raid.level, player, player.getGameProfile(), player.getHealth(), true, Vault.lootable(player)).getUUID();
             leaving = new UUID(0, 0);
         }
     }
@@ -216,7 +216,7 @@ public final class RaidHost {
     /** Taken out of the raid by a command: they keep what they have and stay where they were put. */
     static void changedDimension(ServerPlayer player) {
         Raid raid = raidOf(player.getUUID());
-        if (raid != null && player.level() != raid.level) {
+        if (raid != null && raid.members.get(player.getUUID()).there && player.level() != raid.level) {
             raid.members.get(player.getUUID()).done = true;
             Vault vault = Vault.of(raid.level.getServer());
             player.setGameMode(vault.get(player.getUUID()).home().mode());
@@ -232,8 +232,10 @@ public final class RaidHost {
             Raid raid = raidOf(player.getUUID());
             if (raid != null && player.level() == raid.level) {
                 player.closeContainer();
-                Bodies.leave(raid.level, player, player.getGameProfile(), 20, false, Vault.carried(player));
+                Bodies.leave(raid.level, player, player.getGameProfile(), 20, false, Vault.lootable(player));
                 player.getInventory().clearContent();
+                // before Armory would drop the rig and the backpack: the body has them
+                Worn.strip(player);
                 lost(raid, player.getUUID());
                 BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
             }
@@ -263,6 +265,7 @@ public final class RaidHost {
         raid.members.get(player).done = true;
         raid.members.get(player).standIn = null;
         Vault.of(raid.level.getServer()).lose(raid.level.getServer(), player);
+        RaidEvents.died(player, raid.map);
     }
 
     static boolean used(ServerPlayer player, ItemStack held) {

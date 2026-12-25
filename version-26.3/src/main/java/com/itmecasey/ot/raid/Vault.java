@@ -30,6 +30,9 @@ import org.jspecify.annotations.Nullable;
  * when they come back, so nobody can be in two raids or keep what they lost. A raid on another server would use the same entries.
  */
 public final class Vault extends SavedData {
+    /** In a list of gear, the places beside the inventory: what is worn in place n has the slot {@code WORN + n}. A body has room for it there. */
+    public static final int WORN = 45;
+
     public enum Fate {
         /** The raid is running, or was when the server stopped. */
         AWAY,
@@ -108,6 +111,7 @@ public final class Vault extends SavedData {
         server.getDataStorage().scheduleSave();
     }
 
+    /** All that a player has on them, with what is worn beside the inventory. */
     static List<ItemStackWithSlot> carried(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         List<ItemStackWithSlot> all = new ArrayList<>();
@@ -117,12 +121,32 @@ public final class Vault extends SavedData {
                 all.add(new ItemStackWithSlot(slot, stack.copy()));
             }
         }
+        List<ItemStack> worn = Worn.get(player);
+        for (int place = 0; place < worn.size(); place++) {
+            if (!worn.get(place).isEmpty()) {
+                all.add(new ItemStackWithSlot(WORN + place, worn.get(place)));
+            }
+        }
         return all;
+    }
+
+    /** What stays on a body: everything but the secure container. */
+    static List<ItemStackWithSlot> lootable(ServerPlayer player) {
+        return carried(player).stream().filter(item -> item.slot() != WORN + Worn.SECURE).toList();
     }
 
     static void equip(ServerPlayer player, List<ItemStackWithSlot> gear) {
         player.getInventory().clearContent();
-        gear.forEach(item -> player.getInventory().setItem(item.slot(), item.stack().copy()));
+        for (int place = 0; place <= Worn.SECURE; place++) {
+            Worn.set(player, place, ItemStack.EMPTY);
+        }
+        for (ItemStackWithSlot item : gear) {
+            if (item.slot() >= WORN) {
+                Worn.set(player, item.slot() - WORN, item.stack().copy());
+            } else {
+                player.getInventory().setItem(item.slot(), item.stack().copy());
+            }
+        }
     }
 
     static void sendHome(ServerPlayer player, Home home) {

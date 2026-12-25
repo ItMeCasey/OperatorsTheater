@@ -435,7 +435,7 @@ public final class EnemyTest {
             who("Cal").setGameMode(GameType.SURVIVAL);
             UUID id = UUID.randomUUID();
             RaidHost.start(server, new Ticket(id, Ids.id(map), List.of(List.of(who("Bob").getUUID()), List.of(who("Cal").getUUID()))));
-            raid = RaidHost.raidOf(who("Bob").getUUID());
+            raid = RaidTest.now(RaidHost.raidOf(who("Bob").getUUID()));
             Map<String, RaidEnemies.Strength> strengths = RaidEnemies.Loader.all.get(Ids.id(map));
             for (Group group : List.of(Group.STRAYS, Group.WARDENS)) {
                 RaidEnemies.Strength strength = strengths.get(group.id());

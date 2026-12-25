@@ -98,7 +98,7 @@ Built by script; `python scripts/factory_map.py` writes `raid_map/factory.zip` a
 | Storm Drain | west end of the tunnels | nothing |
 | Wall Breach | west wall | open in half of the raids |
 | Main Gate | south | power, switched on in the boiler house |
-| Van | south road | 5 emeralds, until there is raid money |
+| Van | south road | 5 emeralds; 300 scrip with Operator's Exchange |
 
 ## The other maps
 Asked for by Casey, 2026-12-24: five more, not all square, some with water, with places that force players and scavs together. Each has its own script (`scripts/harbor_map.py` and so on) on top of `scripts/parts.py`.
@@ -153,6 +153,12 @@ Asked for by Casey, 2026-12-24: the loot itself is made in its own mod (Operator
 - A spot can always be reached, and a container on the floor never shuts a way. What is in them is up to the loot tables.
 - Not all are filled (Casey, 2026-12-24). Spots belong to areas: a house, one floor of a larger building, or a square of open ground 48 blocks wide. `"areas"` in the file has a least and a most for each, at most 8 containers and 10 loose things (3 and 4 in a single house or small shop) and never more than half of its spots. Each raid draws a number between the two and that many spots by chance (`LootSpots.pick`, kept in `Raid.loot`).
 - The loot mod gets them through `RaidLoot.onPlace(placer)`, registered while mods load. The placer is called with the level, the raid's UUID, the map, and the drawn containers and loose places of one chunk, in level positions, as soon as that chunk is loaded and once per raid. Nothing has to be cleaned up: the copy of the map is thrown away when the raid ends.
+
+Without Operator's Exchange, `SimpleLoot` fills the places itself: a barrel at each free spot and items on the floor at loose spots, from the tables `scripts/simple_loot.py` writes. Furniture spots stay furniture.
+
+Other mods learn of raids through `RaidEvents`: started, ended, extracted, died.
+
+A player deploys once their start chunk has loaded, a few ticks after the raid opens; until then they keep their gear and are not in the vault.
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.

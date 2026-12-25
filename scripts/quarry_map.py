@@ -340,7 +340,7 @@ def ends():
     van(236, 346)
     exit_to("north_tunnel", (128, G, 1), (140, G + 3, 8))
     exit_to("south_tunnel", (128, G, L - 9), (140, G + 3, L - 2), lever=[66, G + 1, 309])
-    exit_to("van", (236, G + 1, 347), (241, G + 3, 348), 30, price={"item": "minecraft:emerald", "count": 5})
+    exit_to("van", (236, G + 1, 347), (241, G + 3, 348), 30, price={"item": "minecraft:emerald", "count": 5, "scrip": 300})
     passage(4, 110, 30, 112, G, 3, .4, ROCK)
     w.clear(18, G, 110, 31, G + 2, 112)
     exit_to("smugglers_hole", (5, G, 110), (11, G + 2, 112), 10)

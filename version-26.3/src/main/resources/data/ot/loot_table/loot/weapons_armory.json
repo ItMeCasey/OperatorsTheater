@@ -1,0 +1,204 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "oa"
+  }
+ ],
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 3
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_9_fmj",
+     "weight": 10,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 8,
+       "max": 30
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_9_jhp",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 8,
+       "max": 24
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_12_buck",
+     "weight": 6,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 4,
+       "max": 10
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_12_bird",
+     "weight": 6,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 4,
+       "max": 12
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_357_fmj",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 6,
+       "max": 18
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_556_fmj",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 10,
+       "max": 30
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_762_fmj",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 10,
+       "max": 30
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:round_762x51_fmj",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 5,
+       "max": 15
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:m9c_magazine",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:m9k_magazine",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:zk47_magazine",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:knife_combat",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:knife_push",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:crowbar",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:grenade_frag",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:grenade_smoke_white",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:soft_vest",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:bump_helmet",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:light_rig",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:sling_bag",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:day_pack",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:armor_repair_kit",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:cleaning_kit",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "oa:secure_pouch",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

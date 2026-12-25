@@ -23,12 +23,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +41,8 @@ final class Raid {
         final UUID id;
         final int squad;
         final Vec3 start;
+        /** Whether they are on the map. Before that their start is being loaded, and they are still where they were. */
+        boolean there;
         /** Extracted, dead, missing or taken away: this raid is over for them. */
         boolean done;
         /** The body that stands in for a player whose connection is gone. By id, because its chunk may leave memory. */
@@ -109,7 +112,7 @@ final class Raid {
         }
         LootSpots spots = LootSpots.all().get(map);
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
-        this.waiting = RaidLoot.wanted() ? loot.byChunk(cornerX, cornerZ) : new HashMap<>();
+        this.waiting = loot.byChunk(cornerX, cornerZ);
         this.enemies = new RaidEnemies(this);
         boolean any = false;
         for (Extract extract : settings.extracts()) {
@@ -141,12 +144,16 @@ final class Raid {
         return player != null && player.level() == level && player.isAlive() ? player : null;
     }
 
-    /** Gives the loot mod the places in chunks that are loaded by now. */
+    /** Gives the loot mod the places in chunks that are loaded by now, or fills them without one. */
     void placeLoot() {
         for (ChunkPos at : List.copyOf(waiting.keySet())) {
             if (level.getChunkSource().getChunkNow(at.x(), at.z()) != null) {
                 LootSpots here = waiting.remove(at);
-                RaidLoot.place(level, id, map, List.copyOf(here.containers()), List.copyOf(here.loose()));
+                if (RaidLoot.wanted()) {
+                    RaidLoot.place(level, id, map, List.copyOf(here.containers()), List.copyOf(here.loose()));
+                } else {
+                    SimpleLoot.place(level, here.containers(), here.loose());
+                }
             }
         }
     }
@@ -156,13 +163,14 @@ final class Raid {
         if (ticksLeft % 5 == 0 && !waiting.isEmpty()) {
             placeLoot();
         }
+        bring();
         enemies.tick();
         for (Way way : ways) {
             if (way.leaves > 0) {
                 way.leaves--;
             }
             if (ticksLeft % 20 == 0 && way.there && !way.gone && way.extract.lever().isPresent()) {
-                way.powered = powered(way.extract.lever().get());
+                power(way, way.extract.lever().get());
             }
             if (way.there && !way.gone && way.extract.chance() < 1 && ticksLeft % 10 == 0) {
                 Vec3 at = world(way.extract.middle());
@@ -235,9 +243,20 @@ final class Raid {
         return State.OPEN;
     }
 
-    private boolean powered(BlockPos local) {
-        BlockState state = level.getBlockState(local.offset(cornerX, 0, cornerZ));
-        return state.getValueOrElse(BlockStateProperties.POWERED, false);
+    /** A lever can only be switched by somebody near it, so while its chunk is away it stays as it was: nothing waits for the chunk. */
+    private void power(Way way, BlockPos local) {
+        BlockPos at = local.offset(cornerX, 0, cornerZ);
+        LevelChunk chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        if (chunk != null) {
+            way.powered = chunk.getBlockState(at).getValueOrElse(BlockStateProperties.POWERED, false);
+        }
+    }
+
+    /** What the client is told in place of an item when the price is money. */
+    static final String SCRIP = "scrip";
+
+    private static boolean scrip(MapSettings.Price price) {
+        return price.scrip() > 0 && Scrip.there();
     }
 
     /** A player used an item: pays for the way out they stand in, when that is its price. */
@@ -245,7 +264,17 @@ final class Raid {
         Vec3 local = player.position().subtract(cornerX, 0, cornerZ);
         for (Way way : ways) {
             MapSettings.Price price = way.extract.price().orElse(null);
-            if (price == null || !held.is(price.item()) || !way.extract.contains(local) || state(way, player) != State.NEEDS_PRICE) {
+            if (price == null || !way.extract.contains(local) || state(way, player) != State.NEEDS_PRICE) {
+                continue;
+            }
+            if (scrip(price)) {
+                if (!Scrip.is(held) || !Scrip.pay(player, price.scrip())) {
+                    continue;
+                }
+                way.leaves = Math.max(1, way.extract.seconds() * 20);
+                return true;
+            }
+            if (!held.is(price.item())) {
                 continue;
             }
             Inventory inventory = player.getInventory();
@@ -271,8 +300,8 @@ final class Raid {
             State state = way.extract.chance() < 1 && way != member.in && !way.gone ? State.UNKNOWN : state(way, player);
             return switch (state) {
                 case NEEDS_KEY -> new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.key().orElseThrow()).toString(), 1);
-                case NEEDS_PRICE -> new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.price().orElseThrow().item()).toString(),
-                    way.extract.price().orElseThrow().count());
+                case NEEDS_PRICE -> scrip(way.extract.price().orElseThrow()) ? new RaidPayload.Way(way.extract.id(), state, SCRIP, way.extract.price().orElseThrow().scrip())
+                    : new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.price().orElseThrow().item()).toString(), way.extract.price().orElseThrow().count());
                 default -> new RaidPayload.Way(way.extract.id(), state, "", 0);
             };
         }).toList();
@@ -283,8 +312,33 @@ final class Raid {
         }
     }
 
-    void arrive(Member member, ServerPlayer player) {
-        member.done = false;
+    /**
+     * Takes those who are still outside to their start as soon as it is there. Asking for it each tick keeps it coming, and the server
+     * never stands still for it.
+     */
+    void bring() {
+        for (Member member : List.copyOf(members.values())) {
+            if (member.there || member.done) {
+                continue;
+            }
+            ChunkPos start = ChunkPos.containing(BlockPos.containing(world(member.start)));
+            level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, start, 1);
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(member.id);
+            if (player != null && player.isAlive() && level.getChunkSource().getChunkNow(start.x(), start.z()) != null) {
+                // what is on the cursor or in a crafting grid goes back into the inventory first
+                player.closeContainer();
+                player.stopRiding();
+                if (Vault.of(level.getServer()).deposit(player, id)) {
+                    arrive(member, player);
+                } else {
+                    members.remove(member.id);
+                }
+            }
+        }
+    }
+
+    private void arrive(Member member, ServerPlayer player) {
+        member.there = true;
         member.sent = RaidPayload.OVER;
         player.setGameMode(GameType.ADVENTURE);
         Vec3 at = world(member.start);
@@ -293,7 +347,6 @@ final class Raid {
         double angle = before * Math.PI / 3;
         double out = before == 0 ? 0 : 1;
         Vec3 beside = at.add(Math.cos(angle) * out, 0, Math.sin(angle) * out);
-        level.getChunk(BlockPos.containing(at));
         if (!level.noCollision(player.getType().getDimensions().makeBoundingBox(beside))) {
             beside = at;
         }

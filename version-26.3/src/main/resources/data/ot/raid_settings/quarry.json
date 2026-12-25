@@ -152,7 +152,8 @@
       "seconds": 30,
       "price": {
         "item": "minecraft:emerald",
-        "count": 5
+        "count": 5,
+        "scrip": 300
       }
     },
     {
