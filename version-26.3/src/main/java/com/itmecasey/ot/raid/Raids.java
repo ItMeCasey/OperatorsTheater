@@ -25,6 +25,7 @@ public final class Raids {
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);
         BarelyCoreEvents.reloadListener(Ids.id("raid_settings"), new SettingsLoader());
+        BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.serverStarted(Terminals::started);
         BarelyCoreEvents.serverTick(server -> {
             Terminals.tick(server);

@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
@@ -135,6 +136,25 @@ public final class RaidTest {
             }).toList();
             check(map + " has room at all its " + settings.spawns().size() + " starts " + bad, bad.isEmpty() && settings.spawns().size() >= settings.squads());
             check(map + " has names", Language.getInstance().has("raid_map.ot." + map) && settings.extracts().stream().allMatch(way -> Language.getInstance().has("raid_map.ot." + map + ".way." + way.id())));
+            LootSpots loot = LootSpots.all().get(Ids.id(map));
+            check(map + " has places for loot", loot != null && loot.containers().size() > 40 && loot.loose().size() > 40
+                && loot.containers().stream().map(LootSpots.Container::kind).distinct().count() > 9);
+            Map<String, Integer> filled = new HashMap<>();
+            raid.loot.containers().forEach(spot -> filled.merge(spot.area(), 1, Integer::sum));
+            Map<String, Integer> lying = new HashMap<>();
+            raid.loot.loose().forEach(spot -> lying.merge(spot.area(), 1, Integer::sum));
+            check(map + " fills " + raid.loot.containers().size() + " of " + loot.containers().size() + " containers and " + raid.loot.loose().size() + " of " + loot.loose().size()
+                + " loose spots, no area over or under its limits", loot.areas().entrySet().stream().allMatch(area -> within(area.getValue().containers(), filled.getOrDefault(area.getKey(), 0))
+                && within(area.getValue().loose(), lying.getOrDefault(area.getKey(), 0))) && raid.loot.containers().size() < loot.containers().size()
+                && loot.containers().stream().allMatch(spot -> loot.areas().containsKey(spot.area())) && loot.loose().stream().allMatch(spot -> loot.areas().containsKey(spot.area())));
+            check(map + " fills other spots in another raid", !loot.pick(new Random(1)).containers().equals(loot.pick(new Random(2)).containers()));
+            List<LootSpots.Container> shut = loot.containers().stream().filter(spot -> free(spot.pos().offset(corner)) == spot.block()).limit(5).toList();
+            check(map + " has its containers where there is furniture or room " + shut, shut.isEmpty());
+            List<Vec3> buried = loot.loose().stream().map(LootSpots.Loose::pos).filter(pos -> {
+                BlockPos at = BlockPos.containing(pos.x, pos.y + 0.01, pos.z).offset(corner);
+                return !free(pos.y == Math.floor(pos.y) ? at : at.above());
+            }).limit(5).toList();
+            check(map + " has room for loose loot " + buried, buried.isEmpty());
             check(map + " goes on outside", !place.getChunk(corner.offset(-20, 0, 100)).getSection(3).hasOnlyAir());
             for (MapSettings.Extract way : settings.extracts()) {
                 way.lever().ifPresent(at -> {
@@ -190,6 +210,10 @@ public final class RaidTest {
             at = at.above();
         }
         who(name).teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
+    private static boolean within(LootSpots.Range range, int n) {
+        return n >= range.least() && n <= range.most();
     }
 
     private static boolean free(BlockPos pos) {

@@ -12,7 +12,7 @@ from mapkit import AIR, CLUTTER, DIRS, GREEN, LAMPS, PANES, OPPOSITE, PLANTS, VE
 from models import ROOT
 
 DATA = ROOT / "version-26.3/src/main/resources/data/ot"
-SPAWNS, EXTRACTS, ROOMS, UNLIT = [], [], [], []
+SPAWNS, EXTRACTS, ROOMS, UNLIT, ZONES = [], [], [], [], []
 w = r = None
 G = 64
 
@@ -853,6 +853,7 @@ def pitched(x0, z0, x1, z1, y, gable, kind="roof_tiles", over=1):
 
 def house(x0, z0, x1, z1, floors, wall, front, back=True, roofing="roof_tiles", ruined=0.0):
     """A town house: one room deep, a stair along one side and then the other, windows all around, a door to the front and one behind."""
+    ZONES.append(("shop" if len(ZONES) % 5 == 4 and floors > 1 else "house", x0, z0, x1, z1))
     tall = 5
     last = G + floors * tall
     w.fill(x0, G - 1, z0, x1, G - 1, z1, PLANK)
@@ -907,6 +908,7 @@ def house(x0, z0, x1, z1, floors, wall, front, back=True, roofing="roof_tiles", 
 
 def quarters(x0, z0, x1, z1, floors, wall, things, sides=("west", "east"), rooms=None):
     """A long building of several floors with a corridor, rooms on both sides and a stairwell in its north-east corner."""
+    ZONES.append(("house" if things is HOME else "barracks" if "bunk_bed" in things else "office", x0, z0, x1, z1))
     mid = storeys(x0, z0, x1, z1, floors, 6, wall, "x", rooms or max(3, (x1 - x0) // 8))
     sx = x1 - 7
     stairwell(sx, z0 + 2, floors, 6, PLASTER)
@@ -951,9 +953,40 @@ def hall(x0, z0, x1, z1, tall, wall, gates, things=STORE, junk=JUNK, clutter=60,
             w.gate(x, G, a, x, G + 3, b, side, is_open)
     if tall >= 8:
         rafters(x0, z0, x1, z1, G + tall - 1, G + tall, gates)
+        stock(x0 + 5, z0 + 5, x1 - 5, z1 - 5, gates, things)
     against(x0 + 1, z0 + 1, x1 - 1, z1 - 1, G, things, (x1 - x0 + z1 - z0) * 2)
     scatter(x0 + 2, z0 + 2, x1 - 2, z1 - 2, G, junk, clutter)
     lamps(x0 + 4, z0 + 4, x1 - 3, z1 - 3, G + tall, 8, .4)
+
+
+STOCKS = {
+    "goods": [["metal_shelf", "metal_shelf"], ["pallet_stack", "wooden_crate"], ["wooden_crate", "cardboard_boxes"], ["metal_shelf", "metal_shelf"], ["wooden_crate"]],
+    "fluids": [["ibc_tote", "dirty_ibc_tote"], ["drum_pallet"], ["ibc_tote"], ["blue_drum"], ["drum_pallet", "drum_pallet"]],
+    "machines": [["lathe"], ["workbench"], ["press"], ["workbench"], ["electrical_cabinet"]],
+    "stalls": [["dining_table"], ["dining_table"], ["wooden_crate"], ["cardboard_boxes"], ["shopping_cart"]],
+}
+
+
+def stock(x0, z0, x1, z1, gates, things):
+    """Double rows down the middle of a big hall with aisles between them: goods, fluids, machines or market stalls. In front of gates the floor stays free."""
+    along_x = x1 - x0 >= z1 - z0
+    lo, hi, a, b = (x0, x1, z0, z1) if along_x else (z0, z1, x0, x1)
+    kinds = ["goods", "fluids", "machines"] if "workbench" in things and "lathe" in things else ["stalls", "stalls", "goods"] if "workbench" in things and "wooden_crate" in things else ["goods", "goods", "fluids"]
+    busy = [(p - 1, q + 1, side) for side, p, q, _ in gates]
+    for row, q in enumerate(range(a, b, 6)):
+        n = lo + int(r.integers(0, 4))
+        while n < hi - 3:
+            long, columns = int(r.integers(5, 10)), STOCKS[pick(kinds)]
+            for k in range(n, min(hi, n + long)):
+                for side in (0, 1):
+                    x, z = (k, q + side) if along_x else (q + side, k)
+                    lane = any(p <= (x if way in ("north", "south") else z) <= e for p, e, way in busy)
+                    if lane or not all(w.free(x + i, G + h, z + j) for i in (-1, 0, 1) for j in (-1, 0, 1) for h in (0, 1) if (i, j) == (0, 0)) or w.free(x, G - 1, z) or chance(.12):
+                        continue
+                    way = (("north", "south") if along_x else ("west", "east"))[side]
+                    for h, thing in enumerate(pick(columns)):
+                        prop(x, G + h, z, thing, way)
+            n += long + int(r.integers(3, 6))
 
 
 def rafters(x0, z0, x1, z1, y, top, gates=(), racks=True):
@@ -1329,6 +1362,16 @@ def mess(density=1.0, outside=("trash", "trash", "wood", "wood", "tires", "camp"
     print(f"  mess: {groups} groups, {singles} single things")
 
 
+def sweep(x0, y0, z0, far):
+    """Takes away what lies and grows around a place."""
+    gone = LOOSE | set(GREEN) | set(CLUTTER) | set(PLANTS) | set(VEHICLES) | {"dead_log", "dead_branch", "tree_stump", "wooden_barrel", "power_pole", *PANES}
+    for x in range(x0 - far, x0 + far + 1):
+        for z in range(z0 - far, z0 + far + 1):
+            for y in range(y0, y0 + 3):
+                if w.name(x, y, z) in gone:
+                    w.remove(x, y, z)
+
+
 def finish(name, settings, cuts, chokes=()):
     """Joins what connects, checks the map, and writes it with its settings if nothing is wrong. With --picture also draws it to build/."""
     for spawn_ in SPAWNS:
@@ -1348,11 +1391,7 @@ def finish(name, settings, cuts, chokes=()):
         # nor on the half step of a road
         if w.name(sx, sy, sz).endswith("_slab"):
             w.set(sx, sy, sz, AIR)
-        for x in range(sx - 2, sx + 3):
-            for z in range(sz - 2, sz + 3):
-                for y in range(sy, sy + 3):
-                    if w.name(x, y, z) in LOOSE | set(GREEN) | set(CLUTTER) | set(PLANTS) | {"dead_log", "dead_branch", "tree_stump", "wooden_barrel", "power_pole", *PANES}:
-                        w.remove(x, y, z)
+        sweep(sx, sy, sz, 2)
     if RISE:
         (ROOT / "build").mkdir(exist_ok=True)
         np.savez_compressed(ROOT / f"build/{name}_rise.npz", **{str(base): up for base, up in RISE})
@@ -1360,6 +1399,13 @@ def finish(name, settings, cuts, chokes=()):
     start = tuple(int(v // 1) for v in SPAWNS[0]["pos"])
     for _ in range(4):
         seen = w.reach(start)
+        cut = [p for p in (tuple(int(v // 1) for v in s_["pos"]) for s_ in SPAWNS) if p not in seen]
+        if cut:
+            # shut in by what stands around it
+            for p in cut:
+                sweep(*p, 6)
+            w.changed()
+            seen = w.reach(start)
         # out of a place may take a drop that hurts, never more than that
         lost = w.reach(start, bold=True, back=True)[1] & seen
         if not lost or len(lost) > 200:
@@ -1397,6 +1443,11 @@ def finish(name, settings, cuts, chokes=()):
         picture(ROOT / f"build/{name}_map.png", cuts)
     if problems:
         return 1
+    import loot
+    found = loot.spots(w, name, seen, ZONES, risen)
+    (DATA / "raid_loot").mkdir(parents=True, exist_ok=True)
+    areas = found.pop("areas")
+    (DATA / f"raid_loot/{name}.json").write_text('{\n  "areas": {\n    ' + ",\n    ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in areas.items()) + "\n  }," + ",".join(f'\n  "{k}": [\n    ' + ",\n    ".join(json.dumps(v) for v in part) + "\n  ]" for k, part in found.items()) + "\n}\n", encoding="utf-8", newline="\n")
     (DATA / "raid_map").mkdir(parents=True, exist_ok=True)
     w.save(DATA / f"raid_map/{name}.zip")
     (DATA / "raid_settings").mkdir(exist_ok=True)

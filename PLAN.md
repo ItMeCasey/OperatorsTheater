@@ -140,6 +140,15 @@ A map is only written when its script finds that:
 - no water would run off,
 - the two sides of every divide meet only at the listed crossings, even for somebody who swims, climbs over railings or drops 22 blocks, and each crossing alone is enough.
 
+## Where loot can be
+Asked for by Casey, 2026-12-24: the loot itself is made in its own mod (Operator's Exchange), so Theater only has places for it. `scripts/loot.py` finds them on the finished map and writes `raid_loot/<map>.json`; the game reads it as `LootSpots.all()`, and the self test checks every spot in a raid.
+
+- **Containers** have a kind, a place, a position and a direction. On free ground: toolbox, supply crate, weapon crate, ammo box, medical case, safe, duffel bag, suitcase, briefcase, cash register, jacket (hangs on a wall) and stash (under leaves beside a bush or a tree). With `"block": true` it is furniture or a wreck that is already there: filing cabinet, locker, drawers, wardrobe, fridge, electrical cabinet, trash, trunk of a car.
+- **Loose loot** has a place and a position on a floor, table, desk, shelf, crate or counter.
+- **Places** are named as in Operator's Exchange: house, shop, office, barracks, bank, bunker, server_room, manor, checkpoint. Theater adds industrial and outdoors. No map has a crash site.
+- A spot can always be reached, and a container on the floor never shuts a way. What is in them is up to the loot tables.
+- Not all are filled (Casey, 2026-12-24). Spots belong to areas: a house, one floor of a larger building, or a square of open ground 48 blocks wide. `"areas"` in the file has a least and a most for each, at most 8 containers and 10 loose things (3 and 4 in a single house or small shop) and never more than half of its spots. Each raid draws a number between the two and that many spots by chance (`LootSpots.pick`, kept in `Raid.loot`).
+
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
 

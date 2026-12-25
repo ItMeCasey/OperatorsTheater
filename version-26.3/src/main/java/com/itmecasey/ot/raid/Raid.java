@@ -78,6 +78,8 @@ final class Raid {
     final int width;
     final int length;
     final Map<UUID, Member> members = new LinkedHashMap<>();
+    /** The places for loot this raid fills, drawn when it was opened. */
+    public final LootSpots loot;
     final List<Way> ways = new ArrayList<>();
     int ticksLeft;
 
@@ -100,6 +102,8 @@ final class Raid {
                 members.put(player, new Member(player, squad, start));
             }
         }
+        LootSpots spots = LootSpots.all().get(map);
+        this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
         boolean any = false;
         for (Extract extract : settings.extracts()) {
             boolean there = level.getRandom().nextFloat() < extract.chance();
