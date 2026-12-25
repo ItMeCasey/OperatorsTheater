@@ -1132,7 +1132,8 @@ def main():
         tag("slabs", {n for n in states if n.endswith("_slab")})
         tag("stairs", {n for n in states if n.endswith("_stairs") and n != "catwalk_stairs"})
         tag("climbable", {"steel_ladder"})
-        tag("doors", {"steel_door", "office_door", "locked_door"})
+        # not locked_door: what is tagged a door, a crowbar pries open
+        tag("doors", {"steel_door", "office_door"})
         lang = ASSETS / "lang/en_us.json"
         words = json.loads(lang.read_text(encoding="utf-8"))
         words.update({f"block.ot.{n}": NAMES.get(n, n.replace("_", " ").title()) for n in states})

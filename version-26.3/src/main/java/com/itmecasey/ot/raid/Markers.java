@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
@@ -29,6 +30,11 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -143,8 +149,19 @@ public final class Markers {
         player.sendOverlayMessage(Component.translatable("ot.marker." + key, with));
     }
 
+    /** Takes a click on a block with the tool before the block does, so that doors and barrels can be marked too. */
+    static InteractionResult clicked(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+        if (!BuiltInRegistries.ITEM.getKey(player.getItemInHand(hand).getItem()).getPath().equals(TOOL)) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer server) {
+            use(server, hit.getBlockPos(), hit.getBlockPos().relative(hit.getDirection()), server.isShiftKeyDown());
+        }
+        return InteractionResult.SUCCESS;
+    }
+
     /** The tool was used on a block: {@code target} is the free place against the face. */
-    public static void use(ServerPlayer player, BlockPos clicked, BlockPos target, boolean remove) {
+    private static void use(ServerPlayer player, BlockPos clicked, BlockPos target, boolean remove) {
         if (!allowed(player)) {
             return;
         }
@@ -176,10 +193,11 @@ public final class Markers {
         if (remove) {
             BlockPos door = clicked.offset(-cornerX, 0, -cornerZ);
             boolean gone = locks.removeIf(lock -> lock.at().equals(door) || lock.at().above().equals(door));
-            gone = gone || containers.removeIf(spot -> spot.pos().distSqr(at) <= 2);
-            gone = gone || loose.removeIf(spot -> spot.pos().distanceToSqr(middle) <= 2);
-            gone = gone || spawns.size() > 1 && spawns.removeIf(spawn -> spawn.pos().distanceToSqr(middle) <= 4);
-            gone = gone || extracts.size() > 1 && extracts.removeIf(extract -> extract.contains(middle));
+            gone = gone || removeFirst(containers, spot -> spot.pos().distSqr(at) <= 2);
+            gone = gone || removeFirst(loose, spot -> spot.pos().distanceToSqr(middle) <= 2);
+            // a map keeps a start and a way out
+            gone = gone || spawns.size() > 1 && removeFirst(spawns, spawn -> spawn.pos().distanceToSqr(middle) <= 4);
+            gone = gone || extracts.size() > 1 && removeFirst(extracts, extract -> extract.contains(middle));
             if (!gone) {
                 say(player, "nothing");
                 return;
@@ -231,6 +249,16 @@ public final class Markers {
         } else {
             say(player, "not_saved");
         }
+    }
+
+    private static <T> boolean removeFirst(List<T> list, Predicate<T> which) {
+        for (int i = 0; i < list.size(); i++) {
+            if (which.test(list.get(i))) {
+                list.remove(i);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasWay(List<MapSettings.Extract> extracts, String id) {

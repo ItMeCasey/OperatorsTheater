@@ -22,7 +22,8 @@ public final class LockedDoorBlock extends DoorBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
         if (player instanceof ServerPlayer server && Raids.opens(server, lower)) {
-            setOpen(player, level, state, pos, !state.getValue(OPEN));
+            // nobody left out of the sound: the client does not play it itself
+            setOpen(null, level, state, pos, !state.getValue(OPEN));
         }
         return InteractionResult.SUCCESS_SERVER;
     }

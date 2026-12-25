@@ -48,6 +48,7 @@ public final class Raids {
         BarelyCorePayloads.playToClient(MarkerPayload.TYPE, MarkerPayload.CODEC, (payload, player) -> onMarkers.accept(payload));
         BarelyCorePayloads.playToServer(MarkerAction.TYPE, MarkerAction.CODEC, Markers::chosen);
         BarelyCoreEvents.serverTick(Markers::tick);
+        BarelyCoreEvents.rightClickBlock(Markers::clicked);
         BarelyCoreEvents.reloadListener(Ids.id("raid_settings"), new SettingsLoader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_enemies"), new RaidEnemies.Loader());

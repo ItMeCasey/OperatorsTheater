@@ -134,9 +134,11 @@ final class Raid {
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
         this.waiting = loot.byChunk(cornerX, cornerZ);
         // a key lies where something loose could, anywhere on the map, whether or not this raid puts loot there
+        // never behind a locked door, and each at a place of its own
+        List<LootSpots.Loose> open = new ArrayList<>(spots == null ? List.of() : spots.loose().stream().filter(spot -> !spot.area().startsWith("locked_")).toList());
         for (MapSettings.Lock lock : settings.locks()) {
-            if (spots != null && !spots.loose().isEmpty() && level.getRandom().nextFloat() < lock.chance()) {
-                keys.put(world(spots.loose().get(level.getRandom().nextInt(spots.loose().size())).pos()), lock.key());
+            if (!open.isEmpty() && level.getRandom().nextFloat() < lock.chance()) {
+                keys.put(world(open.remove(level.getRandom().nextInt(open.size())).pos()), lock.key());
             }
         }
         this.enemies = new RaidEnemies(this);
@@ -235,7 +237,7 @@ final class Raid {
             }
         }
         for (Member member : members.values()) {
-            ServerPlayer player = member.done ? null : player(member);
+            ServerPlayer player = member.done || !member.there ? null : player(member);
             if (player != null) {
                 keepInside(player);
                 leave(member, player);

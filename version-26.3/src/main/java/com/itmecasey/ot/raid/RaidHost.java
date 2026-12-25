@@ -210,7 +210,7 @@ public final class RaidHost {
 
     static void left(ServerPlayer player) {
         Raid raid = raidOf(player.getUUID());
-        if (raid != null && player.level() == raid.level && player.isAlive()) {
+        if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
             Member member = raid.members.get(player.getUUID());
             member.in = null;
             leaving = player.getUUID();
@@ -242,7 +242,7 @@ public final class RaidHost {
         double value = -1;
         if (outcome == AfterPayload.Outcome.EXTRACTED) {
             List<ItemStackWithSlot> now = Vault.carried(player);
-            items = Worth.gained(entry.gear(), now);
+            items = Worth.gained(server.registryAccess(), entry.gear(), now);
             value = Worth.of(server, now);
             if (value >= 0) {
                 value = Math.max(0, value - Worth.of(server, entry.gear()));
@@ -267,7 +267,7 @@ public final class RaidHost {
             RAIDS.values().stream().filter(raid -> raid.level == entity.level()).forEach(raid -> raid.enemies.fell(entity.getUUID()));
         } else if (entity instanceof ServerPlayer player) {
             Raid raid = raidOf(player.getUUID());
-            if (raid != null && player.level() == raid.level) {
+            if (raid != null && player.level() == raid.level && raid.members.get(player.getUUID()).there) {
                 player.closeContainer();
                 Bodies.leave(raid.level, player, player.getGameProfile(), 20, false, Vault.lootable(player));
                 player.getInventory().clearContent();
