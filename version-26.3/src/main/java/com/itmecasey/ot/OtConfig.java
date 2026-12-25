@@ -13,6 +13,8 @@ public final class OtConfig {
 
     public static Supplier<Integer> maxRaidPlayers = () -> 20;
 
+    public static Supplier<Integer> raidClockRate = () -> 7;
+
     private OtConfig() {
     }
 
@@ -24,6 +26,7 @@ public final class OtConfig {
         bossChance = b.comment("How often bosses, snipers and the Black Guard are there, as a factor on each map's own chance. 0 turns them off.").define("bossChance", 1.0, 0.0, 10.0);
         safehouse = b.comment("Every player's own Safehouse. Off for servers that only want raids.").define("safehouse", true);
         maxRaidPlayers = b.comment("How many players can be in raids on this server at once. Squads beyond it wait.").define("maxPlayersInRaids", 20, 1, 1000);
+        raidClockRate = b.comment("Game minutes of raid time that pass in a real minute. 0 stops the clock.").define("raidClockMinutesPerMinute", 7, 0, 720);
         b.register();
     }
 }

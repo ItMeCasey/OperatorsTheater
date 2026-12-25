@@ -1,0 +1,111 @@
+{
+  "clock": "ot:raid",
+  "period_ticks": 24000,
+  "tracks": {
+    "minecraft:visual/sky_color": {
+      "keyframes": [
+        {
+          "ticks": 1000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 11000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 13000,
+          "value": "#0a0a14"
+        },
+        {
+          "ticks": 23000,
+          "value": "#0a0a14"
+        }
+      ],
+      "modifier": "multiply"
+    },
+    "minecraft:visual/fog_color": {
+      "keyframes": [
+        {
+          "ticks": 1000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 11000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 13000,
+          "value": "#0f0f16"
+        },
+        {
+          "ticks": 23000,
+          "value": "#0f0f16"
+        }
+      ],
+      "modifier": "multiply"
+    },
+    "minecraft:visual/cloud_color": {
+      "keyframes": [
+        {
+          "ticks": 1000,
+          "value": "#ffffffff"
+        },
+        {
+          "ticks": 11000,
+          "value": "#ffffffff"
+        },
+        {
+          "ticks": 13000,
+          "value": "#ff191926"
+        },
+        {
+          "ticks": 23000,
+          "value": "#ff191926"
+        }
+      ],
+      "modifier": "multiply"
+    },
+    "minecraft:visual/sky_light_color": {
+      "keyframes": [
+        {
+          "ticks": 1000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 11000,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 13000,
+          "value": "#6a6aa0"
+        },
+        {
+          "ticks": 23000,
+          "value": "#6a6aa0"
+        }
+      ],
+      "modifier": "multiply"
+    },
+    "minecraft:visual/sky_light_factor": {
+      "keyframes": [
+        {
+          "ticks": 1000,
+          "value": 1.0
+        },
+        {
+          "ticks": 11000,
+          "value": 1.0
+        },
+        {
+          "ticks": 13000,
+          "value": 0.12
+        },
+        {
+          "ticks": 23000,
+          "value": 0.12
+        }
+      ],
+      "modifier": "multiply"
+    }
+  }
+}

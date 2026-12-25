@@ -9,6 +9,8 @@ import com.itmecasey.ot.map.Plots;
 import com.itmecasey.ot.map.RaidPlots;
 import com.itmecasey.ot.raid.Raid.Member;
 import com.mojang.logging.LogUtils;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -76,6 +78,28 @@ public final class RaidHost {
             raid.members.values().stream().filter(member -> member.squad == raid.members.get(player).squad).forEach(member -> squad.add(member.id));
         }
         return squad;
+    }
+
+    /** What the night changes where this is, or null where it is not night or no raid is. */
+    public static @Nullable Night night(Level level, Vec3 at) {
+        for (Raid raid : RAIDS.values()) {
+            if (raid.level == level && at.x >= raid.cornerX && at.x < raid.cornerX + raid.width && at.z >= raid.cornerZ && at.z < raid.cornerZ + raid.length) {
+                return raid.dark() ? raid.night : null;
+            }
+        }
+        return null;
+    }
+
+    /** The minute of the day in the raid this player is in, or -1. */
+    public static int minute(UUID player) {
+        Raid raid = raidOf(player);
+        return raid == null ? -1 : raid.minute();
+    }
+
+    /** What this player's skills learn by, more in a raid at night. */
+    public static double experience(UUID player) {
+        Raid raid = raidOf(player);
+        return raid != null && raid.dark() ? raid.night.experience() : 1;
     }
 
     /** How many are in raids or about to be: everybody whose raid is not over for them. */

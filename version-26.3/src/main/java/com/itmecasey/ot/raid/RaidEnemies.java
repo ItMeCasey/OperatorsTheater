@@ -182,10 +182,14 @@ final class RaidEnemies {
         perch(found, random);
     }
 
+    private double bosses() {
+        return OtConfig.bossChance.get() * (raid.dark() ? raid.night.bosses() : 1);
+    }
+
     /** Draws whether the boss of this map is at home. */
     private void boss(Group group, Map<String, Strength> found, Random random) {
         Strength strength = found.get(group.id());
-        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * bosses()) {
             List<Vec3> at = strength.arrives.get().at;
             int count = random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1);
             crowds.put(group, new Crowd(strength, count));
@@ -202,7 +206,7 @@ final class RaidEnemies {
     /** Draws whether snipers are out, and which of the high spots they have taken, one to a spot. */
     private void perch(Map<String, Strength> found, Random random) {
         Strength strength = found.get(Group.HUNTERS.id());
-        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * bosses()) {
             List<Vec3> spots = new ArrayList<>(strength.arrives.get().at);
             Collections.shuffle(spots, random);
             int count = Math.min(spots.size(), random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1));
@@ -214,7 +218,7 @@ final class RaidEnemies {
     /** Draws whether and when the Black Guard comes. */
     private void expect(Map<String, Strength> found, Random random) {
         Strength strength = found.get(Group.BLACK_GUARD.id());
-        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * bosses()) {
             Arrival arrives = strength.arrives.get();
             int after = arrives.from * 1200 + random.nextInt(Math.max(0, arrives.until - arrives.from) * 1200 + 1);
             arrival = Math.max(-1, raid.ticksLeft - after);
@@ -357,9 +361,9 @@ final class RaidEnemies {
     private int appear(Group group, Vec3 at, int count, int first, List<ServerPlayer> hidden) {
         ServerLevel level = raid.level;
         UUID squad = UUID.randomUUID();
-        double wide = group == Group.CROWS ? LONG_ROUND : ROUND;
+        double wide = (group == Group.CROWS ? LONG_ROUND : ROUND) * (raid.dark() ? raid.night.round() : 1);
         // every second squad of Wardens stands guard
-        List<BlockPos> round = group == Group.BLACK_GUARD ? sweep(at) : group == Group.CROWS || group == Group.WARDENS && level.getRandom().nextBoolean() ? round(at, wide) : List.of();
+        List<BlockPos> round = group == Group.BLACK_GUARD ? sweep(at) : group == Group.CROWS || group == Group.WARDENS && level.getRandom().nextDouble() < (raid.dark() ? raid.night.patrols() : .5) ? round(at, wide) : List.of();
         for (int came = 0; came < count; came++) {
             Vec3 place = stand(level, at);
             if (place == null || hidden.stream().anyMatch(player -> sees(player, place))) {

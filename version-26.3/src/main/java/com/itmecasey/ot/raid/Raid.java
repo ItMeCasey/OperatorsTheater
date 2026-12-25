@@ -5,6 +5,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.util.Mth;
 import java.util.HashSet;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.map.MapFile;
 import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.MapStore;
@@ -23,6 +25,9 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.clock.ClockNetworkState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
@@ -86,6 +91,10 @@ final class Raid {
     }
 
     final UUID id;
+    /** The minute of the day it started at. */
+    final int started;
+    /** What the night changes on this map. */
+    final Night night;
     final ServerLevel level;
     final Identifier map;
     final MapSettings settings;
@@ -115,6 +124,8 @@ final class Raid {
         this.id = ticket.raid();
         this.level = level;
         this.map = MapGenerator.mapOf(level);
+        this.night = Night.of(map);
+        this.started = RaidClock.offered(level.getServer().overworld().getGameTime(), OtConfig.raidClockRate.get(), ticket.night());
         this.settings = settings;
         this.cornerX = Plots.mapX(plot) * 16;
         this.cornerZ = Plots.mapZ(plot) * 16;
@@ -131,7 +142,7 @@ final class Raid {
             }
         }
         LootSpots spots = Markers.loot(level.getServer(), map);
-        this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
+        this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()), RaidClock.night(started) ? night.loot() : 1);
         this.waiting = loot.byChunk(cornerX, cornerZ);
         // a key lies where something loose could, anywhere on the map, whether or not this raid puts loot there
         // never behind a locked door, and each at a place of its own
@@ -217,6 +228,22 @@ final class Raid {
         return true;
     }
 
+    /** The minute of the day it is in this raid. */
+    int minute() {
+        return RaidClock.after(started, settings.minutes() * 1200L - ticksLeft, OtConfig.raidClockRate.get());
+    }
+
+    boolean dark() {
+        return RaidClock.night(minute());
+    }
+
+    /** The sky of this raid, to one player alone. */
+    private void sendClock(ServerPlayer player) {
+        int rate = OtConfig.raidClockRate.get();
+        level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).get(Ids.id("raid")).ifPresent(clock -> player.connection.send(
+            new ClientboundSetTimePacket(level.getServer().overworld().getGameTime(), Map.of(clock, new ClockNetworkState(RaidClock.dayTicks(minute()), 0, RaidClock.dayRate(rate))))));
+    }
+
     void tick() {
         ticksLeft--;
         if (ticksLeft % 5 == 0 && !(waiting.isEmpty() && keys.isEmpty())) {
@@ -280,6 +307,7 @@ final class Raid {
     }
 
     void sendWeather(ServerPlayer player) {
+        sendClock(player);
         boolean rains = weather.rain() > 0;
         player.connection.send(new ClientboundGameEventPacket(rains ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
         player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, weather.rain()));

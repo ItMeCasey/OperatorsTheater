@@ -57,6 +57,7 @@ public final class Raids {
         BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_enemies"), new RaidEnemies.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_mood"), new Mood.Loader());
+        BarelyCoreEvents.reloadListener(Ids.id("raid_night"), new Night.Loader());
         BarelyCoreEvents.serverStarted(Terminals::started);
         BarelyCoreEvents.serverTick(server -> {
             Terminals.tick(server);

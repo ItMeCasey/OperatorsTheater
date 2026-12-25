@@ -46,10 +46,15 @@ public record LootSpots(Map<String, Area> areas, List<Container> containers, Lis
 
     /** The spots one raid uses. A spot whose area has no limits is always among them. */
     public LootSpots pick(RandomGenerator random) {
-        return new LootSpots(areas, pick(containers, Container::area, Area::containers, random), pick(loose, Loose::area, Area::loose, random));
+        return pick(random, 1);
     }
 
-    private <T> List<T> pick(List<T> spots, Function<T, String> areaOf, Function<Area, Range> rangeOf, RandomGenerator random) {
+    /** {@code more} is a factor on how many of a limited area's spots are used. */
+    LootSpots pick(RandomGenerator random, double more) {
+        return new LootSpots(areas, pick(containers, Container::area, Area::containers, random, more), pick(loose, Loose::area, Area::loose, random, more));
+    }
+
+    private <T> List<T> pick(List<T> spots, Function<T, String> areaOf, Function<Area, Range> rangeOf, RandomGenerator random, double more) {
         Map<String, List<T>> byArea = new TreeMap<>();
         spots.forEach(spot -> byArea.computeIfAbsent(areaOf.apply(spot), a -> new ArrayList<>()).add(spot));
         List<T> out = new ArrayList<>();
@@ -61,7 +66,7 @@ public record LootSpots(Map<String, Area> areas, List<Container> containers, Lis
             }
             Range range = rangeOf.apply(area);
             Collections.shuffle(found, random);
-            out.addAll(found.subList(0, Math.min(found.size(), random.nextInt(range.least(), range.most() + 1))));
+            out.addAll(found.subList(0, Math.min(found.size(), (int) Math.round(random.nextInt(range.least(), range.most() + 1) * more))));
         });
         return List.copyOf(out);
     }

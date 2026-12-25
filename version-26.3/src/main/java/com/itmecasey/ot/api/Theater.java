@@ -4,6 +4,8 @@ import com.itmecasey.ot.progress.Progress;
 import com.itmecasey.ot.progress.Records;
 import com.itmecasey.ot.progress.Skills;
 import com.itmecasey.ot.progress.Tracker;
+import com.itmecasey.ot.raid.RaidClock;
+import com.itmecasey.ot.raid.RaidHost;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
@@ -11,6 +13,17 @@ import net.minecraft.server.MinecraftServer;
 /** What other mods can call. Names and arguments here stay as they are. Everything runs on the server thread. */
 public final class Theater {
     private Theater() {
+    }
+
+    /** The time of the raid this player is in, as minutes since midnight, or -1 when they are in none. */
+    public static int raidTime(UUID player) {
+        return RaidHost.minute(player);
+    }
+
+    /** Whether this player is in a raid and it is night there, from 18:00 to 06:00. */
+    public static boolean raidNight(UUID player) {
+        int minute = RaidHost.minute(player);
+        return minute >= 0 && RaidClock.night(minute);
     }
 
     /** Adds to one of a player's statistics, which also trains the skills that learn from it. Only counts in a Raid world. */
