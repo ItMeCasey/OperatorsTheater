@@ -16,6 +16,12 @@ public final class Raids {
     public static Consumer<RaidPayload> onRaid = payload -> {
     };
 
+    public static Consumer<MapPayload> onMap = payload -> {
+    };
+
+    public static Consumer<AfterPayload> onAfter = payload -> {
+    };
+
     private Raids() {
     }
 
@@ -23,10 +29,13 @@ public final class Raids {
         Bodies.init();
         BarelyCorePayloads.playToClient(TerminalPayload.TYPE, TerminalPayload.CODEC, (payload, player) -> onTerminal.accept(payload));
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
+        BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
+        BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);
         BarelyCoreEvents.reloadListener(Ids.id("raid_settings"), new SettingsLoader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_enemies"), new RaidEnemies.Loader());
+        BarelyCoreEvents.reloadListener(Ids.id("raid_mood"), new Mood.Loader());
         BarelyCoreEvents.serverStarted(Terminals::started);
         BarelyCoreEvents.serverTick(server -> {
             Terminals.tick(server);
@@ -44,7 +53,7 @@ public final class Raids {
             RaidHost.left(player);
         });
         BarelyCoreEvents.playerChangeDimension(RaidHost::changedDimension);
-        BarelyCoreEvents.livingDeath((entity, source) -> RaidHost.died(entity));
+        BarelyCoreEvents.livingDeath((entity, source) -> RaidHost.died(entity, source.getEntity()));
         BarelyCoreEvents.rightClickItem((player, level, hand) ->
             player instanceof ServerPlayer server && RaidHost.used(server, player.getItemInHand(hand)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
         BarelyCoreEntities.onJoin(RaidHost::appeared);

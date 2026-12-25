@@ -1,0 +1,51 @@
+{
+ "weather": [
+  {
+   "weight": 1,
+   "rain": 0.0,
+   "thunder": 0.0
+  }
+ ],
+ "sounds": [
+  {
+   "sound": "minecraft:ambient.cave",
+   "every": [
+    30,
+    80
+   ],
+   "volume": 0.6,
+   "pitch": 0.9,
+   "distance": 10
+  },
+  {
+   "sound": "minecraft:block.pointed_dripstone.drip_water",
+   "every": [
+    4,
+    14
+   ],
+   "volume": 0.7,
+   "pitch": 1.0,
+   "distance": 8
+  },
+  {
+   "sound": "minecraft:block.chain.step",
+   "every": [
+    15,
+    45
+   ],
+   "volume": 0.8,
+   "pitch": 0.7,
+   "distance": 14
+  },
+  {
+   "sound": "minecraft:block.iron_door.close",
+   "every": [
+    50,
+    140
+   ],
+   "volume": 0.5,
+   "pitch": 0.6,
+   "distance": 28
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "weather": [
+  {
+   "weight": 6,
+   "rain": 0.0,
+   "thunder": 0.0
+  },
+  {
+   "weight": 3,
+   "rain": 0.5,
+   "thunder": 0.0
+  }
+ ],
+ "sounds": [
+  {
+   "sound": "minecraft:block.anvil.land",
+   "every": [
+    45,
+    120
+   ],
+   "volume": 0.2,
+   "pitch": 0.5,
+   "distance": 30
+  },
+  {
+   "sound": "minecraft:block.chain.step",
+   "every": [
+    15,
+    45
+   ],
+   "volume": 0.8,
+   "pitch": 0.7,
+   "distance": 14
+  },
+  {
+   "sound": "minecraft:entity.firework_rocket.blast_far",
+   "every": [
+    30,
+    110
+   ],
+   "volume": 0.8,
+   "pitch": 0.6,
+   "distance": 60
+  }
+ ]
+}

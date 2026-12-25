@@ -160,6 +160,14 @@ Other mods learn of raids through `RaidEvents`: started, ended, extracted, died.
 
 A player deploys once their start chunk has loaded, a few ticks after the raid opens; until then they keep their gear and are not in the vault.
 
+**Raid map** (key M): `scripts/overview.py` draws each map from above out of its map file, Metro once for each floor; the server says where the copy and the ways out are. Run it again after a map is rebuilt.
+
+**After a raid** the player gets a screen with the time, kills, what they gained (its value in scrip with Operator's Exchange) and who killed them.
+
+**Weather and ambience** come from `raid_mood/<map>.json`: weighted weather, one drawn per raid and shown to its players only, and sounds of the game heard now and then from around them.
+
+**Load test:** `OT_LOAD=12 python scripts/server_check.py` runs that many full raids and prints the tick times. Not run yet.
+
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
 

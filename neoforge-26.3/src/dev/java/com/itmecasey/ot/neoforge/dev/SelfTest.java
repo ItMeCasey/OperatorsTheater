@@ -9,6 +9,7 @@ import com.itmecasey.ot.map.PlotBook;
 import com.itmecasey.ot.map.Plots;
 import com.itmecasey.ot.map.RaidPlots;
 import com.itmecasey.ot.raid.EnemyTest;
+import com.itmecasey.ot.raid.LoadTest;
 import com.itmecasey.ot.raid.RaidTest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -142,6 +143,10 @@ public final class SelfTest {
         if (System.getenv("OT_ENEMIES") != null) {
             // only the people on the maps, while working on them
             EnemyTest.plan(server);
+            return;
+        }
+        if (System.getenv("OT_LOAD") != null) {
+            LoadTest.plan(server, Integer.parseInt(System.getenv("OT_LOAD")));
             return;
         }
         VoiceTest.plan(level);

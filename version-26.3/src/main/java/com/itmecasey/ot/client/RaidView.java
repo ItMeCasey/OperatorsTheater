@@ -67,7 +67,15 @@ public final class RaidView {
         return Component.translatableWithFallback(id.toLanguageKey("raid_map"), id.getPath());
     }
 
-    private static Component wayName(String map, String way) {
+    static State stateOf(String way) {
+        return now.ways().stream().filter(w -> w.id().equals(way)).map(Way::state).findFirst().orElse(State.UNKNOWN);
+    }
+
+    static int colorOf(State state) {
+        return state == State.OPEN || state == State.WAITING ? GREEN : state == State.GONE ? MUTED : AMBER;
+    }
+
+    static Component wayName(String map, String way) {
         return Component.translatableWithFallback(Identifier.parse(map).toLanguageKey("raid_map") + ".way." + way, way);
     }
 
@@ -93,7 +101,7 @@ public final class RaidView {
         for (Way way : now.ways()) {
             canvas.text(wayName(now.map(), way.id()), x + 6, line, way.state() == State.GONE ? MUTED : WHITE);
             Component state = state(way);
-            canvas.text(state, x + WIDTH - 6 - canvas.textWidth(state), line, way.state() == State.OPEN || way.state() == State.WAITING ? GREEN : way.state() == State.GONE ? MUTED : AMBER);
+            canvas.text(state, x + WIDTH - 6 - canvas.textWidth(state), line, colorOf(way.state()));
             line += 12;
         }
     }

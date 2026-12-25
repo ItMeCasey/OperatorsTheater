@@ -1,0 +1,46 @@
+{
+ "weather": [
+  {
+   "weight": 6,
+   "rain": 0.0,
+   "thunder": 0.0
+  },
+  {
+   "weight": 2,
+   "rain": 0.4,
+   "thunder": 0.0
+  }
+ ],
+ "sounds": [
+  {
+   "sound": "minecraft:item.elytra.flying",
+   "every": [
+    25,
+    70
+   ],
+   "volume": 0.12,
+   "pitch": 0.6,
+   "distance": 4
+  },
+  {
+   "sound": "minecraft:block.gravel.fall",
+   "every": [
+    20,
+    60
+   ],
+   "volume": 0.8,
+   "pitch": 0.6,
+   "distance": 20
+  },
+  {
+   "sound": "minecraft:entity.generic.explode",
+   "every": [
+    90,
+    240
+   ],
+   "volume": 0.25,
+   "pitch": 0.5,
+   "distance": 80
+  }
+ ]
+}

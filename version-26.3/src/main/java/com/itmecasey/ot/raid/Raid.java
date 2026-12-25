@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -20,10 +21,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -43,6 +47,9 @@ final class Raid {
         final Vec3 start;
         /** Whether they are on the map. Before that their start is being loaded, and they are still where they were. */
         boolean there;
+        /** The clock when they arrived, and whom they have killed since. */
+        int arrived;
+        int kills;
         /** Extracted, dead, missing or taken away: this raid is over for them. */
         boolean done;
         /** The body that stands in for a player whose connection is gone. By id, because its chunk may leave memory. */
@@ -90,6 +97,11 @@ final class Raid {
     final List<Way> ways = new ArrayList<>();
     final RaidEnemies enemies;
     int ticksLeft;
+    private final Random random = new Random();
+    final Mood mood;
+    final Mood.Weather weather;
+    /** Ticks until each of the mood's sounds is heard again. */
+    private final int[] quiet;
 
     Raid(Ticket ticket, ServerLevel level, MapSettings settings, int plot) {
         this.id = ticket.raid();
@@ -114,6 +126,9 @@ final class Raid {
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
         this.waiting = loot.byChunk(cornerX, cornerZ);
         this.enemies = new RaidEnemies(this);
+        this.mood = Mood.Loader.all.getOrDefault(map, Mood.NONE);
+        this.weather = mood.draw(random);
+        this.quiet = mood.sounds().stream().mapToInt(sound -> sound.wait(random)).toArray();
         boolean any = false;
         for (Extract extract : settings.extracts()) {
             boolean there = level.getRandom().nextFloat() < extract.chance();
@@ -165,6 +180,7 @@ final class Raid {
         }
         bring();
         enemies.tick();
+        atmosphere();
         for (Way way : ways) {
             if (way.leaves > 0) {
                 way.leaves--;
@@ -193,6 +209,37 @@ final class Raid {
                 way.gone = true;
             }
         }
+    }
+
+    /** The raid's weather is told to each player alone, again and again because the server's own would take its place. */
+    private void atmosphere() {
+        List<ServerPlayer> here = members.values().stream().filter(member -> member.there && !member.done).map(this::player).filter(Objects::nonNull).toList();
+        if (ticksLeft % 40 == 0) {
+            here.forEach(this::sendWeather);
+        }
+        for (int i = 0; i < quiet.length; i++) {
+            if (--quiet[i] > 0) {
+                continue;
+            }
+            Mood.Sound sound = mood.sounds().get(i);
+            quiet[i] = sound.wait(random);
+            double angle = random.nextDouble() * Math.PI * 2;
+            // everybody hears it from the same side, at the same distance
+            double dx = Math.cos(angle) * sound.distance();
+            double dz = Math.sin(angle) * sound.distance();
+            long seed = random.nextLong();
+            for (ServerPlayer player : here) {
+                player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound.sound()), SoundSource.AMBIENT, player.getX() + dx, player.getY() + 2, player.getZ() + dz,
+                    Math.max(sound.volume(), sound.volume() * sound.distance() / 12), sound.pitch(), seed));
+            }
+        }
+    }
+
+    void sendWeather(ServerPlayer player) {
+        boolean rains = weather.rain() > 0;
+        player.connection.send(new ClientboundGameEventPacket(rains ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, weather.rain()));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, weather.thunder()));
     }
 
     private void keepInside(ServerPlayer player) {
@@ -339,6 +386,7 @@ final class Raid {
 
     private void arrive(Member member, ServerPlayer player) {
         member.there = true;
+        member.arrived = ticksLeft;
         member.sent = RaidPayload.OVER;
         player.setGameMode(GameType.ADVENTURE);
         Vec3 at = world(member.start);
@@ -352,6 +400,17 @@ final class Raid {
         }
         player.teleportTo(level, beside.x, beside.y, beside.z, Set.of(), yaw(member), 0, true);
         player.sendSystemMessage(Component.translatable("ot.raid.deployed", name(map)));
+        sendMap(player);
+        sendWeather(player);
+    }
+
+    /** What the player's map screen needs. */
+    void sendMap(ServerPlayer player) {
+        List<MapPayload.Spot> spots = ways.stream().map(way -> {
+            Vec3 middle = way.extract.middle();
+            return new MapPayload.Spot(way.extract.id(), (int) middle.x, (int) middle.y, (int) middle.z);
+        }).toList();
+        BarelyCorePayloads.sendToPlayer(player, new MapPayload(map.toString(), cornerX, cornerZ, width, length, spots));
     }
 
     static Component name(Identifier map) {

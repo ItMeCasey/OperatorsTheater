@@ -8,6 +8,6 @@
     "water_color": "#4b6768"
   },
   "features": [],
-  "has_precipitation": false,
+  "has_precipitation": true,
   "temperature": 0.5
 }

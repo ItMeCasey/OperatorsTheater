@@ -7,6 +7,7 @@ import com.itmecasey.ot.enemy.BlackGuard;
 import com.itmecasey.ot.enemy.Crow;
 import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.enemy.Warden;
+import com.itmecasey.ot.raid.MapPayload;
 import com.itmecasey.ot.raid.Raids;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -16,12 +17,32 @@ public final class OtClient {
     // core-bypass: the category of the keys that BarelyCoreClient.keyMapping takes; each loader registers it
     public static final KeyMapping.Category KEYS = new KeyMapping.Category(Ids.id("main"));
 
+    // core-bypass: the key that BarelyCoreClient.keyMapping takes
+    static final KeyMapping MAP = new KeyMapping("key.ot.map", InputConstants.KEY_M, KEYS);
+    private static MapPayload map;
+
     private OtClient() {
     }
 
     public static void init() {
         Raids.onTerminal = TerminalScreen::show;
-        Raids.onRaid = RaidView::update;
+        Raids.onRaid = payload -> {
+            RaidView.update(payload);
+            if (payload.ticksLeft() < 0) {
+                map = null;
+            }
+        };
+        Raids.onMap = payload -> map = payload;
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(MAP, minecraft -> {
+            if (map != null) {
+                MapScreen.open(minecraft, map);
+            }
+        });
+        BarelyCoreClient.clientLeave(() -> map = null);
+        Raids.onAfter = AfterScreen::show;
+        BarelyCoreClient.tick(AfterScreen::tick);
+        BarelyCoreClient.clientLeave(AfterScreen::clear);
         BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.WARDEN, context -> new FighterRenderer<>(context, "warden", Warden.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.CROW, context -> new FighterRenderer<>(context, "crow", Crow.LOOKS));

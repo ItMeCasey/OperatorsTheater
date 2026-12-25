@@ -41,6 +41,12 @@ Spend: ElevenLabs credits (voice lines)
 - [~] Unit tests and headless self test pass locally: they do for what is built (w:2)
 - [ ] Casey has played it and approved it (w:1)
 
+- [~] Player map with position and ways out, on M; compiled, not yet seen in a game (w:3)
+- [~] After-raid screen: time, kills, what was gained and who killed; compiled, not yet seen in a game (w:2)
+- [~] Weather drawn for each raid and ambience from the game's sounds on all six maps; compiled, not yet heard or seen in a game (w:2)
+- [ ] Music for the terminal and the players' home; the home does not exist yet (w:1)
+- [~] Load test with several full raids at once: written, not run (w:2)
+
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)
 - [ ] Private hideout (w:4)

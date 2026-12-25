@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -129,6 +130,9 @@ public final class RaidHost {
                 continue;
             }
             ServerPlayer player = server.getPlayerList().getPlayer(member.id);
+            if (player != null) {
+                after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty());
+            }
             Vault.of(server).lose(server, member.id);
             RaidEvents.died(member.id, raid.map);
             if (player != null) {
@@ -145,6 +149,7 @@ public final class RaidHost {
         member.done = true;
         player.closeContainer();
         Vault vault = Vault.of(raid.level.getServer());
+        after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty());
         Vault.sendHome(player, vault.get(member.id).home());
         vault.close(player);
         BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
@@ -190,6 +195,7 @@ public final class RaidHost {
         Entity body = member.standIn == null ? null : raid.level.getEntity(member.standIn);
         member.standIn = null;
         member.sent = RaidPayload.OVER;
+        raid.sendMap(player);
         // when its chunk is not loaded nobody moved it, and it goes as soon as it is
         if (body instanceof Mannequin standIn) {
             player.setHealth(standIn.getHealth());
@@ -225,7 +231,38 @@ public final class RaidHost {
         }
     }
 
-    static void died(LivingEntity entity) {
+    /** Tells a player how it went, while the vault still knows what they took in. */
+    private static void after(Raid raid, Member member, ServerPlayer player, AfterPayload.Outcome outcome, Component killer) {
+        MinecraftServer server = raid.level.getServer();
+        Vault.Entry entry = Vault.of(server).get(member.id);
+        if (entry == null) {
+            return;
+        }
+        int items = 0;
+        double value = -1;
+        if (outcome == AfterPayload.Outcome.EXTRACTED) {
+            List<ItemStackWithSlot> now = Vault.carried(player);
+            items = Worth.gained(entry.gear(), now);
+            value = Worth.of(server, now);
+            if (value >= 0) {
+                value = Math.max(0, value - Worth.of(server, entry.gear()));
+            }
+        }
+        BarelyCorePayloads.sendToPlayer(player, new AfterPayload(raid.map.toString(), outcome, (member.arrived - raid.ticksLeft) / 20, member.kills, items, (int) Math.round(value), killer));
+    }
+
+    /** Counts a kill for the player who did it, when both are in the same raid. */
+    private static void credit(@Nullable Entity attacker, LivingEntity victim) {
+        if (attacker instanceof ServerPlayer player && attacker != victim && (victim instanceof Fighter || victim instanceof ServerPlayer)) {
+            Raid raid = raidOf(player.getUUID());
+            if (raid != null && victim.level() == raid.level) {
+                raid.members.get(player.getUUID()).kills++;
+            }
+        }
+    }
+
+    static void died(LivingEntity entity, @Nullable Entity attacker) {
+        credit(attacker, entity);
         if (entity instanceof Fighter) {
             RAIDS.values().stream().filter(raid -> raid.level == entity.level()).forEach(raid -> raid.enemies.fell(entity.getUUID()));
         } else if (entity instanceof ServerPlayer player) {
@@ -236,6 +273,7 @@ public final class RaidHost {
                 player.getInventory().clearContent();
                 // before Armory would drop the rig and the backpack: the body has them
                 Worn.strip(player);
+                after(raid, raid.members.get(player.getUUID()), player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName());
                 lost(raid, player.getUUID());
                 BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
             }
