@@ -176,7 +176,19 @@ public final class RaidHost {
         RaidEvents.ended(raid.id, raid.map);
     }
 
+    /** Those whose last way out of a raid was taken at night. */
+    private static final Set<UUID> LEFT_AT_NIGHT = new HashSet<>();
+
+    public static boolean leftAtNight(UUID player) {
+        return LEFT_AT_NIGHT.contains(player);
+    }
+
     static void extracted(Raid raid, Member member, ServerPlayer player) {
+        if (raid.dark()) {
+            LEFT_AT_NIGHT.add(member.id);
+        } else {
+            LEFT_AT_NIGHT.remove(member.id);
+        }
         member.done = true;
         player.closeContainer();
         Vault vault = Vault.of(raid.level.getServer());
