@@ -61,17 +61,32 @@ public final class OtConfig {
     public static Supplier<Integer> weatherChangeMax = () -> 9;
     public static Supplier<Integer> trainingDayHours = () -> 20;
 
+
     public static Supplier<Boolean> hearing = () -> true;
-    public static Supplier<Integer> footstepNoise = () -> 8;
-    public static Supplier<Integer> doorNoise = () -> 16;
-    public static Supplier<Integer> glassNoise = () -> 24;
-    public static Supplier<Integer> gunshotNoise = () -> 64;
-    public static Supplier<Integer> explosionNoise = () -> 96;
-    public static Supplier<Integer> flareNotice = () -> 32;
-    public static Supplier<Integer> alertOthers = () -> 16;
+    public static Supplier<Boolean> distantSounds = () -> true;
+    public static Supplier<Integer> rifleShot = () -> 1500;
+    public static Supplier<Integer> pistolShot = () -> 800;
+    public static Supplier<Integer> shotgunShot = () -> 1200;
+    public static Supplier<Integer> heavyShot = () -> 2500;
+    public static Supplier<Integer> suppressedShot = () -> 300;
+    public static Supplier<Integer> subsonicShot = () -> 80;
+    public static Supplier<Integer> explosionNoise = () -> 2000;
+    public static Supplier<Integer> footstepNoise = () -> 20;
+    public static Supplier<Integer> doorNoise = () -> 40;
+    public static Supplier<Integer> glassNoise = () -> 70;
+    public static Supplier<Integer> flareNotice = () -> 100;
+    public static Supplier<Integer> alertOthers = () -> 32;
+    public static Supplier<Integer> nearSearchers = () -> 12;
+    public static Supplier<Integer> middleSearchers = () -> 3;
+    public static Supplier<Integer> alertSeconds = () -> 60;
     public static Supplier<Double> sprintNoise = () -> 2.0;
+    public static Supplier<Double> nearBand = () -> 0.25;
+    public static Supplier<Double> middleBand = () -> 0.6;
     public static Supplier<Double> wallMuffle = () -> 0.5;
+    public static Supplier<Double> indoorMuffle = () -> 0.4;
+    public static Supplier<Double> undergroundMuffle = () -> 0.15;
     public static Supplier<Double> thunderCover = () -> 0.25;
+    public static Supplier<Double> distantVolume = () -> 1.0;
 
     private OtConfig() {
     }
@@ -111,16 +126,30 @@ public final class OtConfig {
         b.pop();
         b.push("hearing");
         hearing = b.define("hearing", true);
-        footstepNoise = b.define("footstepNoiseBlocks", 8, 0, 256);
-        doorNoise = b.define("doorNoiseBlocks", 16, 0, 256);
-        glassNoise = b.define("glassNoiseBlocks", 24, 0, 256);
-        gunshotNoise = b.define("gunshotNoiseBlocks", 64, 0, 256);
-        explosionNoise = b.define("explosionNoiseBlocks", 96, 0, 256);
-        flareNotice = b.define("flareNoticeBlocks", 32, 0, 256);
-        alertOthers = b.define("alertOthersBlocks", 16, 0, 256);
+        distantSounds = b.define("distantSounds", true);
+        rifleShot = b.define("rifleShotBlocks", 1500, 0, 10000);
+        pistolShot = b.define("pistolShotBlocks", 800, 0, 10000);
+        shotgunShot = b.define("shotgunShotBlocks", 1200, 0, 10000);
+        heavyShot = b.define("heavyShotBlocks", 2500, 0, 10000);
+        suppressedShot = b.define("suppressedShotBlocks", 300, 0, 10000);
+        subsonicShot = b.define("subsonicShotBlocks", 80, 0, 10000);
+        explosionNoise = b.define("explosionNoiseBlocks", 2000, 0, 10000);
+        footstepNoise = b.define("footstepNoiseBlocks", 20, 0, 256);
+        doorNoise = b.define("doorNoiseBlocks", 40, 0, 1000);
+        glassNoise = b.define("glassNoiseBlocks", 70, 0, 1000);
+        flareNotice = b.define("flareNoticeBlocks", 100, 0, 256);
+        alertOthers = b.define("alertOthersBlocks", 32, 0, 256);
+        nearSearchers = b.define("nearSearchers", 12, 0, 100);
+        middleSearchers = b.define("middleSearchers", 3, 0, 100);
+        alertSeconds = b.define("alertSeconds", 60, 0, 3600);
         sprintNoise = b.define("sprintNoise", 2.0, 1.0, 10.0);
+        nearBand = b.define("nearBand", 0.25, 0.0, 1.0);
+        middleBand = b.define("middleBand", 0.6, 0.0, 1.0);
         wallMuffle = b.define("wallMuffle", 0.5, 0.0, 1.0);
+        indoorMuffle = b.define("indoorMuffle", 0.4, 0.0, 1.0);
+        undergroundMuffle = b.define("undergroundMuffle", 0.15, 0.0, 1.0);
         thunderCover = b.define("thunderCover", 0.25, 0.0, 1.0);
+        distantVolume = b.define("distantVolume", 1.0, 0.0, 2.0);
         b.pop();
         b.push("night");
         nightSight = factor(b, "nightSight", 0.1, 4.0);

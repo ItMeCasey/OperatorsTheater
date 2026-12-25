@@ -109,6 +109,11 @@ public final class RaidHost {
         return null;
     }
 
+    /** Whether these two places are not in different raids. */
+    public static boolean together(Level level, Vec3 one, Vec3 other) {
+        return at(level, one) == at(level, other);
+    }
+
     /** The minute of the day in the raid this player is in, or -1. */
     public static int minute(UUID player) {
         Raid raid = raidOf(player);

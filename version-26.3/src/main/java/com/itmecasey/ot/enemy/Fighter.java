@@ -6,6 +6,8 @@ import com.itmecasey.ot.raid.RaidHost;
 import java.util.ArrayList;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.player.Inventory;
@@ -146,6 +148,35 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         return isAlive() && (entityData.get(GEAR) & FLASHLIGHT) != 0;
     }
 
+    /** Until when they are on their guard after hearing something. */
+    private long alerted;
+
+    boolean alerted() {
+        return level().getGameTime() < alerted;
+    }
+
+    /** Heard something from too far to go: they turn to it, and on their guard get behind something if it is near at hand. */
+    void alert(Vec3 at, boolean cover) {
+        if (getTarget() != null || search != null) {
+            return;
+        }
+        getLookControl().setLookAt(at.x, at.y + 1, at.z);
+        if (!cover) {
+            return;
+        }
+        alerted = level().getGameTime() + 20L * OtConfig.alertSeconds.get();
+        if (moves() && getNavigation().isDone()) {
+            for (int i = 0; i < 4; i++) {
+                Vec3 near = LandRandomPos.getPos(this, 8, 3);
+                if (near != null && level().clip(new ClipContext(near.add(0, 1.5, 0), near.add(at.subtract(near).normalize().scale(12)).add(0, 1.5, 0), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.BLOCK) {
+                    getNavigation().moveTo(near.x, near.y, near.z, .9);
+                    return;
+                }
+            }
+        }
+    }
+
     /** Goes to look where something was heard, and takes its own nearby along. */
     void investigate(Vec3 at) {
         if (!moves() || getTarget() != null || !follows(at, false) || search != null && search.distanceToSqr(at) < 16) {
@@ -236,6 +267,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     public void tick() {
         super.tick();
         if (!level().isClientSide()) {
+            Hearing.EARS.add(this);
             if ((tickCount + getId()) % 10 == 0) {
                 equipNight();
                 watchForFlares();
@@ -428,7 +460,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             light = 15;
         }
         double weather = open ? Math.max(.05, 1 - (1 - RaidHost.sky(level(), position()).sight()) * OtConfig.weatherSight.get()) : 1;
-        double far = weather * sight() * OtConfig.enemySight.get() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight() * OtConfig.nightSight.get()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
+        double far = weather * sight() * OtConfig.enemySight.get() * (alerted() ? 1.25 : 1) * (night == null || seesInDark() || goggles || warm ? 1 : night.sight() * OtConfig.nightSight.get()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
             * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;
