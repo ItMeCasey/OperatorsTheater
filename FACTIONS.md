@@ -159,7 +159,7 @@ No boss looks like anybody else: each has a skin and boxes of its own (`python s
 - **The mark:** gear on enemies and bosses, and loot in containers and on the floor, carries the custom data `{ot_found_in_raid:1b}` and a "Found in raid" line. Money is never marked.
 - **Statistics:** `ot:raids_extracted`, `ot:raids_lost` and `ot:extracted_<map>`.
 - **Barely Questing** needs nothing extra: a `statistic` task with `stat_type` `custom` reads the counts, an `item` task that matches data can ask for `{"minecraft:custom_data":{ot_found_in_raid:1b}}`, and its own `kill` task counts the enemies. Without it nothing changes.
-- **Within one raid:** the task type `ot_raid`, registered only when Barely Questing is there: `{"type": "ot_raid", "map": "factory", "group": "strays", "kills": 5, "count": 2}` means get out of the Factory with 5 Strays killed in that raid, twice. `map`, `group` and `kills` can be left out; `group` also takes `boss`.
+- **Within one raid:** trader tasks in Operator's Exchange count extractions and per-raid kills themselves, through `RaidEvents`.
 
 ## Rules chosen by Casey, 2026-12-24
 - **Changing faction:** possible, at a high price: 3000 scrip with Operator's Exchange, else 64 emeralds, from the inventory and not from inside a raid. The first pick is free. The screen opens on joining the server and again with the Faction key (K).

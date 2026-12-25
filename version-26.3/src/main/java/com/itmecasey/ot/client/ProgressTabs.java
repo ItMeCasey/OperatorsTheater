@@ -11,7 +11,7 @@ import com.itmecasey.ot.faction.Group;
 import com.itmecasey.ot.progress.Progress;
 import com.itmecasey.ot.progress.ProgressAsk;
 import com.itmecasey.ot.progress.ProgressPayload;
-import com.itmecasey.ot.progress.QuestLog;
+import com.itmecasey.ot.progress.TaskLog;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -42,7 +42,7 @@ final class ProgressTabs {
     static void init() {
         Progress.onProgress = payload -> latest = payload;
         if (BarelyCoreMods.isLoaded("oa")) {
-            if (BarelyCoreMods.isLoaded("barelyquesting")) {
+            if (BarelyCoreMods.isLoaded("oe")) {
                 add("tasks", Glyph.LIST, 40, ProgressTabs::tasks);
             }
             add("skills", Glyph.STAR, 20, ProgressTabs::skills);
@@ -128,14 +128,14 @@ final class ProgressTabs {
         canvas.disableScissor();
     }
 
-    /** By trader, what is being done first. */
+    /** By trader, what can be handed in first. */
     private static List<Row> tasks() {
         List<Row> rows = new ArrayList<>();
-        for (String trader : latest.quests().stream().map(QuestLog.Quest::trader).distinct().toList()) {
-            rows.add(new Row(Component.literal(trader), null, -1));
-            latest.quests().stream().filter(quest -> quest.trader().equals(trader)).sorted(Comparator.comparing(QuestLog.Quest::state)).forEach(quest -> {
-                rows.add(new Row(Component.literal(quest.title()), Component.translatable("gui.ot.task.state." + quest.state().name().toLowerCase(Locale.ROOT)), -1));
-                for (QuestLog.Goal goal : quest.goals()) {
+        for (Component trader : latest.tasks().stream().map(TaskLog.Task::trader).distinct().toList()) {
+            rows.add(new Row(trader, null, -1));
+            latest.tasks().stream().filter(task -> task.trader().equals(trader)).sorted(Comparator.comparing(TaskLog.Task::state)).forEach(task -> {
+                rows.add(new Row(Component.literal(task.title()), Component.translatable("gui.ot.task." + task.state().name().toLowerCase(Locale.ROOT)), -1));
+                for (TaskLog.Goal goal : task.goals()) {
                     rows.add(new Row(Component.literal("  ").append(goal.text()), Component.literal(Math.min(goal.have(), goal.need()) + "/" + goal.need()), -1));
                 }
             });

@@ -9,7 +9,6 @@ import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.Maps;
 import com.itmecasey.ot.raid.FactionDesk;
 import com.itmecasey.ot.raid.RaidStats;
-import com.itmecasey.ot.raid.RaidTasks;
 import com.itmecasey.ot.raid.ScriptGame;
 import com.itmecasey.ot.raid.Raids;
 import com.itmecasey.ot.voice.Voices;
@@ -31,7 +30,6 @@ public final class OperatorsTheater {
         FactionDesk.init();
         RaidStats.init();
         com.itmecasey.ot.progress.Progress.init();
-        RaidTasks.init();
         ScriptGame.init();
         // before the maps, which let go of their plots when the server stops
         Raids.init();
