@@ -1,0 +1,10 @@
+{
+  "group": "physical",
+  "order": 4,
+  "effect": "attribute.movement_speed",
+  "per_level": 0.01,
+  "base": 150,
+  "train": {
+    "distance.sprint": 0.15
+  }
+}

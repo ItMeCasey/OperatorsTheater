@@ -1,0 +1,11 @@
+{
+  "group": "physical",
+  "order": 2,
+  "effect": "armory.back",
+  "per_level": 0.03,
+  "base": 100,
+  "train": {
+    "time.raid": 0.15,
+    "distance.sprint": 0.05
+  }
+}

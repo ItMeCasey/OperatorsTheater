@@ -266,7 +266,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             return distance < sight() * 1.35 && getSensing().hasLineOfSight(other);
         }
         int light = seesInDark() ? 15 : level().getMaxLocalRawBrightness(other.blockPosition());
-        double far = sight() * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1);
+        double far = sight() * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1)
+            * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;
         }

@@ -1,0 +1,11 @@
+{
+  "group": "weapons",
+  "order": 101,
+  "effect": "armory.arms",
+  "per_level": 0.03,
+  "base": 100,
+  "train": {
+    "shots.fired": 0.2,
+    "kills.total": 3
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "group": "weapons",
+  "order": 109,
+  "effect": "armory.sway.machine_gun",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "class.machine_gun.hits": 3,
+    "class.machine_gun.kills": 10,
+    "class.machine_gun.shots": 0.2
+  }
+}

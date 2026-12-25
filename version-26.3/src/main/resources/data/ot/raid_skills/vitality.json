@@ -1,0 +1,11 @@
+{
+  "group": "physical",
+  "order": 3,
+  "effect": "attribute.max_health",
+  "per_level": 0.4,
+  "base": 150,
+  "train": {
+    "damage.taken": 2,
+    "raids.extracted": 40
+  }
+}

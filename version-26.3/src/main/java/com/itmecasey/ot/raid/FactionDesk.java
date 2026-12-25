@@ -33,7 +33,7 @@ public final class FactionDesk {
 
     private static void show(ServerPlayer player) {
         Faction now = Factions.get(player.level().getServer()).of(player.getUUID());
-        BarelyCorePayloads.sendToPlayer(player, new FactionScreenPayload(now == null ? "" : now.id(), Scrip.there(), Scrip.there() ? OtConfig.changeScrip.get() : OtConfig.changeEmeralds.get()));
+        BarelyCorePayloads.sendToPlayer(player, new FactionScreenPayload(now == null ? "" : now.id(), Scrip.there(), price(player, Scrip.there() ? OtConfig.changeScrip.get() : OtConfig.changeEmeralds.get())));
     }
 
     private static void pick(ServerPlayer player, String id) {
@@ -49,7 +49,7 @@ public final class FactionDesk {
                 say(player, Component.translatable("gui.ot.faction.in_raid"));
                 return;
             }
-            if (Scrip.there() ? !Scrip.pay(player, OtConfig.changeScrip.get()) : !payEmeralds(player)) {
+            if (Scrip.there() ? !Scrip.pay(player, price(player, OtConfig.changeScrip.get())) : !payEmeralds(player)) {
                 say(player, Component.translatable("gui.ot.faction.short"));
                 return;
             }
@@ -58,10 +58,14 @@ public final class FactionDesk {
         say(player, Component.translatable("gui.ot.faction.joined", Component.translatable("faction.ot." + wanted.id())));
     }
 
+    private static int price(ServerPlayer player, int full) {
+        return (int) Math.round(full * (1 - com.itmecasey.ot.progress.Progress.bonus(player.level().getServer(), player.getUUID(), "raid.faction_price")));
+    }
+
     /** False, and nothing taken, when there are not enough. */
     private static boolean payEmeralds(ServerPlayer player) {
         Inventory inventory = player.getInventory();
-        int owed = OtConfig.changeEmeralds.get();
+        int owed = price(player, OtConfig.changeEmeralds.get());
         if (inventory.countItem(Items.EMERALD) < owed) {
             return false;
         }

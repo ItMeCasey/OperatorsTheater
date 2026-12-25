@@ -1,0 +1,10 @@
+{
+  "group": "medical",
+  "order": 502,
+  "effect": "infirmary.treatment_time",
+  "per_level": 0.03,
+  "base": 80,
+  "train": {
+    "injuries.treated": 15
+  }
+}

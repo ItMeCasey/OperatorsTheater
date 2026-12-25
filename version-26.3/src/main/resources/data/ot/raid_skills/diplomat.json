@@ -1,0 +1,11 @@
+{
+  "group": "trading",
+  "order": 702,
+  "effect": "raid.faction_price",
+  "per_level": 0.03,
+  "base": 100,
+  "train": {
+    "kills.total": 1,
+    "raids.extracted": 10
+  }
+}

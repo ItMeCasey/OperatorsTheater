@@ -1,0 +1,11 @@
+{
+  "group": "searching",
+  "order": 401,
+  "effect": "raid.intel",
+  "per_level": 10,
+  "base": 80,
+  "train": {
+    "raids.total": 15,
+    "searched.containers": 2
+  }
+}

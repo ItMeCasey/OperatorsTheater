@@ -1,0 +1,12 @@
+{
+  "group": "weapons",
+  "order": 107,
+  "effect": "armory.sway.sniper",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "class.sniper.hits": 3,
+    "class.sniper.kills": 10,
+    "class.sniper.shots": 0.2
+  }
+}

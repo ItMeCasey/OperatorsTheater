@@ -1,0 +1,11 @@
+{
+  "group": "physical",
+  "order": 10,
+  "effect": "attribute.movement_efficiency",
+  "per_level": 0.05,
+  "base": 100,
+  "train": {
+    "distance.walk": 0.1,
+    "distance.climb": 1
+  }
+}

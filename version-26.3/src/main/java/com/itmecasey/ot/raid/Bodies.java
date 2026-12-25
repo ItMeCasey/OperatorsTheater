@@ -125,6 +125,7 @@ public final class Bodies {
         if (body == null || body.alive || !(player instanceof ServerPlayer server) || player.isSpectator()) {
             return false;
         }
+        com.itmecasey.ot.progress.Tracker.searched(server, entity.getUUID(), "searched.bodies");
         server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents((Mannequin) entity)), Component.translatable(body.name)));
         return true;
     }

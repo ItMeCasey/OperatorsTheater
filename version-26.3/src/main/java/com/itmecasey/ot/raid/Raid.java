@@ -213,6 +213,7 @@ final class Raid {
             return false;
         }
         unlocked.add(pos);
+        com.itmecasey.ot.progress.Tracker.add(player.getUUID(), "doors.unlocked", 1);
         return true;
     }
 
@@ -304,14 +305,23 @@ final class Raid {
             return;
         }
         member.stood++;
-        if (left(member) <= 0) {
+        if (left(member, player) <= 0) {
             RaidHost.extracted(this, member, player);
         }
     }
 
     /** Ticks until the way out a member stands in takes them. */
-    private static int left(Member member) {
-        return member.in.extract.price().isPresent() ? member.in.leaves : member.in.extract.seconds() * 20 - member.stood;
+    private int left(Member member, ServerPlayer player) {
+        return member.in.extract.price().isPresent() ? member.in.leaves : (int) (member.in.extract.seconds() * 20 * (1 - skill(player, "raid.extract_time"))) - member.stood;
+    }
+
+    private double skill(ServerPlayer player, String effect) {
+        return com.itmecasey.ot.progress.Progress.bonus(level.getServer(), player.getUUID(), effect);
+    }
+
+    /** A price after what a player's skill takes off it. */
+    private int price(ServerPlayer player, int full) {
+        return Math.max(1, (int) Math.round(full * (1 - skill(player, "raid.extract_price"))));
     }
 
     private State state(Way way, ServerPlayer player) {
@@ -358,7 +368,7 @@ final class Raid {
                 continue;
             }
             if (scrip(price)) {
-                if (!Scrip.is(held) || !Scrip.pay(player, price.scrip())) {
+                if (!Scrip.is(held) || !Scrip.pay(player, price(player, price.scrip()))) {
                     continue;
                 }
                 way.leaves = Math.max(1, way.extract.seconds() * 20);
@@ -368,10 +378,10 @@ final class Raid {
                 continue;
             }
             Inventory inventory = player.getInventory();
-            if (inventory.countItem(price.item()) < price.count()) {
+            int owed = price(player, price.count());
+            if (inventory.countItem(price.item()) < owed) {
                 return false;
             }
-            int owed = price.count();
             for (int slot = 0; slot < inventory.getContainerSize() && owed > 0; slot++) {
                 if (inventory.getItem(slot).is(price.item())) {
                     owed -= inventory.removeItem(slot, owed).getCount();
@@ -383,21 +393,26 @@ final class Raid {
         return false;
     }
 
+    /** Whether a player's sense for the map tells them about a way out they have not seen. */
+    private boolean known(Way way, ServerPlayer player) {
+        return player.position().distanceTo(world(way.extract.middle())) <= skill(player, "raid.intel");
+    }
+
     /** Players are told when something changed and now and then to keep the clock right, not every tick. */
     void tell(Member member, ServerPlayer player) {
         // a flare can be seen, so ways that are not there every time stay unknown until somebody looks
         List<RaidPayload.Way> list = ways.stream().map(way -> {
-            State state = way.extract.chance() < 1 && way != member.in && !way.gone ? State.UNKNOWN : state(way, player);
+            State state = way.extract.chance() < 1 && way != member.in && !way.gone && !known(way, player) ? State.UNKNOWN : state(way, player);
             return switch (state) {
                 case NEEDS_KEY -> new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.key().orElseThrow()).toString(), 1);
-                case NEEDS_PRICE -> scrip(way.extract.price().orElseThrow()) ? new RaidPayload.Way(way.extract.id(), state, SCRIP, way.extract.price().orElseThrow().scrip())
-                    : new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.price().orElseThrow().item()).toString(), way.extract.price().orElseThrow().count());
+                case NEEDS_PRICE -> scrip(way.extract.price().orElseThrow()) ? new RaidPayload.Way(way.extract.id(), state, SCRIP, price(player, way.extract.price().orElseThrow().scrip()))
+                    : new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.price().orElseThrow().item()).toString(), price(player, way.extract.price().orElseThrow().count()));
                 default -> new RaidPayload.Way(way.extract.id(), state, "", 0);
             };
         }).toList();
         String leaving = member.in == null ? "" : member.in.extract.id();
         if (ticksLeft % RESEND == 0 || !list.equals(member.sent.ways()) || !leaving.equals(member.sent.leaving()) || member.sent.ticksLeft() < 0) {
-            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member)));
+            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member, player)));
             BarelyCorePayloads.sendToPlayer(player, member.sent);
         }
     }

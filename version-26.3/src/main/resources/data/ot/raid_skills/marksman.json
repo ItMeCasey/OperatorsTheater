@@ -1,0 +1,12 @@
+{
+  "group": "weapons",
+  "order": 106,
+  "effect": "armory.sway.marksman",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "class.marksman.hits": 3,
+    "class.marksman.kills": 10,
+    "class.marksman.shots": 0.2
+  }
+}

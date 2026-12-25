@@ -1,0 +1,10 @@
+{
+  "group": "physical",
+  "order": 7,
+  "effect": "attribute.water_movement_efficiency",
+  "per_level": 0.05,
+  "base": 60,
+  "train": {
+    "distance.swim": 1
+  }
+}

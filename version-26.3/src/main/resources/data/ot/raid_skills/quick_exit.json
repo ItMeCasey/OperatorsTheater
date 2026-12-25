@@ -1,0 +1,10 @@
+{
+  "group": "searching",
+  "order": 403,
+  "effect": "raid.extract_time",
+  "per_level": 0.03,
+  "base": 80,
+  "train": {
+    "raids.extracted": 20
+  }
+}

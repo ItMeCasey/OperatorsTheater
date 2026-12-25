@@ -1,0 +1,11 @@
+{
+  "group": "stealth",
+  "order": 302,
+  "effect": "sight.crouching",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "time.crouched": 0.3,
+    "distance.crouch": 0.2
+  }
+}

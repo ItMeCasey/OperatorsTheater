@@ -1,0 +1,12 @@
+{
+  "group": "weapons",
+  "order": 105,
+  "effect": "armory.sway.rifle",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "class.rifle.hits": 3,
+    "class.rifle.kills": 10,
+    "class.rifle.shots": 0.2
+  }
+}

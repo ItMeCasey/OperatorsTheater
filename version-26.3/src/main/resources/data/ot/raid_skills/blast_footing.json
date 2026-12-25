@@ -1,0 +1,11 @@
+{
+  "group": "combat",
+  "order": 204,
+  "effect": "attribute.explosion_knockback_resistance",
+  "per_level": 0.05,
+  "base": 60,
+  "train": {
+    "grenades.thrown": 8,
+    "damage.taken": 0.3
+  }
+}

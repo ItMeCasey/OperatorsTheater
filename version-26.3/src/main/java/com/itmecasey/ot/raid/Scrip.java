@@ -88,6 +88,9 @@ final class Scrip {
                     inventory.placeItemBackInInventory(new ItemStack(PIECES.get(kind), back[kind]), Prediction.SERVER_ONLY);
                 }
             }
+            if (player instanceof net.minecraft.server.level.ServerPlayer spender) {
+                com.itmecasey.ot.progress.Tracker.add(spender.getUUID(), "money.spent", due);
+            }
             return true;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Operator's Exchange", e);

@@ -137,6 +137,8 @@ public final class RaidHost {
             ServerPlayer player = server.getPlayerList().getPlayer(member.id);
             if (player != null) {
                 after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty());
+            } else {
+                gone(raid, member, "missing");
             }
             Vault.of(server).lose(server, member.id);
             RaidEvents.died(member.id, raid.map);
@@ -236,6 +238,11 @@ public final class RaidHost {
         }
     }
 
+    /** Counts a raid that ended for somebody who is not here. */
+    private static void gone(Raid raid, Member member, String outcome) {
+        com.itmecasey.ot.progress.Tracker.raidOver(member.id, outcome, raid.map, (member.arrived - raid.ticksLeft) / 20, 0, 0);
+    }
+
     /** Tells a player how it went, while the vault still knows what they took in. */
     private static void after(Raid raid, Member member, ServerPlayer player, AfterPayload.Outcome outcome, Component killer) {
         MinecraftServer server = raid.level.getServer();
@@ -253,6 +260,7 @@ public final class RaidHost {
                 value = Math.max(0, value - Worth.of(server, entry.gear()));
             }
         }
+        com.itmecasey.ot.progress.Tracker.raidOver(member.id, outcome.name().toLowerCase(java.util.Locale.ROOT), raid.map, (member.arrived - raid.ticksLeft) / 20, items, value);
         BarelyCorePayloads.sendToPlayer(player, new AfterPayload(raid.map.toString(), outcome, (member.arrived - raid.ticksLeft) / 20, member.kills, items, (int) Math.round(value), killer));
     }
 
@@ -305,6 +313,10 @@ public final class RaidHost {
     }
 
     private static void lost(Raid raid, UUID player) {
+        // a stand-in was killed: their player is away and is told nothing now
+        if (raid.level.getServer().getPlayerList().getPlayer(player) == null) {
+            gone(raid, raid.members.get(player), "killed");
+        }
         raid.members.get(player).done = true;
         raid.members.get(player).standIn = null;
         Vault.of(raid.level.getServer()).lose(raid.level.getServer(), player);
