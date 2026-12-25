@@ -65,6 +65,7 @@ Spend: ElevenLabs credits (voice lines)
 - [~] Raid weather: forecast, changes, clouds, lightning, fog, effects on enemies; compiled only (w:3)
 - [~] Config screen and tuning settings; compiled only (w:2)
 - [~] Enemy hearing; compiled only (w:3)
+- [~] Rain drops on the screen; compiled only, shader not seen (w:2)
 
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)

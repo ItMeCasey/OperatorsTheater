@@ -180,6 +180,8 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Weather:** each raid has its own. It starts with what the terminal forecasts and is drawn again every four to nine minutes. The kinds are `data/<namespace>/raid_weather/`, how often each comes on a map is its `raid_mood` file. Arc Effects, when installed, gives the clouds and lightning. Fog, rain, snow and dust cut how far enemies see and their shouts carry, out of doors only; lightning lights everything for a moment. Rain and thunder also cover noise.
 
+**Drops on the screen:** rain collects and runs down the view, only at the edges with something over the eyes; dries under a roof. In the config.
+
 **Hearing:** shots, blasts, steps (by surface, louder sprinting, none crouched), doors, glass and flares reach enemies at real distances (a block is a meter): near they come and fight, farther they turn alert and take cover, a few looking, farthest they only face it. Indoors, underground, rain and thunder cut range. Players too far for the sound itself hear it late, quiet and dull. All in the config.
 
 **Settings:** `ot-common.toml`, also on a config screen in game. Besides faction, raid-count, insurance, scav and AI operator settings it has factors (1 keeps the data's numbers) on raids, enemies, night, weather, skills and Safehouse times. Tables stay datapack JSON.
