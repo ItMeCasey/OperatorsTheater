@@ -4,6 +4,7 @@ The world is kept in neoforge-26.3/run/play (the pictures run uses run/play-shot
 With the word hidden it runs on the isolated desktop, takes pictures and quits.
 """
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -38,6 +39,8 @@ if "hidden" not in sys.argv:
     subprocess.run(["powershell", "-NoProfile", "-File", str(TOOLS / "place-window.ps1"), "-Session", "Operators Theater Safehouse", "-Wait", "600"], check=False)
     sys.exit(game.wait())
 DESKTOP = "OperatorsSafehouseTest"
+# always a new world: reopening one stops at a question nobody is there to answer
+shutil.rmtree(RUN / "saves", ignore_errors=True)
 launcher = ["powershell", "-NoProfile", "-File", str(TOOLS / "launch-isolated.ps1"), "-Desktop", DESKTOP, "-WorkDir", str(ROOT)]
 log = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
 log.unlink(missing_ok=True)
