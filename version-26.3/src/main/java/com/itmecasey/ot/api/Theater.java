@@ -26,6 +26,11 @@ public final class Theater {
         return minute >= 0 && RaidClock.night(minute);
     }
 
+    /** Whether it was night when this player last got out of a raid. For {@code RaidEvents.onExtracted}, when they are in the raid no more. */
+    public static boolean extractedAtNight(UUID player) {
+        return RaidHost.leftAtNight(player);
+    }
+
     /** Adds to one of a player's statistics, which also trains the skills that learn from it. Only counts in a Raid world. */
     public static void addStat(UUID player, String key, double amount) {
         Tracker.add(player, key, amount);
