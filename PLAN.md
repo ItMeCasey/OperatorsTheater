@@ -174,7 +174,7 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Marker Tool** (creative, operators, in a map's workshop): use on air to choose what it places, on a block to place it, sneaking to remove it. The changes are kept in the world folder, `ot/markers/<namespace>/<map>.json`, and replace the datapack's for that map; `/ot map unmark <map>` discards them.
 
-**Raid world:** the world type Raid (`level-type=ot:raid`) makes an empty world with the player in a sealed room with the raid terminal, in adventure mode, until the Safehouse replaces the room (`RaidStart`). Other mods ask `com.itmecasey.ot.RaidWorld.is(server)`, or `current()` on either side. Operator's Armory's inventory lock is on there. A world made otherwise is not converted.
+**Raid world:** the world type Raid (`level-type=ot:raid`) makes an empty world with the player in a sealed room with the raid terminal, in adventure mode, until the Safehouse replaces the room (`RaidStart`). Other mods ask `com.itmecasey.ot.RaidWorld.is(server)`, or `current()` on either side. Operator's Armory's inventory lock is on there. No block outline is drawn there. A world made otherwise is not converted.
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
