@@ -3,28 +3,42 @@ package com.itmecasey.ot.enemy;
 import com.itmecasey.barelycore.api.entity.BarelyCoreEntities;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
+import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OtContent;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 
 /** Registers the people on the maps. */
 public final class Enemies {
+    /** Sounds as the Black Guard comes in, faint at first. */
+    public static final SoundEvent HORN = SoundEvent.createVariableRangeEvent(Ids.id("raid.black_guard_horn"));
+
     public static Supplier<Item> strayEgg;
     public static Supplier<Item> wardenEgg;
+    public static Supplier<Item> crowEgg;
+    public static Supplier<Item> blackGuardEgg;
 
     private Enemies() {
     }
 
     public static void init() {
+        BarelyCoreRegistrations.registerAll(Registries.SOUND_EVENT, List.of(new Entry<SoundEvent>(ModInfo.ID, "raid.black_guard_horn", key -> HORN)));
         BarelyCoreRegistrations.registerAll(Registries.ENTITY_TYPE, List.of(new Entry<EntityType<?>>(ModInfo.ID, "stray", key -> OtContent.STRAY),
-            new Entry<EntityType<?>>(ModInfo.ID, "warden", key -> OtContent.WARDEN)));
+            new Entry<EntityType<?>>(ModInfo.ID, "warden", key -> OtContent.WARDEN),
+            new Entry<EntityType<?>>(ModInfo.ID, "crow", key -> OtContent.CROW),
+            new Entry<EntityType<?>>(ModInfo.ID, "black_guard", key -> OtContent.BLACK_GUARD)));
+        BarelyCoreEntities.attributes(() -> OtContent.BLACK_GUARD, Fighter::attributes);
         BarelyCoreEntities.attributes(() -> OtContent.STRAY, Fighter::attributes);
         BarelyCoreEntities.attributes(() -> OtContent.WARDEN, Fighter::attributes);
+        BarelyCoreEntities.attributes(() -> OtContent.CROW, Fighter::attributes);
         strayEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "stray_spawn_egg", () -> OtContent.STRAY, 0x5B5545, 0x8A6F4E);
         wardenEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "warden_spawn_egg", () -> OtContent.WARDEN, 0x3E4630, 0xA02820);
+        crowEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "crow_spawn_egg", () -> OtContent.CROW, 0x6A6E72, 0x1C1D1F);
+        blackGuardEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "black_guard_spawn_egg", () -> OtContent.BLACK_GUARD, 0x1C1D1F, 0x3A3D42);
     }
 }

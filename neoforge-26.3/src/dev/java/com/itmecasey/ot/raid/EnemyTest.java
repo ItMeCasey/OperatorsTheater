@@ -1,5 +1,10 @@
 package com.itmecasey.ot.raid;
 
+import net.minecraft.world.item.Items;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.resources.Identifier;
+import com.itmecasey.ot.enemy.Crow;
 import static com.itmecasey.ot.neoforge.dev.SelfTest.check;
 import static com.itmecasey.ot.neoforge.dev.SelfTest.then;
 
@@ -123,6 +128,18 @@ public final class EnemyTest {
         }
     }
 
+    private static List<Mannequin> bodiesAt(Vec3 around) {
+        return level.getEntitiesOfClass(Mannequin.class, AABB.ofSize(around, 16, 10, 16), one -> Bodies.of(one) != null);
+    }
+
+    private static List<ItemStack> onBodies(Vec3 around) {
+        return bodiesAt(around).stream().flatMap(one -> Bodies.of(one).gear().stream()).map(ItemStackWithSlot::stack).toList();
+    }
+
+    private static void clearBodies(Vec3 around) {
+        level.getEntitiesOfClass(Mannequin.class, AABB.ofSize(around, 60, 20, 60), one -> Bodies.of(one) != null).forEach(Entity::discard);
+    }
+
     private static List<ItemStack> lying(Vec3 around) {
         return level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(around, 12, 8, 12)).stream().map(ItemEntity::getItem).toList();
     }
@@ -132,10 +149,10 @@ public final class EnemyTest {
         RaidHost.start(player.level().getServer(), new Ticket(UUID.randomUUID(), Ids.id("factory"), List.of(List.of(player.getUUID()))));
     }
 
-    /** For the client tour: to the nearest band of the raid. */
-    public static void meet(ServerPlayer player) {
+    /** For the client tour: to a band of this group. */
+    public static void meet(ServerPlayer player, EntityType<?> type) {
         Raid raid = RaidHost.raidOf(player.getUUID());
-        RaidEnemies.Band band = raid.enemies.waiting.getFirst();
+        RaidEnemies.Band band = raid.enemies.waiting.stream().filter(one -> BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().concat("s").equals(one.group().id())).findFirst().orElse(raid.enemies.waiting.getFirst());
         Vec3 at = raid.world(band.at());
         player.teleportTo(at.x, at.y + 1, at.z);
     }
@@ -169,7 +186,7 @@ public final class EnemyTest {
             if (who("Ann") == null) {
                 RaidTest.players(server);
             }
-            for (int field = 0; field < 10; field++) {
+            for (int field = 0; field < 14; field++) {
                 BlockPos middle = BlockPos.containing(at(field, 0, 0));
                 for (int x = -3; x <= 3; x++) {
                     for (int z = -3; z <= 3; z++) {
@@ -184,7 +201,7 @@ public final class EnemyTest {
             measure();
             return;
         }
-        then("fields run", () -> IntStream.range(0, 10).allMatch(field -> level.isPositionEntityTicking(BlockPos.containing(at(field, 0, 0))) && level.isPositionEntityTicking(BlockPos.containing(at(field, 40, 40)))), () -> {
+        then("fields run", () -> IntStream.range(0, 14).allMatch(field -> level.isPositionEntityTicking(BlockPos.containing(at(field, 0, 0))) && level.isPositionEntityTicking(BlockPos.containing(at(field, 40, 40)))), () -> {
             gear();
             attitudes();
             fight();
@@ -240,13 +257,18 @@ public final class EnemyTest {
             leftovers();
         });
         then("dropped", after(5), () -> {
-            List<ItemStack> lies = lying(at(4, 0, 0));
-            check("a dead Stray leaves what it carried: " + lies, carried.stream().allMatch(item -> lies.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(item, other))) && lies.size() <= carried.size());
-            level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(at(4, 0, 0), 20, 10, 20)).forEach(Entity::discard);
+            List<ItemStack> lies = onBodies(at(4, 0, 0));
+            check("a dead Stray's body holds what it carried: " + lies, carried.stream().allMatch(item -> lies.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(item, other))) && lies.size() <= carried.size());
+            check("nothing lies on the ground, and no Stray is left", lying(at(4, 0, 0)).isEmpty() && level.getEntitiesOfClass(Stray.class, AABB.ofSize(at(4, 0, 0), 20, 10, 20)).isEmpty());
+            clearBodies(at(4, 0, 0));
         });
-        then("Wardens", after(1), EnemyTest::wardens);
+        then("Wardens and Crows", after(1), () -> {
+            wardens();
+            crows();
+        });
         then("walked and fought", () -> {
             ticks++;
+            follow();
             Warden first = squad.stream().min(Comparator.comparing(Entity::getUUID)).orElseThrow();
             for (BlockPos corner : first.route()) {
                 if (first.position().distanceTo(Vec3.atBottomCenterOf(corner)) < 3) {
@@ -265,7 +287,9 @@ public final class EnemyTest {
             squad.forEach(Entity::discard);
             duel.forEach(Entity::discard);
             guard.discard();
+            crowsDone();
         });
+        then("a Crow's things", after(5), EnemyTest::crowsThings);
         for (String map : List.of("factory", "harbor", "dam", "old_town", "quarry", "metro")) {
             raids(map);
         }
@@ -338,9 +362,126 @@ public final class EnemyTest {
         ticks = 0;
     }
 
+    private static final List<Crow> crows = new ArrayList<>();
+    private static List<ItemStack> prey = List.of();
+    private static Mannequin body;
+    private static Crow thrower;
+    private static Crow thief;
+    private static boolean flown;
+    private static double around;
+
+    private static void crows() {
+        Map<String, Integer> held = new TreeMap<>();
+        boolean dressed = true;
+        boolean loaded = true;
+        int grenades = 0;
+        for (int i = 0; i < 60; i++) {
+            Crow one = fighter(OtContent.CROW, at(5, 0, 0), 0);
+            one.join(UUID.randomUUID(), List.of(new BlockPos(3, 4, 5)));
+            held.merge(BuiltInRegistries.ITEM.getKey(one.getMainHandItem().getItem()).toString(), 1, Integer::sum);
+            dressed &= Arms.isGun(one.getMainHandItem()) == Arms.there() && one.getItemBySlot(EquipmentSlot.CHEST).isEmpty() != Arms.there();
+            List<ItemStack> worn = Arms.worn(one).stream().filter(item -> !item.isEmpty()).toList();
+            dressed &= worn.size() == (Arms.there() ? 2 : 0);
+            grenades += one.getInventory().countItem(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("oa", "grenade_frag")));
+            TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            one.saveWithoutId(out);
+            Crow again = OtContent.CROW.create(level, EntitySpawnReason.LOAD);
+            again.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+            loaded &= again.route().equals(one.route()) && ItemStack.listMatches(Arms.worn(one), Arms.worn(again)) && ItemStack.matches(one.getItemBySlot(EquipmentSlot.CHEST), again.getItemBySlot(EquipmentSlot.CHEST));
+        }
+        check("Crows have guns, plates, a shemagh and a pack, and " + grenades + " grenades: " + held, dressed && (grenades > 40 || !Arms.there()));
+        check("a Crow is saved with its things", loaded);
+        for (String name : List.of("Ann", "Bob", "Cal")) {
+            who(name).setGameMode(GameType.SURVIVAL);
+        }
+        Crow judge = fighter(OtContent.CROW, at(5, 0, 0), 0);
+        check("Crows hunt Longstone, shoot Rubezh and are wary of Kuroshio", judge.attitude(who("Ann")) == Attitude.HUNTED && judge.attitude(who("Bob")) == Attitude.HOSTILE && judge.attitude(who("Cal")) == Attitude.WARY);
+        who("Cal").setGameMode(GameType.CREATIVE);
+        // Bob behind a wall
+        put("Bob", 10, 0, 18);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(at(10, -6, 14)), BlockPos.containing(at(10, 6, 14)).above(2))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        thrower = fighter(OtContent.CROW, at(10, 0, 0), 0);
+        if (Arms.there()) {
+            thrower.getInventory().addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("oa", "grenade_frag"))));
+        }
+        level.addFreshEntity(thrower);
+        thrower.provoke(who("Bob"));
+        // Ann in the open with two of them
+        put("Ann", 11, 0, 24);
+        UUID id = UUID.randomUUID();
+        for (int i = 0; i < 3; i++) {
+            Crow one = fighter(OtContent.CROW, at(11, i * 3 - 3, 0), 0);
+            one.join(id, List.of());
+            level.addFreshEntity(one);
+            crows.add(one);
+        }
+        // a dead Stray and a dead player near one who has nothing to do
+        Stray dead = fighter(OtContent.STRAY, at(12, 8, 6), 0);
+        level.addFreshEntity(dead);
+        List<ItemStack> things = new ArrayList<>(all(dead));
+        dead.hurtServer(level, level.damageSources().genericKill(), 1000);
+        ItemStack marked = new ItemStack(Items.NETHERITE_SCRAP, 3);
+        things.add(marked);
+        prey = things;
+        dead.snapTo(at(12, -7, 5));
+        body = Bodies.leave(level, dead, new GameProfile(UUID.randomUUID(), "Dan"), 20, false, List.of(new ItemStackWithSlot(4, marked.copy())));
+        level.addFreshEntity(new ItemEntity(level, at(12, 3, 3).x, ground + .5, at(12, 3, 3).z, new ItemStack(Items.STICK)));
+        thief = fighter(OtContent.CROW, at(12, 0, 0), 0);
+        thief.join(UUID.randomUUID(), List.of());
+        level.addFreshEntity(thief);
+        LOST.clear();
+    }
+
+    private static void follow() {
+        bleed("Ann");
+        bleed("Bob");
+        flown |= !level.getEntities(thrower, thrower.getBoundingBox().inflate(30), one -> BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).equals(Identifier.fromNamespaceAndPath("oa", "grenade"))).isEmpty();
+        // how far apart two of them are, seen from Ann
+        for (Crow one : crows) {
+            for (Crow two : crows) {
+                Vec3 a = one.position().subtract(who("Ann").position()).multiply(1, 0, 1).normalize();
+                Vec3 b = two.position().subtract(who("Ann").position()).multiply(1, 0, 1).normalize();
+                around = Math.max(around, Math.toDegrees(Math.acos(Math.clamp(a.dot(b), -1, 1))));
+            }
+        }
+    }
+
+    private static void crowsDone() {
+        System.out.println("SELFTEST INFO lost to Crows: " + LOST);
+        if (Arms.there()) {
+            check("a Crow throws a grenade over the wall and hits Bob", flown && LOST.getOrDefault("Bob", 0F) > 0);
+            check("Crows get around the side, " + Math.round(around) + " degrees apart", around > 60);
+        }
+        SimpleContainer has = thief.getInventory();
+        List<ItemStack> missing = prey.stream().filter(item -> has.getItems().stream().noneMatch(other -> ItemStack.isSameItemSameComponents(item, other))).toList();
+        check("a Crow took everything from the dead, missing " + missing, missing.isEmpty());
+        check("the body is empty", Bodies.contents(body).isEmpty());
+        check("it left what nobody died with", has.countItem(Items.STICK) == 0);
+        body.discard();
+        thrower.discard();
+        crows.forEach(Entity::discard);
+        who("Ann").setGameMode(GameType.CREATIVE);
+        who("Bob").setGameMode(GameType.CREATIVE);
+        level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(at(12, 0, 0), 60, 20, 60)).forEach(Entity::discard);
+        clearBodies(at(12, 0, 0));
+        List<ItemStack> things = new ArrayList<>(prey);
+        Arms.worn(thief).stream().filter(item -> !item.isEmpty()).map(ItemStack::copy).forEach(things::add);
+        prey = things;
+        thief.hurtServer(level, level.damageSources().genericKill(), 1000);
+    }
+
+    private static void crowsThings() {
+        List<ItemStack> lies = onBodies(thief.position());
+        List<ItemStack> missing = prey.stream().filter(item -> lies.stream().noneMatch(other -> ItemStack.isSameItemSameComponents(item, other))).toList();
+        check("a dead Crow's body holds all of it, with pack and shemagh, missing " + missing, missing.isEmpty());
+        clearBodies(at(12, 0, 0));
+    }
+
     private static List<ItemStack> carried = new ArrayList<>();
 
-    private static List<ItemStack> all(Stray stray) {
+    private static List<ItemStack> all(Fighter stray) {
         List<ItemStack> all = new ArrayList<>(List.of(stray.getMainHandItem().copy()));
         stray.getInventory().getItems().stream().filter(item -> !item.isEmpty()).map(ItemStack::copy).forEach(all::add);
         return all;
@@ -437,7 +578,7 @@ public final class EnemyTest {
             RaidHost.start(server, new Ticket(id, Ids.id(map), List.of(List.of(who("Bob").getUUID()), List.of(who("Cal").getUUID()))));
             raid = RaidTest.now(RaidHost.raidOf(who("Bob").getUUID()));
             Map<String, RaidEnemies.Strength> strengths = RaidEnemies.Loader.all.get(Ids.id(map));
-            for (Group group : List.of(Group.STRAYS, Group.WARDENS)) {
+            for (Group group : List.of(Group.STRAYS, Group.WARDENS, Group.CROWS)) {
                 RaidEnemies.Strength strength = strengths.get(group.id());
                 int least = 999;
                 int most = 0;
@@ -450,9 +591,10 @@ public final class EnemyTest {
                     most = Math.max(most, count);
                     List<RaidEnemies.Band> bands = drawn.waiting.stream().filter(band -> band.group() == group).toList();
                     squads = Math.max(squads, bands.size());
+                    apart &= bands.stream().allMatch(band -> band.count() >= Math.min(strength.small(), count));
                     apart &= bands.stream().allMatch(band -> raid.members.values().stream().allMatch(member -> member.start.distanceTo(band.at()) >= RaidEnemies.FROM_START));
                 }
-                check(map + " has " + least + " to " + most + " " + group.id() + " in up to " + squads + " bands, away from the squads", least >= strength.least() && most <= strength.most() && most > least && apart);
+                check(map + " has " + least + " to " + most + " " + group.id() + " in up to " + squads + " whole bands, away from the squads", least >= strength.least() && most <= strength.most() && most > least && apart);
             }
             List<Vec3> full = raid.enemies.places(strengths.get("strays")).stream().filter(place -> {
                 Vec3 there = raid.world(place);

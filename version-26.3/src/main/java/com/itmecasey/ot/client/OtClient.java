@@ -3,6 +3,8 @@ package com.itmecasey.ot.client;
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.enemy.BlackGuard;
+import com.itmecasey.ot.enemy.Crow;
 import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.enemy.Warden;
 import com.itmecasey.ot.raid.Raids;
@@ -22,6 +24,8 @@ public final class OtClient {
         Raids.onRaid = RaidView::update;
         BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.WARDEN, context -> new FighterRenderer<>(context, "warden", Warden.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.CROW, context -> new FighterRenderer<>(context, "crow", Crow.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.BLACK_GUARD, context -> new FighterRenderer<>(context, "black_guard", BlackGuard.LOOKS));
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(new KeyMapping("key.ot.raid", InputConstants.KEY_O, KEYS), RaidView::press);
         BarelyCoreClient.tick(RaidView::tick);

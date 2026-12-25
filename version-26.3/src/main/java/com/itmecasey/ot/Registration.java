@@ -29,6 +29,8 @@ final class Registration {
             NAMES.forEach(name -> output.accept(block(name)));
             output.accept(Enemies.strayEgg.get());
             output.accept(Enemies.wardenEgg.get());
+            output.accept(Enemies.crowEgg.get());
+            output.accept(Enemies.blackGuardEgg.get());
         });
     }
 

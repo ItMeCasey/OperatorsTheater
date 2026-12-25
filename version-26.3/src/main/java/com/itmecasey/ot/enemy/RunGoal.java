@@ -24,6 +24,10 @@ final class RunGoal extends Goal {
     public boolean canUse() {
         if (mob.runningFrom() == null && (mob.tickCount + mob.getId()) % 6 < 2) {
             for (Entity near : mob.level().getEntities(mob, mob.getBoundingBox().inflate(BLAST), e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).equals(GRENADE))) {
+                // not from one that flies away, such as their own
+                if (near.getDeltaMovement().lengthSqr() > .02 && near.getDeltaMovement().dot(mob.position().subtract(near.position())) < 0) {
+                    continue;
+                }
                 if (mob.getSensing().hasLineOfSight(near)) {
                     mob.say("grenade");
                     mob.run(near.position());

@@ -27,6 +27,8 @@ public final class FighterRenderer<T extends Fighter> extends HumanoidMobRendere
         int look;
         /** Holds a gun that is not pointed at anybody. */
         boolean lowered;
+        /** Clothing and backpack from Operator's Armory. */
+        List<ItemStack> worn = List.of();
     }
 
     /** The player's shape, with its outer layer of clothes. */
@@ -61,7 +63,7 @@ public final class FighterRenderer<T extends Fighter> extends HumanoidMobRendere
     private void armor() {
         if (BarelyCoreMods.isLoaded("oa")) {
             try {
-                Function<State, List<ItemStack>> clothes = state -> List.of();
+                Function<State, List<ItemStack>> clothes = state -> state.worn;
                 addLayer((RenderLayer<State, Model>) Class.forName("com.itmecasey.oa.client.ArmorLayer").getConstructor(RenderLayerParent.class, Function.class, boolean.class).newInstance(this, clothes, false));
             } catch (ReflectiveOperationException e) {
                 LogUtils.getLogger().warn("The armor of Operator's Armory cannot be drawn on fighters: {}", e.toString());
@@ -78,6 +80,7 @@ public final class FighterRenderer<T extends Fighter> extends HumanoidMobRendere
     public void extractRenderState(T fighter, State state, float partialTicks) {
         super.extractRenderState(fighter, state, partialTicks);
         state.look = fighter.look();
+        state.worn = Arms.worn(fighter);
         state.lowered = !fighter.isAggressive() && Arms.isGun(fighter.getMainHandItem());
     }
 

@@ -18,9 +18,9 @@ JAVA = ROOT / "common/src/main/java/com/itmecasey/ot/voice/VoiceList.java"
 PITCH = {"ruth": .94, "dean": .94, "widow": .94, "conductor": .94}
 # how far a line carries, in blocks
 SHOUT, TALK, WHISPER, LOUDSPEAKER = 48, 24, 12, 64
-# sounds without words: how many each voice has of its own (sound-review/pain.py), and how many recordings of real people all of them share (sound-review/people.py: Freesound, CC0). Picked by Casey on 2026-12-25
-CRIES = {"pain": (4, 13, "groans"), "death": (3, 9, "dies")}
-CRYING = ("strays", "wardens")
+# sounds without words: how many the voices of a group have of their own (sound-review/pain.py), and how many recordings of real people all of them share (sound-review/people.py: Freesound, CC0). Picked by Casey on 2026-12-25
+CRIES = {"pain": (13, "groans"), "death": (9, "dies")}
+CRYING = {"strays": (4, 3), "wardens": (4, 3), "crows": (0, 0)}
 LOUD = {"shouting", "panicked", "furious"}
 WHO = {"longstone": "Longstone", "rubezh": "Rubezh", "kuroshio": "Kuroshio", "strays": "Stray", "wardens": "Warden", "crows": "Crow", "foreman": "Foreman", "foreman_guards": "Foreman's Guard",
        "jack": "Jack Marlowe", "ruth": "Ruth Marlowe", "dean": "Dean Marlowe", "varga": "Colonel Varga", "sexton": "Sexton", "widow": "Widow", "powderman": "Powderman", "conductor": "Conductor"}
@@ -38,7 +38,7 @@ def main():
     clips = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "sound-review/ready"
     all = [(role, f"{event.lower().replace(' ', '_')}_{i}", text, how) for role in voices.ROLES for event, i, text, _, how in voices.lines(role)]
     cries = [(role, f"{cry}_{i}", role if i <= own else "people", f"{cry}_{i if i <= own else i - own}", what) for role in voices.ROLES if voices.ROLES[role][1] in CRYING
-             for cry, (own, shared, what) in CRIES.items() for i in range(1, own + shared + 1)]
+             for (cry, (shared, what)), own in zip(CRIES.items(), CRYING[voices.ROLES[role][1]]) for i in range(1, own + shared + 1)]
     with ThreadPoolExecutor(8) as pool:
         cried = list(pool.map(lambda cry: seconds(clips / cry[2] / f"{cry[3]}.ogg"), cries))
         lengths = list(pool.map(lambda line: seconds(clips / line[0] / f"{line[1]}.ogg"), all))

@@ -5,8 +5,16 @@ import com.mojang.logging.LogUtils;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -50,7 +58,7 @@ public final class Arms {
     private Arms() {
     }
 
-    private static RuntimeException failed(Throwable t) {
+    static RuntimeException failed(Throwable t) {
         return t instanceof RuntimeException e ? e : new IllegalStateException("Operator's Armory", t);
     }
 
@@ -100,6 +108,49 @@ public final class Arms {
             return OUT != null && !(boolean) OUT.invokeExact(mob);
         } catch (Throwable t) {
             throw failed(t);
+        }
+    }
+
+    // clothes, backpacks and grenades
+
+    /** Puts on clothing or a backpack. False when it is neither. */
+    static boolean wear(LivingEntity body, ItemStack stack) {
+        return Kit.FOUND != null && Kit.FOUND.wear(body, stack);
+    }
+
+    /** Takes clothing and backpack off. */
+    static List<ItemStack> strip(LivingEntity body) {
+        return Kit.FOUND == null ? List.of() : Kit.FOUND.strip(body);
+    }
+
+    /** Clothing and backpack as they are drawn. */
+    public static List<ItemStack> worn(LivingEntity body) {
+        return Kit.FOUND == null ? List.of() : Kit.FOUND.worn(body);
+    }
+
+    /** A grenade that hurts, from what they carry, or an empty stack. */
+    static ItemStack grenade(Fighter fighter) {
+        return Kit.FOUND == null ? ItemStack.EMPTY : fighter.getInventory().getItems().stream()
+            .filter(stack -> Kit.FOUND.isGrenade(stack.getItem()) && !BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("smoke")).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    static void sound(Mob mob, String name) {
+        if (Kit.FOUND != null) {
+            mob.level().playSound(null, mob, Kit.FOUND.sound(name), SoundSource.HOSTILE, .7F, .95F + mob.getRandom().nextFloat() * .1F);
+        }
+    }
+
+    /** Throws one of them. */
+    static void toss(Mob mob, ItemStack grenade, Vec3 way) {
+        if (Kit.FOUND != null && !grenade.isEmpty() && mob.level() instanceof ServerLevel level) {
+            Projectile thrown = Kit.FOUND.thrown(level, mob, grenade.copyWithCount(1));
+            thrown.setPos(mob.getEyePosition());
+            thrown.setDeltaMovement(way);
+            thrown.setYRot(mob.getYHeadRot());
+            level.addFreshEntity(thrown);
+            grenade.shrink(1);
+            mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            sound(mob, "throw");
         }
     }
 }

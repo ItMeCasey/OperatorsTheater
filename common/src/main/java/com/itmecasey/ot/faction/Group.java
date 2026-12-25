@@ -7,7 +7,8 @@ import java.util.Locale;
 public enum Group {
     STRAYS(Attitude.HOSTILE, Attitude.WARY, Attitude.HUNTED),
     WARDENS(Attitude.WARY, Attitude.HUNTED, Attitude.HOSTILE),
-    CROWS(Attitude.HUNTED, Attitude.HOSTILE, Attitude.WARY);
+    CROWS(Attitude.HUNTED, Attitude.HOSTILE, Attitude.WARY),
+    BLACK_GUARD(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED);
 
     private final Attitude[] toward;
 

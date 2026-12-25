@@ -1,7 +1,7 @@
 """Runs the dev screenshot tour on a real client, hidden and muted, and leaves the frames in <module>/run/screenshots.
 
 The client runs through the studio's isolated launcher (its own hidden Windows desktop) and quits by itself when the tour ends.
-With the word blocks it shows every block instead of a raid, with the word strays or wardens those people, with the word maps and names of maps the views of scripts/views.txt.
+With the word blocks it shows every block instead of a raid, with the word strays, wardens or crows those people, with the word maps and names of maps the views of scripts/views.txt.
 """
 import os
 import subprocess

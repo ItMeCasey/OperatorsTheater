@@ -253,6 +253,7 @@ public final class Tour {
             case "blocks" -> shelf();
             case "strays" -> people("strays", OtContent.STRAY, Stray.LOOKS);
             case "wardens" -> people("wardens", OtContent.WARDEN, 6);
+            case "crows" -> people("crows", OtContent.CROW, 6);
             case "maps" -> views(Path.of(System.getenv("OT_VIEWS")));
             default -> raid();
         }
@@ -291,11 +292,15 @@ public final class Tour {
         }
         then(5, () -> command("tp @s 0 " + (g + .1) + " 7.2 180 8"));
         shot(20, name + "_back");
+        then(5, () -> onServer(player -> player.level().getEntitiesOfClass(Fighter.class, player.getBoundingBox().inflate(64))
+                .forEach(fighter -> fighter.hurtServer(player.level(), player.level().damageSources().genericKill(), 1000))));
+        then(5, () -> command("tp @s 0 " + (g + 3) + " -2 0 40"));
+        shot(30, name + "_bodies");
         then(5, () -> {
             command("gamemode survival");
             onServer(EnemyTest::begin);
         });
-        then(400, () -> onServer(EnemyTest::meet));
+        then(400, () -> onServer(player -> EnemyTest.meet(player, type)));
         then(5, () -> command("gamemode spectator"));
         for (int i = 0; i < 6; i++) {
             then(i == 0 ? 200 : 60, () -> onServer(EnemyTest::watch));

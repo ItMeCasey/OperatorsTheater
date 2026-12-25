@@ -4455,5 +4455,410 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "voice.crows_1.pain_1": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_2": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_3": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_4": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_5": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_5",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_6": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_7": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_8": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_9": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_10": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_10",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_11": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_11",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_12": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_12",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.pain_13": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_13",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_1": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_2": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_3": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_4": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_5": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_5",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_6": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_7": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_8": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_1.death_9": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_1": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_2": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_3": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_4": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_5": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_5",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_6": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_7": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_8": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_9": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_10": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_10",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_11": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_11",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_12": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_12",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.pain_13": {
+    "subtitle": "subtitles.ot.voice.crows.pain",
+    "sounds": [
+      {
+        "name": "ot:voice/people/pain_13",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_1": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_2": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_3": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_4": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_5": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_5",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_6": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_7": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_8": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "voice.crows_2.death_9": {
+    "subtitle": "subtitles.ot.voice.crows.death",
+    "sounds": [
+      {
+        "name": "ot:voice/people/death_9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "raid.black_guard_horn": {
+    "subtitle": "subtitles.ot.raid.black_guard_horn",
+    "sounds": [
+      {
+        "name": "ot:black_guard_horn",
+        "stream": true
+      }
+    ]
   }
 }

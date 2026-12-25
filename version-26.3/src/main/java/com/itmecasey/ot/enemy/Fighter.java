@@ -1,5 +1,9 @@
 package com.itmecasey.ot.enemy;
 
+import java.util.ArrayList;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.faction.Attitude;
 import com.itmecasey.ot.faction.Factions;
@@ -76,11 +80,13 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     private static final int RUN = 100;
     private static final int RUN_AGAIN = 600;
 
-    private final SimpleContainer inventory = new SimpleContainer(12);
+    private final SimpleContainer inventory = new SimpleContainer(pockets());
     /** Who shot at them or ignored a warning, until when that counts. */
     private final Map<UUID, Long> grudges = new HashMap<>();
     /** Where they last knew somebody to be, once they have no target. */
     @Nullable Vec3 search;
+    /** Whether they are on their way around somebody's side. */
+    boolean flanking;
     private @Nullable Vec3 runFrom;
     private long runUntil;
     private long ranAt = -RUN_AGAIN;
@@ -148,6 +154,24 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     /** Whether they go behind something between bursts instead of standing in the open. */
     boolean covers() {
         return false;
+    }
+
+    /** Whether one of them goes around while the others keep somebody busy. */
+    boolean flanks() {
+        return false;
+    }
+
+    /** Whether they would throw a grenade now, if they have one. */
+    boolean throwsGrenades() {
+        return false;
+    }
+
+    void threw() {
+    }
+
+    /** How many stacks they can carry. Asked before anything of theirs is set. */
+    protected int pockets() {
+        return 12;
     }
 
     /** Whether they would go that far to look for somebody. */
@@ -271,6 +295,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             for (Fighter friend : friends(24)) {
                 friend.fell(this, source.getEntity());
             }
+            // the body lies there in their place
+            discard();
         }
     }
 
@@ -325,22 +351,44 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             .getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.GIFT));
         ItemStack held = gear.stream().filter(Arms::isGun).findFirst().orElse(gear.isEmpty() ? ItemStack.EMPTY : gear.getFirst());
         inventory.clearContent();
+        Arms.strip(this);
         EquipmentSlot.VALUES.stream().filter(EquipmentSlot::isArmor).forEach(slot -> setItemSlot(slot, ItemStack.EMPTY));
         setItemSlot(EquipmentSlot.MAINHAND, held);
         for (ItemStack item : gear) {
             Equippable worn = item.get(DataComponents.EQUIPPABLE);
             if (item != held && worn != null && worn.slot().isArmor() && getItemBySlot(worn.slot()).isEmpty()) {
                 setItemSlot(worn.slot(), item);
+            } else if (item != held && Arms.wear(this, item)) {
+                continue;
             } else if (item != held) {
                 inventory.addItem(item);
             }
         }
     }
 
+    /** Nothing falls to the ground: it all stays on their body, armor where a player wears it so that it is seen. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean byPlayer) {
-        super.dropCustomDeathLoot(level, source, byPlayer);
-        inventory.removeAllItems().forEach(item -> spawnAtLocation(level, item));
+        List<ItemStackWithSlot> gear = new ArrayList<>();
+        Inventory.EQUIPMENT_SLOT_MAPPING.int2ObjectEntrySet().forEach(e -> {
+            if (e.getValue().isArmor() && !getItemBySlot(e.getValue()).isEmpty()) {
+                gear.add(new ItemStackWithSlot(e.getIntKey(), getItemBySlot(e.getValue()).copy()));
+            }
+        });
+        List<ItemStack> carried = new ArrayList<>(List.of(getMainHandItem().copy(), getOffhandItem().copy()));
+        carried.addAll(inventory.removeAllItems());
+        carried.addAll(Arms.strip(this));
+        int slot = 0;
+        for (ItemStack item : carried) {
+            if (!item.isEmpty()) {
+                // the slots of worn armor stay theirs
+                slot = slot == Inventory.INVENTORY_SIZE ? Inventory.INVENTORY_SIZE + 5 : slot;
+                gear.add(new ItemStackWithSlot(slot++, item));
+            }
+        }
+        EquipmentSlot.VALUES.forEach(equipment -> setItemSlot(equipment, ItemStack.EMPTY));
+        String kind = BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
+        Bodies.fallen(level, this, getType().getDescriptionId(), Ids.id("entity/" + kind + "/" + (look() + 1)), gear);
     }
 
     // the rest

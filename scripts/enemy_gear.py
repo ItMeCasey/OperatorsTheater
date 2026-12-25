@@ -18,7 +18,9 @@ WORN = (.35, .5, .65)
 WARDEN_GUNS = [("zk47", 10, 30, True, "round_762_fmj", ("zk47_magazine", 2, 3)), ("m9k", 4, 30, True, "round_9_fmj", ("m9k_magazine", 2, 3)), ("g12_tactical", 2, 7, True, "round_12_buck", ("round_12_buck", 12, 20)),
                ("ap30", 2, 10, True, "round_762x51_fmj", ("ap30_magazine", 1, 2))]
 KEPT = (.02, .08, .15)
-SIZES = {"m9c_magazine": 17, "zk47_magazine": 30, "m9k_magazine": 30, "ap30_magazine": 10}
+CROW_GUNS = [("iw4_rails", 8, 30, True, "round_556_fmj", ("iw4_magazine", 2, 3)), ("iw4_breacher", 3, 60, True, "round_556_fmj", ("iw4_magazine", 1, 2)), ("m9k_modern", 3, 30, True, "round_9_hot", ("m9k_magazine", 2, 3)),
+             ("zk47_modern", 3, 30, True, "round_762_fmj", ("zk47_magazine", 2, 3)), ("ap30_hunter", 2, 5, True, "round_762x51_fmj", ("ap30_magazine_short", 2, 3)), ("iw60_modern", 1, 100, True, "round_556_fmj", ("iw60_box", 0, 1))]
+SIZES = {"iw4_magazine": 30, "ap30_magazine_short": 5, "iw60_box": 100, "m9c_magazine": 17, "zk47_magazine": 30, "m9k_magazine": 30, "ap30_magazine": 10}
 
 
 def item(name, low=1, high=1, components=None):
@@ -49,13 +51,18 @@ def kit(build, rounds, chambered, round_, more, wear, full=2 / 3):
     return {"type": "minecraft:gift", "pools": [pool(item(tree["part"], components={"oa:parts": tree["parts"], "oa:state": state})), spare]}
 
 
-def armor(part, wear, parts=None):
-    return item(f"oa:{part}", components={"oa:pattern": "woodland", "oa:wear": wear} | ({"oa:parts": {place: {"part": f"oa:{p}"} for place, p in parts.items()}} if parts else {}))
+def armor(part, wear, parts=None, pattern="woodland"):
+    return item(f"oa:{part}", components={"oa:pattern": pattern, "oa:wear": wear} | ({"oa:parts": {place: {"part": f"oa:{p}"} for place, p in parts.items()}} if parts else {}))
 
 
 def pockets():
     return [pool({"type": "minecraft:empty", "weight": 5}, item("minecraft:bread") | {"weight": 3}, item("minecraft:baked_potato", 1, 2) | {"weight": 3}, item("minecraft:rotten_flesh") | {"weight": 1}),
             pool({"type": "minecraft:empty", "weight": 6}, item("minecraft:emerald") | {"weight": 2}, item("minecraft:iron_nugget", 2, 7) | {"weight": 3})]
+
+
+def quiet_kits():
+    guns = [("iw4", 6, 30, "round_556_ap", "iw4_magazine"), ("zk47_modern", 3, 30, "round_762_ap", "zk47_magazine"), ("ap30_quiet", 2, 10, "round_762x51_ap", "ap30_magazine"), ("iw60_heavy", 1, 100, "round_556_ap", "iw60_box")]
+    return [{"type": "minecraft:loot_table", "weight": often, "value": kit(build, rounds, True, round_, (mag, 2, 3), wear, 1)} for build, often, rounds, round_, mag in guns for wear in KEPT]
 
 
 def write(name, table):
@@ -73,3 +80,27 @@ vests = [armor("patrol_armored_rig", wear, {"front": "plate_steel", "back": "pla
 food = [pool({"type": "minecraft:empty", "weight": 4}, item("minecraft:bread", 1, 2) | {"weight": 3}, item("minecraft:cooked_beef") | {"weight": 2}), pool({"type": "minecraft:empty", "weight": 5}, item("minecraft:emerald", 1, 3) | {"weight": 3}, item("minecraft:gold_nugget", 2, 6) | {"weight": 2})]
 write("wardens", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*kits), pool(*helmets), pool(*vests), *food]})
 write("wardens_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_sword") | {"weight": 2}, item("minecraft:iron_axe") | {"weight": 1}), *food]})
+
+NOTHING = {"type": "minecraft:empty"}
+kits = [{"type": "minecraft:loot_table", "weight": often, "value": kit(build, rounds, chambered, round_, more, wear, 1)} for build, often, rounds, chambered, round_, more in CROW_GUNS for wear in KEPT]
+helmets = [armor(part, wear, {"ears": "ear_protection"}, "gray") | {"weight": often} for wear in (.05, .2) for part, often in (("bump_helmet", 4), ("ballistic_helmet", 3))] + [NOTHING | {"weight": 4}]
+vests = [armor("plate_carrier", wear, {"front": plate, "back": plate}, "gray") | {"weight": often} for wear in (.05, .15, .3) for plate, often in (("plate_poly", 4), ("plate_ceramic", 2))]
+trousers = [armor("combat_trousers", .1, {"knees": "knee_guards"}, "gray") | {"weight": 1}, NOTHING | {"weight": 1}]
+
+
+def cloth(part, *patterns):
+    return [item(f"oa:{part}", components={"oa:pattern": pattern}) for pattern in patterns]
+
+
+taken = [pool(item("minecraft:emerald", 1, 4) | {"weight": 3}, item("minecraft:gold_ingot", 1, 3) | {"weight": 3}, item("minecraft:iron_ingot", 2, 6) | {"weight": 3}, item("minecraft:diamond") | {"weight": 1}, item("minecraft:clock") | {"weight": 1}, rolls={"type": "minecraft:uniform", "min": 1, "max": 3}),
+         pool(NOTHING | {"weight": 3}, item("minecraft:cooked_beef", 1, 2) | {"weight": 3}, item("minecraft:golden_carrot", 1, 3) | {"weight": 1})]
+write("crows", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*kits), pool(*helmets), pool(*vests), pool(*trousers), pool(*cloth("shemagh", "black")),
+      pool(*cloth("field_rucksack", "gray", "black"), *cloth("assault_pack", "gray", "urban")), pool(item("oa:grenade_frag", 1, 2) | {"weight": 4}, NOTHING | {"weight": 1}), *taken]})
+write("crows_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_axe")), *taken]})
+
+heavy = armor("heavy_helmet", .05, {"visor": "face_shield", "ears": "ear_protection"}, "black")
+carrier = armor("plate_carrier", .05, {"front": "plate_ceramic_heavy", "back": "plate_ceramic_heavy"}, "black")
+write("black_guard", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*quiet_kits()), pool(heavy), pool(carrier),
+      pool(armor("combat_trousers", .05, {"knees": "knee_guards"}, "black")), pool(*cloth("balaclava", "black")), pool(*cloth("tactical_gloves", "black")), pool(*cloth("assault_pack", "black")),
+      pool(item("oa:grenade_frag", 1, 2)), *taken]})
+write("black_guard_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:netherite_axe")), *taken]})

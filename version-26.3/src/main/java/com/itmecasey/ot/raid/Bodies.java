@@ -15,6 +15,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -74,6 +75,20 @@ public final class Bodies {
     static Mannequin leave(ServerLevel level, Entity at, GameProfile profile, float health, boolean alive, List<ItemStackWithSlot> gear) {
         CompoundTag tag = new CompoundTag();
         tag.store("profile", ResolvableProfile.CODEC, ResolvableProfile.createResolved(profile));
+        return place(level, at, tag, health, new Body(profile.id(), profile.name(), alive, List.copyOf(gear)));
+    }
+
+    /** What is left of somebody who was never a player: a body in their own clothes, with everything they had. */
+    public static void fallen(ServerLevel level, Entity at, String name, Identifier skin, List<ItemStackWithSlot> gear) {
+        CompoundTag profile = new CompoundTag();
+        profile.putString("texture", skin.toString());
+        CompoundTag tag = new CompoundTag();
+        tag.put("profile", profile);
+        place(level, at, tag, 20, new Body(at.getUUID(), name, false, List.copyOf(gear)));
+    }
+
+    private static Mannequin place(ServerLevel level, Entity at, CompoundTag tag, float health, Body body) {
+        boolean alive = body.alive;
         tag.store("pose", Mannequin.POSE_CODEC, alive ? Pose.STANDING : Pose.SWIMMING);
         tag.putBoolean("hide_description", true);
         tag.putBoolean("Invulnerable", !alive);
@@ -83,8 +98,8 @@ public final class Bodies {
         mannequin.setYHeadRot(at.getYRot());
         mannequin.setYBodyRot(at.getYRot());
         mannequin.setHealth(health);
-        DATA.set(mannequin, new Body(profile.id(), profile.name(), alive, List.copyOf(gear)));
-        dress(mannequin, gear);
+        DATA.set(mannequin, body);
+        dress(mannequin, body.gear);
         level.addFreshEntity(mannequin);
         return mannequin;
     }
@@ -110,12 +125,12 @@ public final class Bodies {
         if (body == null || body.alive || !(player instanceof ServerPlayer server) || player.isSpectator()) {
             return false;
         }
-        server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents((Mannequin) entity)), Component.literal(body.name)));
+        server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents((Mannequin) entity)), Component.translatable(body.name)));
         return true;
     }
 
     /** The same one for everybody who looks at once. */
-    static SimpleContainer contents(Mannequin mannequin) {
+    public static SimpleContainer contents(Mannequin mannequin) {
         return OPEN.computeIfAbsent(mannequin, Contents::new);
     }
 

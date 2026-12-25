@@ -1,4 +1,4 @@
-"""Draws the people on the maps, textures/entity/<name>/1.png and up, and their spawn eggs: six Strays in whatever clothes they still have, four Wardens in uniform.
+"""Draws the people on the maps, textures/entity/<name>/1.png and up, and their spawn eggs: six Strays in whatever clothes they still have, four Wardens in uniform, and four Crows in gray with a painted crow.
 
 Usage: python scripts/enemy_looks.py [--picture]   (the picture shows all of them from the front and the back, build/enemies.png)
 """
@@ -211,8 +211,8 @@ def flat(image, back=False):
 WOODLAND = ((98, 104, 62), (44, 52, 34), (112, 84, 62))
 
 
-def soldier(seed, skin, hair, beard, boots=(38, 34, 30), camo=WOODLAND, band=(168, 34, 30)):
-    """The same uniform for all: jacket and trousers with camouflage, a belt, boots, and a red band around the left arm."""
+def soldier(seed, skin, hair, beard, boots=(38, 34, 30), camo=WOODLAND, band=(168, 34, 30), crow=None):
+    """The same uniform for all: jacket and trousers with camouflage, a belt and boots, with a band around the left arm or a crow painted on the back and the sleeves."""
     image = person(seed, skin, hair, beard, camo[0], (72, 76, 56), camo[0], boots, open_coat=False)
     s = Skin(seed + 100)
     s.image = image
@@ -244,13 +244,35 @@ def soldier(seed, skin, hair, beard, boots=(38, 34, 30), camo=WOODLAND, band=(16
     # the buckle, and the collar around the neck
     s.dot("jacket", "front", 3, 11, (150, 140, 104)); s.dot("jacket", "front", 4, 11, (150, 140, 104))
     s.row("jacket", 0, dark(camo[0], .8))
-    for y in (3, 4, 5):
-        s.row("left_sleeve", y, dark(band, 1 - .08 * (y - 3)))
+    if band:
+        for y in (3, 4, 5):
+            s.row("left_sleeve", y, dark(band, 1 - .08 * (y - 3)))
+    if crow:
+        # the shemagh, pulled up over nose and mouth, with its woven squares and a fold
+        for side in ("front", "back", "right", "left"):
+            for y in range(6 if side == "front" else 5, 8):
+                for x in range(8):
+                    thread = (x + y) % 3 == 0
+                    s.dot("hat", side, x, y, dark((96, 98, 102) if thread else (46, 47, 51), .82 if y == 6 else 1), .05)
+        for part, side, y0, drawn in (("jacket", "back", 2, BIRD), ("right_sleeve", "right", 2, BADGE), ("left_sleeve", "left", 2, BADGE)):
+            for y, row in enumerate(drawn):
+                for x, mark in enumerate(row):
+                    if mark == "#":
+                        s.dot(part, side, x, y0 + y, crow, .02)
     return s.image
 
 
+BIRD = ("#......#", "##.##.##", "########", ".######.", "...##...", "..#..#..")
+BADGE = ("#..#", "####", ".##.", ".#..")
 SOLDIERS = [dict(seed=11, skin=(200, 160, 132), hair=(66, 52, 40), beard=.3), dict(seed=12, skin=(208, 170, 144), hair=(120, 96, 66), beard=0),
             dict(seed=13, skin=(190, 150, 122), hair=(40, 34, 30), beard=.6), dict(seed=14, skin=(204, 166, 140), hair=(128, 122, 112), beard=.45)]
+
+
+# Armory's gray with a little life in it
+GRAY = ((112, 117, 124), (92, 97, 104), (124, 128, 133))
+BLACK = ((30, 31, 34), (24, 25, 27), (37, 38, 42))
+CROWS = [dict(seed=21, skin=(214, 172, 142), hair=(150, 108, 60), beard=.5), dict(seed=22, skin=(120, 82, 58), hair=(26, 22, 20), beard=.3), dict(seed=23, skin=(176, 128, 94), hair=(44, 34, 28), beard=.7),
+         dict(seed=24, skin=(206, 160, 130), hair=(96, 90, 84), beard=.6)]
 
 
 def egg(base=(104, 96, 76), spot=(126, 62, 46)):
@@ -267,7 +289,9 @@ def egg(base=(104, 96, 76), spot=(126, 62, 46)):
     return image
 
 
-GROUPS = {"stray": ([person(**p) for p in PEOPLE], egg()), "warden": ([soldier(**p) for p in SOLDIERS], egg((78, 86, 54), (168, 34, 30)))}
+GROUPS = {"stray": ([person(**p) for p in PEOPLE], egg()), "warden": ([soldier(**p) for p in SOLDIERS], egg((78, 86, 54), (168, 34, 30))),
+          "crow": ([soldier(**p, camo=GRAY, band=None, crow=(28, 28, 32)) for p in CROWS], egg((106, 110, 114), (28, 29, 31))),
+          "black_guard": ([soldier(**p, camo=BLACK, band=None, boots=(16, 16, 18)) for p in CROWS], egg((28, 29, 31), (58, 61, 66)))}
 
 
 def text(path, value):

@@ -18,5 +18,22 @@
       "office",
       "weapon_crate"
     ]
-  }
+  },
+  "crows": {
+    "least": 3,
+    "most": 4,
+    "small": 3,
+    "band": 4,
+    "around": 0,
+    "respawn": 600,
+    "places": [
+      "bank",
+      "manor",
+      "shop",
+      "safe",
+      "weapon_crate",
+      "supply_crate"
+    ]
+  },
+  "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[12, 64, 357], [260, 64, 357]]}}
 }

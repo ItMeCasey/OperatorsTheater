@@ -1,7 +1,10 @@
 package com.itmecasey.ot.enemy;
 
 import com.itmecasey.ot.faction.Attitude;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -18,6 +21,9 @@ final class FightGoal extends Goal {
     /** How long they look for somebody they lost, and how long when they hunt them. */
     private static final int PATIENCE = 140;
     private static final int LONG_PATIENCE = 500;
+    /** Nobody of theirs may be this close to where a grenade lands. */
+    private static final double SAFE = 9;
+    private static final int PIN = 12;
     private final Fighter mob;
     private @Nullable Vec3 seenAt;
     private long seen;
@@ -29,6 +35,12 @@ final class FightGoal extends Goal {
     private boolean reloading;
     private boolean opened;
     private boolean flanked;
+    /** The places on the way around somebody, and how often they set out for the next one. */
+    private final Deque<Vec3> around = new ArrayDeque<>();
+    private int tries;
+    /** When the pin was pulled, or 0. */
+    private long pin;
+    private @Nullable Vec3 throwTo;
 
     FightGoal(Fighter mob) {
         this.mob = mob;
@@ -59,10 +71,14 @@ final class FightGoal extends Goal {
         reloading = false;
         opened = false;
         flanked = false;
+        pin = 0;
+        around.clear();
+        mob.flanking = false;
     }
 
     @Override
     public void stop() {
+        mob.flanking = false;
         mob.setAggressive(false);
         mob.getNavigation().stop();
         if (mob.getTarget() != null && !Arms.ready(mob)) {
@@ -103,12 +119,81 @@ final class FightGoal extends Goal {
             moveAt = now + 40;
         }
         reloading = loads;
-        if (!loads) {
+        if (pin > 0 || !loads && burst == 0 && now % 10 == 0 && grenade(target, sees, now)) {
+            toss(now);
+        } else if (!loads) {
             shoot(target, sees, now);
         }
         if (now >= moveAt && mob.getNavigation().isDone()) {
             move(target, sees, now);
         }
+    }
+
+    /** Whether now is the time for a grenade: at somebody behind something, or who has stood at one place for long. */
+    private boolean grenade(LivingEntity target, boolean sees, long now) {
+        double distance = mob.position().distanceTo(seenAt);
+        if (!mob.throwsGrenades() || distance < 10 || distance > 28 || (sees ? steady < 80 || mob.getRandom().nextInt(6) > 0 : now - seen < 20 || now - seen > 240) || Arms.grenade(mob).isEmpty()
+            || mob.friends(FAR * 2).stream().anyMatch(friend -> friend.position().distanceTo(seenAt) < SAFE)) {
+            return false;
+        }
+        if (Toss.way(mob, mob.getEyePosition(), seenAt) == null) {
+            return false;
+        }
+        throwTo = seenAt;
+        pin = now;
+        mob.getNavigation().stop();
+        Arms.sound(mob, "pin");
+        mob.threw();
+        return true;
+    }
+
+    private void toss(long now) {
+        mob.getLookControl().setLookAt(throwTo.x, throwTo.y + 2, throwTo.z);
+        if (now - pin >= PIN) {
+            pin = 0;
+            shootAt = now + 15;
+            Vec3 way = Toss.way(mob, mob.getEyePosition(), throwTo);
+            if (way != null) {
+                Arms.toss(mob, Arms.grenade(mob), way);
+            }
+        }
+    }
+
+    /** Plans a way around the side to behind them, unless one of the others is already on it. */
+    private boolean goAround(LivingEntity target) {
+        double distance = mob.position().subtract(seenAt).horizontalDistance();
+        if (!mob.flanks() || distance < 8 || distance > 45 || mob.getRandom().nextInt(3) == 0) {
+            return false;
+        }
+        List<Fighter> friends = mob.friends(48);
+        if (friends.stream().noneMatch(friend -> friend.getTarget() == target) || friends.stream().anyMatch(friend -> friend.flanking)) {
+            return false;
+        }
+        Vec3 back = mob.position().subtract(seenAt).multiply(1, 0, 1).normalize();
+        Vec3 side = new Vec3(-back.z, 0, back.x).scale(mob.getRandom().nextBoolean() ? 1 : -1);
+        double wide = Math.clamp(distance, 11, 18);
+        around.add(seenAt.add(side.scale(wide)).add(back.scale(wide * .3)));
+        around.add(seenAt.add(side.scale(wide * .7)).subtract(back.scale(wide * .7)));
+        tries = 0;
+        mob.flanking = true;
+        mob.say("flank");
+        return true;
+    }
+
+    /** The next steps on the way around. False once they are there. */
+    private boolean keepGoing(long now) {
+        Vec3 next = around.peek();
+        if (next != null && (mob.position().subtract(next).horizontalDistance() < 4 || ++tries > 7)) {
+            around.remove();
+            tries = 0;
+            next = around.peek();
+        }
+        mob.flanking = next != null;
+        if (next != null) {
+            go(LandRandomPos.getPosTowards(mob, 12, 5, next), 1.15);
+            moveAt = now + 5;
+        }
+        return next != null;
     }
 
     private void shoot(LivingEntity target, boolean sees, long now) {
@@ -165,6 +250,9 @@ final class FightGoal extends Goal {
     private void move(LivingEntity target, boolean sees, long now) {
         RandomSource random = mob.getRandom();
         double distance = mob.distanceTo(target);
+        if (keepGoing(now) || goAround(target) && keepGoing(now)) {
+            return;
+        }
         if (!sees && !mob.follows(seenAt, mob.attitude(target) == Attitude.HUNTED)) {
             // they wait for them where they are
             moveAt = now + 30;

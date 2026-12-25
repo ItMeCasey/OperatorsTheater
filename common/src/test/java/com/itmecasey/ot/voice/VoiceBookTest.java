@@ -26,8 +26,8 @@ class VoiceBookTest {
     void everyClipHasItsSoundFileAndSubtitle() throws IOException {
         String sounds = text("sounds.json");
         String words = text("lang/en_us.json");
-        assertEquals(375 + 4 * 29, VoiceBook.all().size());
-        assertEquals(375 + 4 * 29, sounds.split("\n  \"voice\\.", -1).length - 1);
+        assertEquals(375 + 4 * 29 + 2 * 22, VoiceBook.all().size());
+        assertEquals(375 + 4 * 29 + 2 * 22, sounds.split("\n  \"voice\\.", -1).length - 1);
         for (VoiceBook.Clip clip : VoiceBook.all()) {
             int at = sounds.indexOf("\n  \"" + clip.sound() + "\": {");
             assertTrue(at >= 0, clip.sound());
@@ -55,12 +55,14 @@ class VoiceBookTest {
     }
 
     @Test
-    void straysAndWardensCryOut() {
+    void someCryOut() {
         for (String voice : List.of("strays_1", "strays_2", "wardens_1", "wardens_2")) {
             assertEquals(17, VoiceBook.clips(voice, new UUID(1, 2), "pain").size());
             assertEquals(12, VoiceBook.clips(voice, new UUID(1, 2), "death").size());
         }
-        assertTrue(VoiceBook.clips("crows", new UUID(1, 2), "pain").isEmpty());
+        assertEquals(13, VoiceBook.clips("crows", new UUID(1, 2), "pain").size());
+        assertEquals(9, VoiceBook.clips("crows", new UUID(1, 2), "death").size());
+        assertTrue(VoiceBook.clips("rubezh", new UUID(1, 2), "pain").isEmpty());
     }
 
     @Test

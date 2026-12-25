@@ -12,14 +12,16 @@ final class PostGoal extends Goal {
     private static final double SPREAD = 2.2;
     /** Farther behind than this, and the one in front waits. */
     private static final double BEHIND = 12;
-    private final Warden mob;
-    private Warden leader;
+    private final Soldier mob;
+    private Soldier leader;
     private int look;
     private int next;
     private int rest;
     private boolean walking;
+    /** How far it was to the next corner when they last set out for it. */
+    private double before;
 
-    PostGoal(Warden mob) {
+    PostGoal(Soldier mob) {
         this.mob = mob;
         this.leader = mob;
         setFlags(EnumSet.of(Flag.MOVE));
@@ -43,11 +45,11 @@ final class PostGoal extends Goal {
             go(Vec3.atBottomCenterOf(mob.getHomePosition()), 1.3, .7);
             return;
         }
-        List<Warden> mates = null;
+        List<Soldier> mates = null;
         if (--look < 0) {
             look = 20;
             mates = mob.mates();
-            leader = mates.stream().min(Comparator.comparing(Warden::getUUID)).orElse(mob);
+            leader = mates.stream().min(Comparator.comparing(Soldier::getUUID)).orElse(mob);
         }
         if (leader != mob) {
             follow();
@@ -63,7 +65,8 @@ final class PostGoal extends Goal {
             return;
         }
         BlockPos to = mob.route().get(next % mob.route().size());
-        if (walking && to.distToCenterSqr(mob.position()) < 6 || walking && mob.getRandom().nextInt(3) == 0) {
+        double far = Math.sqrt(to.distToCenterSqr(mob.position()));
+        if (walking && (far < 2.5 || far > before - 2)) {
             // there, or there is no way to it
             next++;
             walking = false;
@@ -71,6 +74,7 @@ final class PostGoal extends Goal {
             return;
         }
         walking = true;
+        before = far;
         rest = 5;
         mob.getNavigation().moveTo(to.getX() + .5, to.getY(), to.getZ() + .5, .7);
     }
