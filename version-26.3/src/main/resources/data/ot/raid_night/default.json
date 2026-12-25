@@ -10,9 +10,49 @@
   "loot": 1.3,
   "experience": 1.25,
   "goggles": {
-    "night_vision": 0.25,
-    "thermal": 0.05,
-    "tough_night_vision": 0.6,
-    "tough_thermal": 0.3
+    "strays": {
+      "night_vision": 0.03,
+      "thermal": 0
+    },
+    "wardens": {
+      "night_vision": 0.08,
+      "thermal": 0
+    },
+    "crows": {
+      "night_vision": 0.15,
+      "thermal": 0.02
+    },
+    "hunters": {
+      "night_vision": 0.2,
+      "thermal": 0.05
+    },
+    "black_guard": {
+      "night_vision": 0.3,
+      "thermal": 0.1
+    },
+    "foreman": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    },
+    "marlowes": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    },
+    "varga": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    },
+    "church": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    },
+    "powderman": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    },
+    "conductor": {
+      "night_vision": 0.25,
+      "thermal": 0.08
+    }
   }
 }

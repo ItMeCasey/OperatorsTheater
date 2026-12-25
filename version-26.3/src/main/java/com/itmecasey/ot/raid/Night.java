@@ -32,19 +32,37 @@ import org.slf4j.Logger;
  * @param loot a factor on how much loot a raid that starts at night has
  * @param experience a factor on what skills learn
  */
-public record Night(int darkness, double sight, double flashlights, double lasers, double reach, double patrols, double round, double bosses, double loot, double experience, Goggles goggles) {
-    /** The share who wear night vision and, of the rest, thermal: of the common ones, and of bosses and the Black Guard. */
-    public record Goggles(double nightVision, double thermal, double toughNightVision, double toughThermal) {
-        static final Goggles DEFAULT = new Goggles(.25, .05, .6, .3);
+public record Night(int darkness, double sight, double flashlights, double lasers, double reach, double patrols, double round, double bosses, double loot, double experience, Map<String, Goggles> goggles) {
+    /** The share of a group who wear night vision, and thermal. */
+    public record Goggles(double nightVision, double thermal) {
+        static final Goggles NONE = new Goggles(0, 0);
         static final Codec<Goggles> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.doubleRange(0, 1).optionalFieldOf("night_vision", .25).forGetter(Goggles::nightVision),
-            Codec.doubleRange(0, 1).optionalFieldOf("thermal", .05).forGetter(Goggles::thermal),
-            Codec.doubleRange(0, 1).optionalFieldOf("tough_night_vision", .6).forGetter(Goggles::toughNightVision),
-            Codec.doubleRange(0, 1).optionalFieldOf("tough_thermal", .3).forGetter(Goggles::toughThermal)
+            Codec.doubleRange(0, 1).optionalFieldOf("night_vision", 0.0).forGetter(Goggles::nightVision),
+            Codec.doubleRange(0, 1).optionalFieldOf("thermal", 0.0).forGetter(Goggles::thermal)
         ).apply(i, Goggles::new));
     }
 
-    public static final Night DEFAULT = new Night(11, .8, .6, .35, 20, .8, .7, 1.5, 1.3, 1.25, Goggles.DEFAULT);
+    /** By faction: the better equipped, the more of them. */
+    private static Map<String, Goggles> defaults() {
+        return Map.ofEntries(
+            Map.entry("strays", new Goggles(0.03, 0)),
+            Map.entry("wardens", new Goggles(0.08, 0)),
+            Map.entry("crows", new Goggles(0.15, 0.02)),
+            Map.entry("hunters", new Goggles(0.2, 0.05)),
+            Map.entry("black_guard", new Goggles(0.3, 0.1)),
+            Map.entry("foreman", new Goggles(0.25, 0.08)),
+            Map.entry("marlowes", new Goggles(0.25, 0.08)),
+            Map.entry("varga", new Goggles(0.25, 0.08)),
+            Map.entry("church", new Goggles(0.25, 0.08)),
+            Map.entry("powderman", new Goggles(0.25, 0.08)),
+            Map.entry("conductor", new Goggles(0.25, 0.08)));
+    }
+
+    public static final Night DEFAULT = new Night(11, .8, .6, .35, 20, .8, .7, 1.5, 1.3, 1.25, defaults());
+    public Goggles goggles(String group) {
+        return goggles.getOrDefault(group, Goggles.NONE);
+    }
+
     private static final Codec<Night> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.intRange(0, 15).optionalFieldOf("darkness", DEFAULT.darkness).forGetter(Night::darkness),
         Codec.doubleRange(0, 4).optionalFieldOf("sight", DEFAULT.sight).forGetter(Night::sight),
@@ -56,7 +74,7 @@ public record Night(int darkness, double sight, double flashlights, double laser
         Codec.doubleRange(0, 10).optionalFieldOf("bosses", DEFAULT.bosses).forGetter(Night::bosses),
         Codec.doubleRange(0, 10).optionalFieldOf("loot", DEFAULT.loot).forGetter(Night::loot),
         Codec.doubleRange(0, 10).optionalFieldOf("experience", DEFAULT.experience).forGetter(Night::experience),
-        Goggles.CODEC.optionalFieldOf("goggles", Goggles.DEFAULT).forGetter(Night::goggles)
+        Codec.unboundedMap(Codec.STRING, Goggles.CODEC).optionalFieldOf("goggles", defaults()).forGetter(Night::goggles)
     ).apply(i, Night::new));
 
     private static volatile Map<Identifier, Night> all = Map.of();
