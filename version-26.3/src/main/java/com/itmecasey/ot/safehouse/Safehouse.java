@@ -1,0 +1,199 @@
+package com.itmecasey.ot.safehouse;
+
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
+import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.OtConfig;
+import com.mojang.brigadier.CommandDispatcher;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** Every player's own floor: going there and back, friends, and what happens while they are in it. */
+public final class Safehouse {
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, Ids.id("safehouse"));
+
+    private Safehouse() {
+    }
+
+    public static void init() {
+        BarelyCoreEvents.reloadListener(Ids.id("safehouse"), new SafehouseData());
+        BarelyCorePayloads.playToClient(DeskPayload.TYPE, DeskPayload.CODEC, (payload, player) -> Desk.onScreen.accept(payload));
+        BarelyCorePayloads.playToServer(DeskAction.TYPE, DeskAction.CODEC, Desk::act);
+        BarelyCoreEvents.serverTick(Safehouse::tick);
+        BarelyCoreEvents.playerJoin(Safehouse::arrived);
+        BarelyCoreEvents.playerLeave(Desk::left);
+        BarelyCoreEvents.rightClickBlock((player, level, hand, hit) -> {
+            if (level.dimension() != LEVEL || !level.getBlockState(hit.getBlockPos()).is(SafehouseBlocks.get("sh_boarded_door"))) {
+                return InteractionResult.PASS;
+            }
+            if (player instanceof ServerPlayer server) {
+                Desk.open(server, Desk.FLAT, hit.getBlockPos());
+            }
+            return InteractionResult.SUCCESS;
+        });
+        BarelyCoreEvents.commands((dispatcher, context) -> commands(dispatcher));
+    }
+
+    public static boolean inside(ServerPlayer player) {
+        return player.level().dimension() == LEVEL;
+    }
+
+    /** The floor one stands on, by where one is. */
+    static int plotAt(BlockPos pos) {
+        return pos.getZ() / 256 * 64 + pos.getX() / 256;
+    }
+
+    static @Nullable ServerLevel level(MinecraftServer server) {
+        return server.getLevel(LEVEL);
+    }
+
+    private static void arrived(ServerPlayer player) {
+        if (inside(player)) {
+            rebuild(player.level().getServer(), plotAt(player.blockPosition()));
+        }
+    }
+
+    static void rebuild(MinecraftServer server, int plot) {
+        Houses.House house = Houses.of(server).atPlot(plot);
+        ServerLevel level = level(server);
+        if (house != null && level != null) {
+            update(server, house);
+            FloorBuilder.build(level, plot, SafehouseData.catalog(), house.home);
+        }
+    }
+
+    /** Brings a home up to now. True when something was finished. */
+    static boolean update(MinecraftServer server, Houses.House house) {
+        house.home.hide(BarelyCoreMods.isLoaded("oi") ? Set.of() : Set.of("kitchen"));
+        boolean changed = house.home.tick(SafehouseData.catalog(), System.currentTimeMillis());
+        Houses.of(server).setDirty();
+        return changed;
+    }
+
+    /** Takes a player into the Safehouse of {@code owner}, their own or a friend's. False when the server has none. */
+    public static boolean enter(ServerPlayer player, UUID owner) {
+        MinecraftServer server = player.level().getServer();
+        ServerLevel level = level(server);
+        if (level == null || !OtConfig.safehouse.get() || SafehouseData.catalog().stations().isEmpty()) {
+            return false;
+        }
+        Houses houses = Houses.of(server);
+        Houses.House house = houses.getOrMake(owner);
+        if (!inside(player)) {
+            houses.backs.put(player.getUUID(), new Houses.Back(player.level().dimension(), player.position(), player.getYRot(), player.getXRot(), player.gameMode()));
+        }
+        houses.setDirty();
+        update(server, house);
+        BlockPos start = FloorBuilder.start(house.plot);
+        level.getChunkAt(start);
+        FloorBuilder.build(level, house.plot, SafehouseData.catalog(), house.home);
+        player.resetFallDistance();
+        player.teleportTo(level, start.getX() + .5, start.getY(), start.getZ() + .5, Set.of(), 0, 0, true);
+        if (player.gameMode() == GameType.SURVIVAL) {
+            player.setGameMode(GameType.ADVENTURE);
+        }
+        return true;
+    }
+
+    public static void leave(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        Houses houses = Houses.of(server);
+        Houses.Back back = houses.backs.get(player.getUUID());
+        if (!inside(player) || back == null) {
+            return;
+        }
+        ServerLevel to = server.getLevel(back.level());
+        if (to == null) {
+            return;
+        }
+        houses.backs.remove(player.getUUID());
+        houses.setDirty();
+        player.setGameMode(back.mode());
+        player.resetFallDistance();
+        player.teleportTo(to, back.pos().x, back.pos().y, back.pos().z, Set.of(), back.yaw(), back.pitch(), true);
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (server.getTickCount() % 20 != 0 || level(server) == null) {
+            return;
+        }
+        Houses houses = Houses.of(server);
+        for (ServerPlayer player : level(server).players()) {
+            int plot = plotAt(player.blockPosition());
+            Houses.House house = houses.atPlot(plot);
+            if (house == null) {
+                continue;
+            }
+            if (player.getY() < FloorBuilder.Y) {
+                BlockPos start = FloorBuilder.start(plot);
+                player.resetFallDistance();
+                player.teleportTo(start.getX() + .5, start.getY(), start.getZ() + .5);
+            }
+            if (update(server, house)) {
+                FloorBuilder.build(level(server), plot, SafehouseData.catalog(), house.home);
+            }
+            // the Sick Room heals, so many hearts a minute, faster when it is warm
+            double hearts = house.home.effect(SafehouseData.catalog(), "sick", "heal_per_minute", 0) * house.home.comfort(SafehouseData.catalog());
+            if (hearts > 0 && player.getHealth() < player.getMaxHealth()) {
+                player.heal((float) (hearts * 2 / 60));
+            }
+        }
+        Desk.tick(server);
+    }
+
+    private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("safehouse")
+            .executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                if (inside(player)) {
+                    leave(player);
+                } else if (!com.itmecasey.ot.raid.Raids.inRaid(player)) {
+                    enter(player, player.getUUID());
+                }
+                return 1;
+            })
+            .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                ServerPlayer friend = EntityArgument.getPlayer(context, "player");
+                Houses houses = Houses.of(player.level().getServer());
+                houses.getOrMake(player.getUUID()).invited.add(friend.getUUID());
+                houses.setDirty();
+                friend.sendSystemMessage(Component.translatable("ot.safehouse.invited", player.getDisplayName()));
+                return 1;
+            })))
+            .then(Commands.literal("uninvite").then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                Houses houses = Houses.of(player.level().getServer());
+                houses.getOrMake(player.getUUID()).invited.remove(EntityArgument.getPlayer(context, "player").getUUID());
+                houses.setDirty();
+                return 1;
+            })))
+            .then(Commands.literal("visit").then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                ServerPlayer owner = EntityArgument.getPlayer(context, "player");
+                Houses.House house = Houses.of(player.level().getServer()).get(owner.getUUID());
+                if (house == null || !house.invited.contains(player.getUUID()) || com.itmecasey.ot.raid.Raids.inRaid(player)) {
+                    player.sendSystemMessage(Component.translatable("ot.safehouse.not_invited"));
+                    return 0;
+                }
+                enter(player, owner.getUUID());
+                return 1;
+            }))));
+    }
+}

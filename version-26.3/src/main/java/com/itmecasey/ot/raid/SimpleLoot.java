@@ -40,6 +40,19 @@ final class SimpleLoot {
         };
     }
 
+    private static void safehouse(ServerLevel level, BarrelBlockEntity barrel, String place, Vec3 at) {
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST);
+        int slot = 0;
+        for (ItemStack stack : level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Ids.id("safehouse/" + place))).getRandomItems(params)) {
+            while (slot < barrel.getContainerSize() && !barrel.getItem(slot).isEmpty()) {
+                slot++;
+            }
+            if (slot < barrel.getContainerSize()) {
+                barrel.setItem(slot, stack);
+            }
+        }
+    }
+
     static void place(ServerLevel level, List<LootSpots.Container> containers, List<LootSpots.Loose> loose) {
         for (LootSpots.Container spot : containers) {
             if (!spot.block() && level.getBlockState(spot.pos()).canBeReplaced() && !spot.facing().getAxis().isVertical()) {
@@ -48,6 +61,11 @@ final class SimpleLoot {
                     barrel.setLootTable(table(of(spot.kind())), level.getRandom().nextLong());
                     // filled now and not when opened, to mark what is in it
                     barrel.unpackLootTable(null);
+                    // parts for the Safehouse lie where the design puts them, and now and then a rare find in a safe
+                    safehouse(level, barrel, spot.place(), Vec3.atCenterOf(spot.pos()));
+                    if (spot.kind().equals("safe")) {
+                        safehouse(level, barrel, "rare", Vec3.atCenterOf(spot.pos()));
+                    }
                     for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
                         FoundInRaid.mark(barrel.getItem(slot));
                     }

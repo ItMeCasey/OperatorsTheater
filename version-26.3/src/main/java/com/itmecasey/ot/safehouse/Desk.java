@@ -1,0 +1,371 @@
+package com.itmecasey.ot.safehouse;
+
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.ModInfo;
+import com.itmecasey.ot.safehouse.DeskPayload.Row;
+import com.itmecasey.ot.safehouse.Home.Answer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/** The screen of a station or of a boarded door, on the server. Only the owner builds, makes and takes; a friend looks. */
+public final class Desk {
+    /** Set by the client half. */
+    public static Consumer<DeskPayload> onScreen = payload -> {
+    };
+    static final String FLAT = "flat";
+    private static final double REACH = 8;
+    private static final int PAGE = 54;
+
+    private record Viewer(String station, BlockPos at, DeskPayload sent) {
+    }
+
+    private static final Map<UUID, Viewer> VIEWERS = new HashMap<>();
+
+    private Desk() {
+    }
+
+    static void open(ServerPlayer player, String station, BlockPos at) {
+        if (!Safehouse.inside(player)) {
+            return;
+        }
+        Houses.House house = house(player, at);
+        if (house == null) {
+            return;
+        }
+        Safehouse.update(player.level().getServer(), house);
+        DeskPayload now = look(player, house, station, true);
+        VIEWERS.put(player.getUUID(), new Viewer(station, at, now));
+        BarelyCorePayloads.sendToPlayer(player, now);
+    }
+
+    static void left(ServerPlayer player) {
+        VIEWERS.remove(player.getUUID());
+    }
+
+    private static Houses.House house(ServerPlayer player, BlockPos at) {
+        return Houses.of(player.level().getServer()).atPlot(Safehouse.plotAt(at));
+    }
+
+    static void tick(MinecraftServer server) {
+        for (UUID id : List.copyOf(VIEWERS.keySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || !near(player, VIEWERS.get(id).at())) {
+                VIEWERS.remove(id);
+            } else {
+                refresh(player);
+            }
+        }
+    }
+
+    private static void refresh(ServerPlayer player) {
+        Viewer viewer = VIEWERS.get(player.getUUID());
+        Houses.House house = viewer == null ? null : house(player, viewer.at());
+        if (house == null) {
+            return;
+        }
+        DeskPayload now = look(player, house, viewer.station(), false);
+        if (!now.equals(viewer.sent())) {
+            VIEWERS.put(player.getUUID(), new Viewer(viewer.station(), viewer.at(), now));
+            BarelyCorePayloads.sendToPlayer(player, now);
+        }
+    }
+
+    private static boolean near(ServerPlayer player, BlockPos at) {
+        return player.isAlive() && Safehouse.inside(player) && player.position().distanceToSqr(Vec3.atCenterOf(at)) < REACH * REACH;
+    }
+
+    // ---- what is paid ----
+
+    private static net.minecraft.world.item.Item item(String id) {
+        return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+    }
+
+    private static boolean fromStorage(Houses.House house) {
+        return house.home.tier(Home.STORAGE) >= 3;
+    }
+
+    private static int have(ServerPlayer player, Houses.House house, String id) {
+        if (id.equals("water")) {
+            return (int) house.home.water();
+        }
+        net.minecraft.world.item.Item item = item(id);
+        int found = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+        if (fromStorage(house)) {
+            found += house.items.values().stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+        }
+        return found;
+    }
+
+    private static boolean affords(ServerPlayer player, Houses.House house, Map<String, Integer> cost) {
+        return player.isCreative() || cost.entrySet().stream().allMatch(e -> have(player, house, e.getKey()) >= e.getValue());
+    }
+
+    private static void pay(ServerPlayer player, Houses.House house, Map<String, Integer> cost) {
+        if (player.isCreative()) {
+            return;
+        }
+        cost.forEach((id, count) -> {
+            if (id.equals("water")) {
+                house.home.drink(count);
+                return;
+            }
+            net.minecraft.world.item.Item item = item(id);
+            List<ItemStack> stacks = new ArrayList<>(player.getInventory().getNonEquipmentItems());
+            if (fromStorage(house)) {
+                stacks.addAll(house.items.values());
+            }
+            int left = count;
+            for (ItemStack stack : stacks) {
+                if (left > 0 && stack.is(item)) {
+                    int taken = Math.min(left, stack.getCount());
+                    stack.shrink(taken);
+                    left -= taken;
+                }
+            }
+        });
+        house.items.values().removeIf(ItemStack::isEmpty);
+    }
+
+    // ---- what is shown ----
+
+    private static Component text(String key, Object... with) {
+        return Component.translatable("gui." + ModInfo.ID + ".desk." + key, with);
+    }
+
+    private static Component name(String id) {
+        if (id.equals("water")) {
+            return text("water");
+        }
+        net.minecraft.world.item.Item item = item(id);
+        return new ItemStack(item).isEmpty() ? Component.literal(id) : new ItemStack(item).getHoverName();
+    }
+
+    private static Component station(String station) {
+        return Component.translatable("safehouse.ot.station." + station);
+    }
+
+    private static Component time(long millis) {
+        long minutes = Math.max(0, (millis + 59_999) / 60_000);
+        return minutes >= 60 ? text("hours", minutes / 60, String.format("%02d", minutes % 60)) : text("minutes", minutes);
+    }
+
+    private static Row row(Component name, Component right, String action) {
+        return new Row(name, right, action);
+    }
+
+    private static void costs(List<Row> rows, ServerPlayer player, Houses.House house, Map<String, Integer> cost) {
+        cost.forEach((id, count) -> rows.add(row(name(id), Component.literal(Math.min(have(player, house, id), count) + "/" + count), "")));
+    }
+
+    private static DeskPayload look(ServerPlayer player, Houses.House house, String station, boolean open) {
+        Catalog catalog = SafehouseData.catalog();
+        Home home = house.home;
+        boolean owner = house.owner.equals(player.getUUID());
+        long now = System.currentTimeMillis();
+        List<Row> rows = new ArrayList<>();
+        if (station.equals(FLAT)) {
+            Component title = text("flat", home.flats() + 1);
+            if (home.flatDone() > 0) {
+                rows.add(row(text("building"), time(home.flatDone() - now), ""));
+            } else if (home.flats() < catalog.flats().size()) {
+                Catalog.Flat flat = catalog.flats().get(home.flats());
+                rows.add(row(text("tiers"), Component.literal(Math.min(home.built(), home.tiersNeeded(catalog)) + "/" + home.tiersNeeded(catalog)), ""));
+                costs(rows, player, house, flat.cost());
+                boolean can = owner && home.canOpen(catalog) == Answer.OK && affords(player, house, flat.cost());
+                rows.add(row(text("open"), time(flat.minutes() * 60_000L), can ? "open" : ""));
+            }
+            return new DeskPayload(open, title, rows);
+        }
+        Catalog.Station s = catalog.stations().get(station);
+        if (s == null) {
+            return new DeskPayload(open, station(station), rows);
+        }
+        int tier = home.tier(station);
+        Component title = tier == 0 ? station(station) : Component.translatable("safehouse.ot.station." + station + "." + tier);
+        if (station.equals(Home.GENERATOR)) {
+            rows.add(row(text("power"), Component.literal(home.draw(catalog) + "/" + home.capacity(catalog)), ""));
+            rows.add(row(text("fuel"), time(home.fuel()), owner && have(player, house, "ot:fuel_can") > 0 ? "fuel" : ""));
+        } else if (tier > 0 && s.tier(tier).power() > 0) {
+            rows.add(row(text("power"), text(home.works(catalog, station) == tier ? "on" : "off"), ""));
+        }
+        if (station.equals(Home.HEATING) && tier > 0) {
+            rows.add(row(text("coal"), time(home.coal()), owner && have(player, house, "ot:coal_sack") > 0 ? "coal" : ""));
+        }
+        if (station.equals(Home.WATER) && tier > 0) {
+            rows.add(row(text("water"), Component.literal(Integer.toString((int) home.water())), ""));
+        }
+        if (station.equals(Home.STORAGE) && owner) {
+            int slots = (int) s.tier(Math.max(1, tier)).effect("slots", PAGE);
+            for (int page = 0; page * PAGE < slots; page++) {
+                rows.add(row(text("page", page + 1), Component.empty(), "page:" + page));
+            }
+        }
+        Home.Work work = home.work().get(station);
+        if (work != null) {
+            Catalog.Job job = s.job(work.job());
+            if (job != null) {
+                rows.add(row(name(job.makes()), work.done() <= now ? text("take") : time(work.done() - now), owner && work.done() <= now ? "take" : ""));
+            }
+        } else {
+            for (Catalog.Job job : s.jobs()) {
+                if (job.tier() <= home.works(catalog, station) && BuiltInRegistries.ITEM.containsKey(Identifier.parse(job.makes()))) {
+                    Component made = job.count() > 1 ? text("count", name(job.makes()), job.count()) : name(job.makes());
+                    boolean can = owner && affords(player, house, job.parts());
+                    rows.add(row(made, time(home.duration(catalog, station, job)), can ? "job:" + job.id() : ""));
+                    costs(rows, player, house, job.parts());
+                }
+            }
+        }
+        Long building = home.building().get(station);
+        if (building != null) {
+            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(building - now), ""));
+        } else if (tier < s.tiers().size()) {
+            Catalog.Tier next = s.tier(tier + 1);
+            Answer answer = home.canBuild(catalog, station);
+            boolean can = owner && answer == Answer.OK && affords(player, house, next.cost());
+            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(next.minutes() * 60_000L), can ? "build" : ""));
+            if (!home.open(catalog, next.room())) {
+                rows.add(row(text("room"), Component.translatable("safehouse.ot.room." + next.room()), ""));
+            }
+            next.needs().forEach((need, level) -> {
+                if (!home.hidden(need) && home.tier(need) < level) {
+                    rows.add(row(station(need), Component.literal(Integer.toString(level)), ""));
+                }
+            });
+            costs(rows, player, house, next.cost());
+        }
+        return new DeskPayload(open, title, rows);
+    }
+
+    // ---- what is done ----
+
+    static void act(DeskAction action, ServerPlayer player) {
+        Viewer viewer = VIEWERS.get(player.getUUID());
+        if (viewer == null) {
+            return;
+        }
+        Houses.House house = near(player, viewer.at()) ? house(player, viewer.at()) : null;
+        if (action.action().isEmpty() || house == null) {
+            VIEWERS.remove(player.getUUID());
+            return;
+        }
+        if (!house.owner.equals(player.getUUID())) {
+            return;
+        }
+        MinecraftServer server = player.level().getServer();
+        Catalog catalog = SafehouseData.catalog();
+        Home home = house.home;
+        String station = viewer.station();
+        long now = System.currentTimeMillis();
+        boolean changed = Safehouse.update(server, house);
+        Catalog.Station s = catalog.stations().get(station);
+        String what = action.action();
+        if (what.equals("open") && station.equals(FLAT) && home.canOpen(catalog) == Answer.OK) {
+            Catalog.Flat flat = catalog.flats().get(home.flats());
+            if (affords(player, house, flat.cost())) {
+                pay(player, house, flat.cost());
+                home.openNext(catalog, now);
+                changed = true;
+            }
+        } else if (s == null) {
+            return;
+        } else if (what.equals("build") && home.canBuild(catalog, station) == Answer.OK) {
+            Catalog.Tier next = s.tier(home.tier(station) + 1);
+            if (affords(player, house, next.cost())) {
+                pay(player, house, next.cost());
+                home.build(catalog, station, now);
+                changed = true;
+            }
+        } else if (what.startsWith("job:")) {
+            Catalog.Job job = s.job(what.substring(4));
+            if (home.canStart(catalog, station, job) == Answer.OK && affords(player, house, job.parts())) {
+                pay(player, house, job.parts());
+                home.start(catalog, station, job, now);
+            }
+        } else if (what.equals("take")) {
+            Catalog.Job job = home.take(catalog, station, now);
+            if (job != null && BuiltInRegistries.ITEM.containsKey(Identifier.parse(job.makes()))) {
+                ItemStack made = new ItemStack(item(job.makes()), job.count());
+                if (!player.getInventory().add(made)) {
+                    // no room: it lies at their feet
+                    player.spawnAtLocation(player.level(), made);
+                }
+            }
+        } else if (what.equals("fuel") && station.equals(Home.GENERATOR) && have(player, house, "ot:fuel_can") > 0 && home.addFuel(catalog) == Answer.OK) {
+            pay(player, house, Map.of("ot:fuel_can", 1));
+        } else if (what.equals("coal") && station.equals(Home.HEATING) && have(player, house, "ot:coal_sack") > 0 && home.addCoal(catalog) == Answer.OK) {
+            pay(player, house, Map.of("ot:coal_sack", 1));
+        } else if (what.startsWith("page:") && station.equals(Home.STORAGE)) {
+            storage(player, house, what.substring(5));
+            return;
+        }
+        Houses.of(server).setDirty();
+        if (changed) {
+            Safehouse.rebuild(server, house.plot);
+        }
+        refresh(player);
+    }
+
+    /** One page of the storage as a chest. What is in it is written back at every change. */
+    private static void storage(ServerPlayer player, Houses.House house, String which) {
+        Catalog.Station s = SafehouseData.catalog().stations().get(Home.STORAGE);
+        int slots = (int) s.tier(Math.max(1, house.home.tier(Home.STORAGE))).effect("slots", PAGE);
+        int page;
+        try {
+            page = Integer.parseInt(which);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (page < 0 || page * PAGE >= slots) {
+            return;
+        }
+        int first = page * PAGE;
+        int size = Math.min(PAGE, slots - first);
+        int rows = (size + 8) / 9;
+        SimpleContainer chest = new SimpleContainer(rows * 9) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                for (int i = 0; i < size; i++) {
+                    if (getItem(i).isEmpty()) {
+                        house.items.remove(first + i);
+                    } else {
+                        house.items.put(first + i, getItem(i));
+                    }
+                }
+                Houses.of(player.level().getServer()).setDirty();
+            }
+
+            @Override
+            public boolean canPlaceItem(int slot, ItemStack stack) {
+                return slot < size;
+            }
+        };
+        for (int i = 0; i < size; i++) {
+            ItemStack stored = house.items.get(first + i);
+            if (stored != null) {
+                chest.setItem(i, stored);
+            }
+        }
+        MenuType<?>[] types = {MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3, MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6};
+        VIEWERS.remove(player.getUUID());
+        // core-bypass: a plain chest of the game's own, which needs no menu type of this mod
+        player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new ChestMenu(types[rows - 1], id, inventory, chest, rows), station(Home.STORAGE)));
+    }
+}

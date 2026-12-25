@@ -154,9 +154,9 @@ def export_station(name, boxes):
     order = sorted(cells, key=lambda c: (c != (anchor[0], anchor[2], anchor[1]), c[1], c[2], c[0]))  # the anchor is part 0
     block = f"safehouse_{name}"
     write(ASSETS / f"blockstates/{block}.json", {"variants": {f"facing={facing},part={part}": {"model": f"ot:block/safehouse/{name}" if part == 0 else "ot:block/safehouse/nothing", **({"y": y} if y else {})}
-                                                             for facing, y in FACING.items() for part in range(len(order))}})
+                                                             for facing, y in FACING.items() for part in range(16)}})
     # parts: right, up, out from the wall, as seen with the back to the wall
-    return {"name": block, "wide": wide, "deep": deep, "high": high, "parts": [{"at": [c[0] - anchor[0], c[1] - anchor[2], c[2] - anchor[1]], "shape": cells[c]} for c in order]}
+    return {"name": block, "wide": wide, "deep": deep, "high": high, "anchor": [anchor[0], anchor[2]], "parts": [{"at": [c[0] - anchor[0], c[1] - anchor[2], c[2] - anchor[1]], "shape": cells[c]} for c in order]}
 
 
 # ---- items ----
@@ -320,6 +320,13 @@ def floor_file(stations):
               "doors": [{"a": a, "b": b, "x": x, "z": z} for a, b, x, z in doors],
               "windows": windows,
               "stations": [{"station": n, "room": r, **p} for (n, r), p in sorted(placed.items())] + [{"station": n, "room": "corridor", **p} for n, p in range_places.items()]}
+    taken = {(e["x"], e["z"]) for e in shaded["stations"] if e["room"] == "living"}
+    for e in shaded["stations"]:
+        if e["room"] == "living" and e["station"] not in ("terminal", "telephone"):
+            r = right_of(e["facing"])
+            taken.add((e["x"] + r[0], e["z"] + r[1]))
+    living = sorted((q for q, r in at.items() if r == "living" and q not in taken), key=lambda q: (abs(q[0] - 2) + abs(q[1] - 2), q))
+    shaded["start"] = list(living[0])
     write(OWN / "floor.json", shaded)
 
 
@@ -352,6 +359,80 @@ def data_files():
     write(DATA / "safehouse_parts.json", {f"ot:{n}": {"weight": x["weight"], "stack": x["stack"], "rarity": x["rarity"], "group": x["group"], "found": x["found"]} for n, x in safehouse.ITEMS.items()})
 
 
+def cube(name, picture):
+    write(ASSETS / f"textures/block/{name}.png", picture)
+    write(ASSETS / f"models/block/{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"ot:block/{name}"}})
+    write(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": f"ot:block/{name}"}}})
+
+
+def rooms():
+    """The wallpapers, whole and peeling, the covered windows and the boarded door."""
+    def flat(color, seed, grain=5):
+        rng = np.random.default_rng(seed)
+        a = np.full((64, 64, 4), 255, np.uint8)
+        a[..., :3] = np.clip(np.array(color) + rng.integers(-grain, grain + 1, (64, 64, 1)), 0, 255)
+        return a
+
+    for i, (name, color, stripe) in enumerate((("green", (104, 122, 92), (84, 102, 76)), ("blue", (92, 108, 130), (112, 128, 148)), ("ochre", (158, 124, 66), (138, 106, 54)), ("pink", (172, 128, 128), (188, 148, 146)))):
+        paper = flat(color, i)
+        for x in range(0, 64, 16):
+            paper[:, x:x + 6, :3] = flat(stripe, i + 10)[:, x:x + 6, :3]
+            paper[:, x + 10:x + 11, :3] = flat(stripe, i + 11)[:, x + 10:x + 11, :3]
+        cube(f"sh_wallpaper_{name}", paper)
+        torn = paper.copy()
+        rng = np.random.default_rng(40 + i)
+        plaster = flat((150, 144, 132), 50 + i, 9)
+        for _ in range(5):
+            x, y = int(rng.integers(0, 52)), int(rng.integers(0, 40))
+            for row in range(int(rng.integers(8, 24))):
+                a, w = max(0, x + int(rng.integers(-2, 3))), int(rng.integers(3, 13)) - row // 4
+                if w > 0 and y + row < 64:
+                    torn[y + row, a:a + w, :3] = plaster[y + row, a:a + w, :3]
+        torn[..., :3] = (torn[..., :3] * .82).astype(np.uint8)
+        cube(f"sh_wallpaper_{name}_peeling", torn)
+
+    def planks(seed, gap, light):
+        a = flat((20, 18, 16) if not light else (188, 196, 204), seed)
+        for k, y in enumerate(range(2, 62, 13)):
+            board = art.paint("pine@2" if (k + seed) % 2 else "walnut", 64, 13 - gap)
+            h = min(13 - gap, 64 - y)
+            a[y:y + h, :, :3] = board[:h]
+            for x in (5, 57):
+                a[y + 3:y + 5, x:x + 2, :3] = (60, 56, 52)
+        return a
+
+    cube("sh_window_boards", planks(1, 4, True))
+    cube("sh_window_tight", planks(2, 1, False))
+    cube("sh_boarded_door", planks(3, 1, False))
+    cloth = flat((86, 92, 58), 7)
+    for x in range(64):
+        cloth[:, x, :3] = (cloth[:, x, :3] * (1.14, 1, .86, .68)[(x // 3) % 4]).clip(0, 255).astype(np.uint8)
+    cloth[:6, :, :3] = (54, 38, 24)
+    cube("sh_window_curtain", cloth)
+
+
+def world():
+    """The dimension the floors stand in, and the parts that lie in raids."""
+    write(DATA / "dimension/safehouse.json", {"type": "ot:safehouse", "generator": {"type": "minecraft:flat", "settings": {"biome": "minecraft:the_void", "layers": [], "features": False, "lakes": False, "structure_overrides": []}}})
+    kind = json.loads((DATA / "dimension_type/factory.json").read_text(encoding="utf-8"))
+    kind.update({"has_skylight": False, "height": 64, "logical_height": 64})
+    kind["attributes"].update({"minecraft:visual/ambient_light_color": "#1c1b1a", "minecraft:visual/fog_color": "#000000", "minecraft:visual/sky_color": "#000000"})
+    write(DATA / "dimension_type/safehouse.json", kind)
+
+    weight = {"common": 20, "uncommon": 6, "rare": 1}
+    places = sorted({p for x in safehouse.ITEMS.values() if x["rarity"] in weight for p in x["found"]})
+    for place in places:
+        entries = [{"type": "minecraft:item", "name": f"ot:{n}", "weight": weight[x["rarity"]]} for n, x in safehouse.ITEMS.items() if x["rarity"] in weight and place in x["found"]]
+        write(DATA / f"loot_table/safehouse/{place}.json", {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": 0, "max": 3}, "entries": entries}]})
+    rare = [{"type": "minecraft:item", "name": f"ot:{n}"} for n, x in safehouse.ITEMS.items() if x["rarity"] == "relic"]
+    write(DATA / "loot_table/safehouse/rare.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": rare, "conditions": [{"condition": "minecraft:random_chance", "chance": .12}]}]})
+
+
+WORDS = {"gui.ot.desk.water": "Water", "gui.ot.desk.hours": "%s:%s h", "gui.ot.desk.minutes": "%s min", "gui.ot.desk.flat": "Flat %s", "gui.ot.desk.building": "Opening", "gui.ot.desk.tiers": "Tiers",
+         "gui.ot.desk.open": "Open", "gui.ot.desk.power": "Power", "gui.ot.desk.fuel": "Fuel", "gui.ot.desk.on": "On", "gui.ot.desk.off": "Off", "gui.ot.desk.coal": "Coal", "gui.ot.desk.page": "Storage %s",
+         "gui.ot.desk.take": "Take", "gui.ot.desk.count": "%s x %s", "gui.ot.desk.room": "Room", "ot.safehouse.invited": "%s invited you to their Safehouse.", "ot.safehouse.not_invited": "You are not invited."}
+
+
 def lang():
     path = ASSETS / "lang/en_us.json"
     words = json.loads(path.read_text(encoding="utf-8"))
@@ -366,6 +447,11 @@ def lang():
     words["block.ot.safehouse_range_bench"] = "Range Bench"
     for r, t in floors.TITLES.items():
         words[f"safehouse.ot.room.{r}"] = t
+    words.update(WORDS)
+    for name in ("green", "blue", "ochre", "pink"):
+        words[f"block.ot.sh_wallpaper_{name}"] = f"{name.title()} Wallpaper"
+        words[f"block.ot.sh_wallpaper_{name}_peeling"] = f"Peeling {name.title()} Wallpaper"
+    words.update({"block.ot.sh_window_boards": "Boarded Window", "block.ot.sh_window_tight": "Covered Window", "block.ot.sh_window_curtain": "Curtain", "block.ot.sh_boarded_door": "Boarded Door"})
     path.write_text(json.dumps(dict(sorted(words.items())), indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -379,6 +465,8 @@ def main():
     floor_file(stations)
     export_items()
     data_files()
+    rooms()
+    world()
     lang()
     print(len(stations), "station models,", len(safehouse.ITEMS) + 1, "items")
 

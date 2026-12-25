@@ -38,6 +38,10 @@ public final class Raids {
         return player.isCreative();
     }
 
+    public static boolean inRaid(ServerPlayer player) {
+        return RaidHost.inRaid(player.getUUID());
+    }
+
     public static void init() {
         Bodies.init();
         BarelyCorePayloads.playToClient(TerminalPayload.TYPE, TerminalPayload.CODEC, (payload, player) -> onTerminal.accept(payload));

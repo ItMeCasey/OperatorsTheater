@@ -12,6 +12,8 @@ import com.itmecasey.ot.raid.RaidStats;
 import com.itmecasey.ot.raid.RaidTasks;
 import com.itmecasey.ot.raid.ScriptGame;
 import com.itmecasey.ot.raid.Raids;
+import com.itmecasey.ot.safehouse.Safehouse;
+import com.itmecasey.ot.safehouse.SafehouseBlocks;
 import com.itmecasey.ot.voice.Voices;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
@@ -26,6 +28,7 @@ public final class OperatorsTheater {
     public static void init() {
         OtConfig.register();
         Registration.init();
+        SafehouseBlocks.init();
         Voices.init();
         Enemies.init();
         FactionDesk.init();
@@ -34,6 +37,7 @@ public final class OperatorsTheater {
         ScriptGame.init();
         // before the maps, which let go of their plots when the server stops
         Raids.init();
+        Safehouse.init();
         BarelyCoreRegistrations.registerAll(Registries.CHUNK_GENERATOR, List.of(new Entry<MapCodec<? extends ChunkGenerator>>(ModInfo.ID, "map", key -> MapGenerator.CODEC)));
         BarelyCoreEvents.serverStarted(Maps::started);
         BarelyCoreEvents.serverStopping(server -> Maps.stopping());

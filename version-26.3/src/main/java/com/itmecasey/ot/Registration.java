@@ -7,6 +7,7 @@ import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
 import com.itmecasey.ot.enemy.Enemies;
+import com.itmecasey.ot.safehouse.SafehouseBlocks;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +37,7 @@ final class Registration {
         BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.ot"), () -> OtContent.TERMINAL, output -> {
             NAMES.forEach(name -> output.accept(block(name)));
             keys.values().forEach(output::accept);
+            SafehouseBlocks.items().forEach(output::accept);
             output.accept(Enemies.strayEgg.get());
             output.accept(Enemies.wardenEgg.get());
             output.accept(Enemies.crowEgg.get());

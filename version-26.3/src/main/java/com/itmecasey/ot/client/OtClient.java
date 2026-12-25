@@ -13,6 +13,7 @@ import com.itmecasey.ot.enemy.Warden;
 import com.itmecasey.ot.raid.FactionDesk;
 import com.itmecasey.ot.raid.MapPayload;
 import com.itmecasey.ot.raid.Raids;
+import com.itmecasey.ot.safehouse.Desk;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 
@@ -30,6 +31,7 @@ public final class OtClient {
 
     public static void init() {
         Raids.onTerminal = TerminalScreen::show;
+        Desk.onScreen = DeskScreen::show;
         Raids.onRaid = payload -> {
             RaidView.update(payload);
             if (payload.ticksLeft() < 0) {
