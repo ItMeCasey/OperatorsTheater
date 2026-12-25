@@ -141,7 +141,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         Night night = RaidHost.night(level(), position());
         int gear = 0;
         if (night != null) {
-            goggles(night.goggles());
+            goggles(night.goggles(group().id()));
             throwFlare();
         }
         // whoever has goggles works with light that only goggles show
@@ -160,12 +160,11 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         }
         boolean tough = group().ordinal() >= Group.FOREMAN.ordinal() || group() == Group.BLACK_GUARD;
         int roll = Math.floorMod(getUUID().getLeastSignificantBits() >>> 40, 1000);
-        double thermal = 1000 * (tough ? share.toughThermal() : share.thermal());
-        double either = thermal + 1000 * (tough ? share.toughNightVision() : share.nightVision());
+        double thermal = 1000 * share.thermal();
+        double either = thermal + 1000 * share.nightVision();
         if (roll >= either) {
             return;
         }
-        // thermal goggles come from their own table, once Armory has them
         List<ItemStack> helmet = roll < thermal ? night(level, "thermal") : List.of();
         if (helmet.isEmpty()) {
             helmet = night(level, tough ? "night_vision_tough" : "night_vision");
@@ -173,6 +172,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (!helmet.isEmpty()) {
             setItemSlot(EquipmentSlot.HEAD, helmet.getFirst());
             setDropChance(EquipmentSlot.HEAD, 2);
+            // what comes with the goggles, such as flares, goes into their pockets
+            helmet.stream().skip(1).forEach(inventory::addItem);
         }
     }
 

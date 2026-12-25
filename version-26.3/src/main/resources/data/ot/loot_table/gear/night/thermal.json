@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:ballistic_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:parts": {
+                "mount": {
+                  "part": "oa:thermal_goggle"
+                }
+              },
+              "oa:goggles": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oa:grenade_ir_flare",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}
