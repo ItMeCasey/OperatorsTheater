@@ -209,7 +209,8 @@ public final class Terminals {
         UUID me = player.getUUID();
         Squad squad = lobby.squad(me);
         List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> new MapInfo(map.getKey().toString(),
-            map.getValue().minutes(), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT))).toList();
+            map.getValue().minutes(), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT),
+            Mood.forecast(map.getKey(), server.overworld().getGameTime()))).toList();
         List<Person> members = squad.members().stream().map(id -> new Person(id, name(server, id), squad.isReady(id), false)).toList();
         List<Person> others = server.getPlayerList().getPlayers().stream().filter(other -> !squad.members().contains(other.getUUID()) && !RaidHost.inRaid(other.getUUID()))
             .map(other -> new Person(other.getUUID(), other.getGameProfile().name(), lobby.squad(other.getUUID()).leader().equals(other.getUUID())

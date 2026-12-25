@@ -1,19 +1,28 @@
 {
  "weather": [
   {
-   "weight": 5,
-   "rain": 0.0,
-   "thunder": 0.0
+   "weight": 4,
+   "kind": "clear"
   },
   {
    "weight": 3,
-   "rain": 0.5,
-   "thunder": 0.0
+   "kind": "overcast"
+  },
+  {
+   "weight": 2,
+   "kind": "fog"
+  },
+  {
+   "weight": 2,
+   "kind": "light_rain"
   },
   {
    "weight": 1,
-   "rain": 0.9,
-   "thunder": 0.5
+   "kind": "storm"
+  },
+  {
+   "weight": 1,
+   "kind": "snow"
   }
  ],
  "sounds": [

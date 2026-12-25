@@ -28,13 +28,11 @@ import org.slf4j.Logger;
 record Mood(List<Weather> weather, List<Sound> sounds) {
     static final Mood NONE = new Mood(List.of(), List.of());
 
-    /** How much it rains and how dark the thunder clouds are, from 0 to 1, and how often compared to the others. */
-    record Weather(int weight, float rain, float thunder) {
-        static final Weather CLEAR = new Weather(1, 0, 0);
+    /** A kind of weather of {@code data/<namespace>/raid_weather} and how often compared to the others. */
+    record Weather(int weight, String kind) {
         static final Codec<Weather> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(1, 1000).fieldOf("weight").forGetter(Weather::weight),
-            Codec.floatRange(0, 1).optionalFieldOf("rain", 0f).forGetter(Weather::rain),
-            Codec.floatRange(0, 1).optionalFieldOf("thunder", 0f).forGetter(Weather::thunder)
+            Codec.STRING.fieldOf("kind").forGetter(Weather::kind)
         ).apply(i, Weather::new));
     }
 
@@ -58,16 +56,21 @@ record Mood(List<Weather> weather, List<Sound> sounds) {
         Sound.CODEC.listOf().optionalFieldOf("sounds", List.of()).forGetter(Mood::sounds)
     ).apply(i, Mood::new));
 
-    Weather draw(Random random) {
+    String draw(Random random) {
         int all = weather.stream().mapToInt(Weather::weight).sum();
         int at = all == 0 ? 0 : random.nextInt(all);
         for (Weather one : weather) {
             at -= one.weight;
             if (at < 0) {
-                return one;
+                return one.kind;
             }
         }
-        return Weather.CLEAR;
+        return "clear";
+    }
+
+    /** What a raid on this map starts with if it starts now: the same for ten minutes, so the terminal can say. */
+    static String forecast(Identifier map, long gameTicks) {
+        return Loader.all.getOrDefault(map, NONE).draw(new Random(new Random(map.hashCode() * 31L + gameTicks / 12000).nextLong()));
     }
 
     static final class Loader extends SimplePreparableReloadListener<Map<Identifier, Mood>> {

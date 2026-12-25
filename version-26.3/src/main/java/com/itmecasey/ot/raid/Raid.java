@@ -7,6 +7,7 @@ import java.util.HashSet;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtConfig;
+import com.itmecasey.ot.enemy.NightKit;
 import com.itmecasey.ot.map.MapFile;
 import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.MapStore;
@@ -36,7 +37,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -127,7 +130,13 @@ final class Raid {
     int ticksLeft;
     private final Random random = new Random();
     final Mood mood;
-    final Mood.Weather weather;
+    /** The kind of weather now, and what that kind is. */
+    String weather;
+    Sky sky;
+    /** Ticks until the weather is drawn again, until the next lightning, and for how long its flash still lights. */
+    private int change;
+    private int strike;
+    int flash;
     /** Ticks until each of the mood's sounds is heard again. */
     private final int[] quiet;
 
@@ -166,7 +175,9 @@ final class Raid {
         }
         this.enemies = new RaidEnemies(this);
         this.mood = Mood.Loader.all.getOrDefault(map, Mood.NONE);
-        this.weather = mood.draw(random);
+        this.weather = Mood.forecast(map, level.getServer().overworld().getGameTime());
+        this.sky = Sky.of(weather);
+        this.change = nextChange();
         this.quiet = mood.sounds().stream().mapToInt(sound -> sound.wait(random)).toArray();
         boolean any = false;
         for (Extract extract : settings.extracts()) {
@@ -329,6 +340,13 @@ final class Raid {
     /** The raid's weather is told to each player alone, again and again because the server's own would take its place. */
     private void atmosphere() {
         List<ServerPlayer> here = members.values().stream().filter(member -> member.there && !member.done).map(this::player).filter(Objects::nonNull).toList();
+        if (--change <= 0) {
+            change = nextChange();
+            weather = mood.draw(random);
+            sky = Sky.of(weather);
+            here.forEach(this::sendWeather);
+        }
+        lightning(here);
         if (ticksLeft % 40 == 0) {
             here.forEach(this::sendWeather);
         }
@@ -350,12 +368,49 @@ final class Raid {
         }
     }
 
+    /** Four to nine minutes. */
+    private int nextChange() {
+        return 20 * (240 + level.getRandom().nextInt(300));
+    }
+
+    /** A strike out of doors near one of them: seen, heard and lighting everything for a moment. */
+    private void lightning(List<ServerPlayer> here) {
+        if (flash > 0) {
+            flash--;
+        }
+        if (sky.lightning().size() < 2 || here.isEmpty() || --strike > 0) {
+            return;
+        }
+        strike = 20 * (sky.lightning().get(0) + random.nextInt(Math.max(1, sky.lightning().get(1) - sky.lightning().get(0) + 1)));
+        ServerPlayer near = here.get(random.nextInt(here.size()));
+        double angle = random.nextDouble() * Math.PI * 2;
+        double far = 24 + random.nextInt(48);
+        int x = (int) Math.clamp(near.getX() + Math.cos(angle) * far, cornerX, cornerX + width - 1);
+        int z = (int) Math.clamp(near.getZ() + Math.sin(angle) * far, cornerZ, cornerZ + length - 1);
+        if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+            return;
+        }
+        Vec3 ground = new Vec3(x + .5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z + .5);
+        flash = 10;
+        ArcFx.strike(level, ground.add(0, 60, 0), ground);
+        long seed = random.nextLong();
+        for (ServerPlayer player : here) {
+            player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.LIGHTNING_BOLT_THUNDER), SoundSource.WEATHER,
+                ground.x, ground.y, ground.z, 16, .8F + random.nextFloat() * .3F, seed));
+            if (level.canSeeSky(BlockPos.containing(player.getEyePosition()))) {
+                // night vision blooms
+                ArcFx.flash(player, NightKit.nightVision(player) ? .9F : .35F);
+            }
+        }
+    }
+
     void sendWeather(ServerPlayer player) {
+        BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), sky.fog(), sky.falls()));
         sendClock(player);
-        boolean rains = weather.rain() > 0;
+        boolean rains = sky.rain() > 0;
         player.connection.send(new ClientboundGameEventPacket(rains ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
-        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, weather.rain()));
-        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, weather.thunder()));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, sky.rain()));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, sky.thunder()));
     }
 
     private void keepInside(ServerPlayer player) {

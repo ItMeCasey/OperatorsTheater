@@ -84,9 +84,26 @@ public final class RaidHost {
 
     /** What the night changes where this is, or null where it is not night or no raid is. */
     public static @Nullable Night night(Level level, Vec3 at) {
+        Raid raid = at(level, at);
+        return raid != null && raid.dark() ? raid.night : null;
+    }
+
+    /** The weather where this is, clear where no raid is. */
+    public static Sky sky(Level level, Vec3 at) {
+        Raid raid = at(level, at);
+        return raid == null ? Sky.CLEAR : raid.sky;
+    }
+
+    /** Whether lightning lights the raid this is in right now. */
+    public static boolean flash(Level level, Vec3 at) {
+        Raid raid = at(level, at);
+        return raid != null && raid.flash > 0;
+    }
+
+    private static @Nullable Raid at(Level level, Vec3 at) {
         for (Raid raid : RAIDS.values()) {
             if (raid.level == level && at.x >= raid.cornerX && at.x < raid.cornerX + raid.width && at.z >= raid.cornerZ && at.z < raid.cornerZ + raid.length) {
-                return raid.dark() ? raid.night : null;
+                return raid;
             }
         }
         return null;

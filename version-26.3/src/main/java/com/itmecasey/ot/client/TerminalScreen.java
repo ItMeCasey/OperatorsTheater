@@ -167,13 +167,14 @@ public final class TerminalScreen extends CoreScreen {
         canvas.text(RaidView.mapName(map.id()), x + INFO, y + TOP - 11, canvas.color(Color.ACCENT));
         List<Component[]> lines = List.of(
             line("time", text("minutes", map.minutes())),
+            line("weather", Component.translatable("ot.weather." + map.weather())),
             line("max_players", Component.literal(Integer.toString(map.players()))),
             line("squad_size", Component.literal(Integer.toString(map.squadSize()))),
             line("pvp", text(map.pvp() ? "on" : "off")),
             line("running", Component.literal(Integer.toString(map.running()))),
             line("waiting", Component.literal(Integer.toString(map.waiting()))));
         for (int i = 0; i < lines.size(); i++) {
-            int lineY = y + TOP + 3 + i * 13;
+            int lineY = y + TOP + 3 + i * 11;
             canvas.text(lines.get(i)[0], x + INFO, lineY, muted);
             canvas.text(lines.get(i)[1], x + INFO + INFO_WIDTH - canvas.textWidth(lines.get(i)[1]), lineY, canvas.color(Color.TEXT));
         }

@@ -393,7 +393,13 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             && other.getEyePosition().subtract(getEyePosition()).normalize().dot(Vec3.directionFromRotation(0, getYHeadRot())) > .8) {
             light = 15;
         }
-        double far = sight() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
+        // weather and lightning only reach somebody under the open sky
+        boolean open = level().canSeeSky(BlockPos.containing(other.getEyePosition()));
+        if (open && RaidHost.flash(level(), position())) {
+            light = 15;
+        }
+        double weather = open ? RaidHost.sky(level(), position()).sight() : 1;
+        double far = weather * sight() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
             * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;
@@ -405,7 +411,9 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     /** Tells friends nearby where somebody is. */
     void call(LivingEntity target, double radius) {
-        for (Fighter friend : friends(radius)) {
+        // a shout carries less far in weather, out of doors
+        double carries = level().canSeeSky(BlockPos.containing(getEyePosition())) ? RaidHost.sky(level(), position()).hearing() : 1;
+        for (Fighter friend : friends(radius * carries)) {
             if (friend.getTarget() == null && friend.follows(target.position(), attitude(target) == Attitude.HUNTED)) {
                 friend.search = target.position();
             }

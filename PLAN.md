@@ -178,6 +178,8 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Raid time:** raids have their own clock (`ot:raid`), not the world's day. A map is entered at one of two times shown on the terminal: one loops 06:00 to 18:00, the other is twelve hours later. It passes at `raidClockMinutesPerMinute` (7). Each raid's sky is sent to its own players. Night is 18:00 to 06:00; what it changes is in `data/<namespace>/raid_night/`. Some then wear Operator's Armory goggles, by faction: Strays rarely, the Black Guard and bosses most often (`loot_table/gear/night/`), which drop with their gear. Other mods ask `com.itmecasey.ot.api.Theater.raidNight(player)` and `raidTime(player)`.
 
+**Weather:** each raid has its own. It starts with what the terminal forecasts and is drawn again every four to nine minutes. The kinds are `data/<namespace>/raid_weather/`, how often each comes on a map is its `raid_mood` file. Arc Effects, when installed, gives the clouds and lightning. Fog, rain, snow and dust cut how far enemies see and their shouts carry, out of doors only; lightning lights everything for a moment. Enemies do not hear shots, so there is nothing for thunder to cover yet.
+
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
 

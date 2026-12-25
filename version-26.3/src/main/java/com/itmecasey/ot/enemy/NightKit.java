@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** What Operator's Armory says about seeing in the dark, looked up by name. A call its version does not have answers no. */
-final class NightKit {
+public final class NightKit {
     private static final MethodType BODY = MethodType.methodType(boolean.class, LivingEntity.class);
     private static final @Nullable MethodHandle NIGHT_VISION = find("nightVision", BODY);
     private static final @Nullable MethodHandle THERMAL = find("thermal", BODY);
@@ -40,7 +40,7 @@ final class NightKit {
         }
     }
 
-    static boolean nightVision(LivingEntity body) {
+    public static boolean nightVision(LivingEntity body) {
         return ask(NIGHT_VISION, body);
     }
 

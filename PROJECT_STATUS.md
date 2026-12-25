@@ -62,6 +62,7 @@ Spend: ElevenLabs credits (voice lines)
 - [~] Scav runs: a free raid alone with a drawn kit, on a cooldown, own gear kept in the vault, loot kept on extract; compiled only (w:3)
 - [~] AI operators in empty player places: small squads that roam the loot, fight everybody else and leave by a way out; compiled only (w:4)
 - [ ] Exchange's traders sell the insurance (w:1)
+- [~] Raid weather: forecast, changes, clouds, lightning, fog, effects on enemies; compiled only (w:3)
 
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)

@@ -29,6 +29,9 @@ public final class Raids {
     public static Consumer<MarkerPayload> onMarkers = payload -> {
     };
 
+    public static Consumer<SkyPayload> onSky = payload -> {
+    };
+
     private Raids() {
     }
 
@@ -48,6 +51,7 @@ public final class Raids {
     public static void init() {
         Bodies.init();
         BarelyCorePayloads.playToClient(TerminalPayload.TYPE, TerminalPayload.CODEC, (payload, player) -> onTerminal.accept(payload));
+        BarelyCorePayloads.playToClient(SkyPayload.TYPE, SkyPayload.CODEC, (payload, player) -> onSky.accept(payload));
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
         BarelyCorePayloads.playToClient(SquadPayload.TYPE, SquadPayload.CODEC, (payload, player) -> onSquad.accept(payload));
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
@@ -61,6 +65,7 @@ public final class Raids {
         BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_enemies"), new RaidEnemies.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_mood"), new Mood.Loader());
+        BarelyCoreEvents.reloadListener(Ids.id("raid_weather"), new Sky.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_night"), new Night.Loader());
         BarelyCoreEvents.serverStarted(Terminals::started);
         BarelyCoreEvents.serverTick(server -> {

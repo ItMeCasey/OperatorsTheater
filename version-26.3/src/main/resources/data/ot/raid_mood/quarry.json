@@ -1,14 +1,20 @@
 {
  "weather": [
   {
-   "weight": 6,
-   "rain": 0.0,
-   "thunder": 0.0
+   "weight": 5,
+   "kind": "clear"
   },
   {
    "weight": 2,
-   "rain": 0.4,
-   "thunder": 0.0
+   "kind": "overcast"
+  },
+  {
+   "weight": 3,
+   "kind": "dust"
+  },
+  {
+   "weight": 1,
+   "kind": "storm"
   }
  ],
  "sounds": [

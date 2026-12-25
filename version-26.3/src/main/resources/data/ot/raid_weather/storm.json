@@ -1,0 +1,12 @@
+{
+  "rain": 1,
+  "thunder": 0.9,
+  "clouds": "storm",
+  "fog": 96,
+  "sight": 0.6,
+  "hearing": 0.5,
+  "lightning": [
+    12,
+    40
+  ]
+}

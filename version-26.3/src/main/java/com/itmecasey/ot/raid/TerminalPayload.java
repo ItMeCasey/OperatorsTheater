@@ -12,10 +12,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
 /** Everything the terminal's screen shows. {@code open} is true for the one that opens it, {@code time} is the day time a raid can start at now. */
 // core-bypass: the payload type BarelyCorePayloads takes
 public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, List<Person> squad, List<Person> others, int countdown, int time, Cover cover, int scavWait) implements CustomPacketPayload {
-    public record MapInfo(String id, int minutes, int players, int squadSize, boolean pvp, int running, int waiting) {
+    public record MapInfo(String id, int minutes, int players, int squadSize, boolean pvp, int running, int waiting, String weather) {
         static final StreamCodec<RegistryFriendlyByteBuf, MapInfo> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, MapInfo::id, ByteBufCodecs.VAR_INT, MapInfo::minutes,
             ByteBufCodecs.VAR_INT, MapInfo::players, ByteBufCodecs.VAR_INT, MapInfo::squadSize, ByteBufCodecs.BOOL, MapInfo::pvp, ByteBufCodecs.VAR_INT, MapInfo::running,
-            ByteBufCodecs.VAR_INT, MapInfo::waiting, MapInfo::new);
+            ByteBufCodecs.VAR_INT, MapInfo::waiting, ByteBufCodecs.STRING_UTF8, MapInfo::weather, MapInfo::new);
     }
 
     /** In the squad the leader comes first. {@code flag}: ready in the squad; for the others, whether they invited this player. */

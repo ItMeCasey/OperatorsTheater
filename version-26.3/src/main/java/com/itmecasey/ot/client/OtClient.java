@@ -44,6 +44,9 @@ public final class OtClient {
             }
         };
         Raids.onSquad = SquadView::update;
+        Raids.onSky = SkyView::update;
+        BarelyCoreClient.tick(SkyView::tick);
+        BarelyCoreClient.clientLeave(SkyView::clear);
         Raids.onMap = payload -> map = payload;
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(MAP, minecraft -> {
