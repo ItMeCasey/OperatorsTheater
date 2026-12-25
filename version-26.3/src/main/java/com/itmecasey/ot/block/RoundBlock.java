@@ -149,7 +149,7 @@ public final class RoundBlock extends Block {
             }
             if (other == defaultBlockState()) {
                 // only this one drops the layer
-                level.destroyBlock(at, !player.isCreative() && player.hasCorrectToolForDrops(state), player);
+                level.destroyBlock(at, !player.isCreative() && (!state.requiresCorrectToolForDrops() || player.getMainHandItem().isCorrectToolForDrops(state)), player);
             } else {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
             }

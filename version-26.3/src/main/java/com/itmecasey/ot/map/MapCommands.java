@@ -204,7 +204,7 @@ public final class MapCommands {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         if (y <= level.getMinY()) {
             y = 64;
-            player.getAbilities().flying = player.getAbilities().mayfly;
+            player.getAbilities().flying = player.isCreative() || player.isSpectator();
             player.onUpdateAbilities();
         }
         player.teleportTo(level, x + 0.5, y, z + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);

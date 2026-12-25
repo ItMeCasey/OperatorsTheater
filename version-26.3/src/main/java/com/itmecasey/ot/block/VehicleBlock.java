@@ -103,7 +103,7 @@ public final class VehicleBlock extends Block {
             }
             if (part == 0) {
                 // only this one drops the wreck, or an explosion would hand out one for each part
-                level.destroyBlock(at, !player.isCreative() && player.hasCorrectToolForDrops(state), player);
+                level.destroyBlock(at, !player.isCreative() && (!state.requiresCorrectToolForDrops() || player.getMainHandItem().isCorrectToolForDrops(state)), player);
             } else {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
             }

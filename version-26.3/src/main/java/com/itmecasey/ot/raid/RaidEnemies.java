@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.FileToIdConverter;
@@ -366,7 +367,7 @@ final class RaidEnemies {
         for (Vec3 place : near) {
             Vec3 at = raid.world(place);
             double far = at.subtract(post).horizontalDistance();
-            if (found.size() < CORNERS && far > 8 && far < wide && Math.abs(at.y - post.y) < 3 && found.stream().allMatch(other -> other.distanceTo(at) > wide / 3) && raid.level.hasChunkAt(BlockPos.containing(at)) && stand(raid.level, at) != null) {
+            if (found.size() < CORNERS && far > 8 && far < wide && Math.abs(at.y - post.y) < 3 && found.stream().allMatch(other -> other.distanceTo(at) > wide / 3) && raid.level.getChunkSource().getChunkNow(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4) != null && stand(raid.level, at) != null) {
                 found.add(stand(raid.level, at));
             }
         }

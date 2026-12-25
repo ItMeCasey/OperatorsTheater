@@ -21,13 +21,13 @@ public record AfterPayload(String map, Outcome outcome, int seconds, int kills, 
     public static final Type<AfterPayload> TYPE = new Type<>(Ids.id("after_raid"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AfterPayload> CODEC = StreamCodec.of((buffer, after) -> {
         ByteBufCodecs.STRING_UTF8.encode(buffer, after.map);
-        buffer.writeEnum(after.outcome);
+        buffer.writeVarInt(after.outcome.ordinal());
         buffer.writeVarInt(after.seconds);
         buffer.writeVarInt(after.kills);
         buffer.writeVarInt(after.items);
         buffer.writeInt(after.value);
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, after.killer);
-    }, buffer -> new AfterPayload(ByteBufCodecs.STRING_UTF8.decode(buffer), buffer.readEnum(Outcome.class), buffer.readVarInt(), buffer.readVarInt(),
+    }, buffer -> new AfterPayload(ByteBufCodecs.STRING_UTF8.decode(buffer), Outcome.values()[Math.clamp(buffer.readVarInt(), 0, Outcome.values().length - 1)], buffer.readVarInt(), buffer.readVarInt(),
         buffer.readVarInt(), buffer.readInt(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer)));
 
     @Override

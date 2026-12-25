@@ -77,7 +77,7 @@ public final class MapGenerator extends ChunkGenerator {
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
             BiomeManager biomes, @Nullable WorldGenRegion region, Set<Holder<Biome>> possibleBiomes) {
         if (region != null) {
-            fill(region.getLevel(), chunk);
+            fill(((net.minecraft.world.level.ServerLevelAccessor) region).getLevel(), chunk);
         }
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
         return CompletableFuture.completedFuture(chunk);

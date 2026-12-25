@@ -15,6 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 import military
 import models
 import rounds
+import zfight
 import surfaces
 import vehicles
 import weather
@@ -1070,8 +1071,34 @@ STAIRS = ["tent_canvas", "stained_concrete", "factory_brick", "corrugated_metal"
 NAMES = {"ibc_tote": "Fluid Tote", "dirty_ibc_tote": "Dirty Fluid Tote", "tanker_wreck": "Fuel Tanker", "railway_track": "Railway Track", "fallen_drum": "Fallen Drum", "tube_light": "Tube Light"}
 
 
+def part_faces(models):
+    """Moves a face by a hair wherever the finished models still have two that would flicker."""
+    left = []
+    for name, model in models.items():
+        elements = model.get("elements")
+        if not elements:
+            continue
+        for _ in range(40):
+            found = {(m, other) for _, _, m, other, _ in zfight.clashes(elements)}
+            if not found:
+                break
+            for number, face in found:
+                e = elements[number] = {**elements[number], "from": list(elements[number]["from"]), "to": list(elements[number]["to"])}
+                axis, side = zfight.FACES[face]
+                end, inward = ("to", -0.02) if side else ("from", 0.02)
+                # a box too thin to shrink grows instead
+                if e["to"][axis] - e["from"][axis] < 0.05:
+                    inward = -inward
+                e[end][axis] = round(e[end][axis] + inward, 4)
+        else:
+            left.append(name)
+    if left:
+        print("   still flickering:", left)
+
+
 def main():
     build()
+    part_faces(out)
     java = set(re.findall(r'"([a-z_0-9]+)"', JAVA.read_text(encoding="utf-8"))) if JAVA.exists() else set()
     print(f"{len(states)} blocks, {len(out)} models, {len(textures)} textures")
     for line in report:

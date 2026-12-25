@@ -66,6 +66,7 @@ public final class RaidTerminalBlock extends Block {
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        Direction facing = state.getValue(FACING);
+        return state.setValue(FACING, mirror.getRotation(facing).rotate(facing));
     }
 }
