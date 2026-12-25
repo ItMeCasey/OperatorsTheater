@@ -22,6 +22,14 @@ public final class Home {
     public record Work(String job, long done) {
     }
 
+    /** When the gym was last used, and the range experience given since {@code rangeFrom}. */
+    public record Training(long gym, long rangeFrom, double range) {
+        public static final Training NONE = new Training(0, 0, 0);
+    }
+
+    /** A day of training: a little short of a real one, so that the same hour of the next evening counts. */
+    public static final long TRAINING_DAY = 20 * 60 * 60_000L;
+
     public enum Answer {
         OK, NO_ROOM, NEEDS, BUSY, DONE, TIERS, TIER_TOO_LOW, FULL
     }
@@ -36,6 +44,8 @@ public final class Home {
     private long coal;
     private double water;
     private long last;
+
+    private Training training = Training.NONE;
 
     public Home(long now) {
         tiers.put(STORAGE, 1);
@@ -89,6 +99,39 @@ public final class Home {
 
     public long last() {
         return last;
+    }
+
+    // ---- training ----
+
+    public Training training() {
+        return training;
+    }
+
+    public void training(Training saved) {
+        training = saved;
+    }
+
+    /** How long until the gym can be used again; 0 when it can. */
+    public long gymRest(long now) {
+        return Math.max(0, training.gym() + TRAINING_DAY - now);
+    }
+
+    public void workedOut(long now) {
+        training = new Training(now, training.rangeFrom(), training.range());
+    }
+
+    public double rangeToday(long now) {
+        return now - training.rangeFrom() < TRAINING_DAY ? training.range() : 0;
+    }
+
+    /** Takes experience out of the day's allowance on the range: as much of {@code xp} as is left of {@code daily}. */
+    public double shoot(long now, double xp, double daily) {
+        double had = rangeToday(now);
+        double given = Math.clamp(daily - had, 0, xp);
+        if (given > 0) {
+            training = new Training(training.gym(), had == 0 ? now : training.rangeFrom(), had + given);
+        }
+        return given;
     }
 
     /** Stations that need another mod and are not shown. A need for one counts as met. */

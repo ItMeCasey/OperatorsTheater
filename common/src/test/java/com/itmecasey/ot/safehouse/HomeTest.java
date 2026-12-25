@@ -120,4 +120,18 @@ class HomeTest {
         assertTrue(home.drink(3));
         assertFalse(home.drink(1));
     }
+
+    @Test
+    void trainingIsOnceADayAtTheGymAndCappedOnTheRange() {
+        long day = Home.TRAINING_DAY;
+        Home home = new Home(0);
+        assertEquals(0, home.gymRest(day));
+        home.workedOut(day);
+        assertEquals(day - 1, home.gymRest(day + 1));
+        assertEquals(0, home.gymRest(2 * day));
+        assertEquals(3, home.shoot(day, 3, 5), 1e-9);
+        assertEquals(2, home.shoot(day + 1, 3, 5), 1e-9);
+        assertEquals(0, home.shoot(day + 2, 3, 5), 1e-9);
+        assertEquals(3, home.shoot(2 * day, 3, 5), 1e-9);
+    }
 }

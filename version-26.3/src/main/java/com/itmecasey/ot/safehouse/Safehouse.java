@@ -14,6 +14,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -22,13 +23,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Every player's own floor: going there and back, friends, and what happens while they are in it. */
 public final class Safehouse {
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, Ids.id("safehouse"));
+
+    private static final double RANGE_REACH = 40;
 
     private Safehouse() {
     }
@@ -138,6 +144,31 @@ public final class Safehouse {
         player.setGameMode(back.mode());
         player.resetFallDistance();
         player.teleportTo(to, back.pos().x, back.pos().y, back.pos().z, Set.of(), back.yaw(), back.pitch(), true);
+    }
+
+    /** A shot fired in a Safehouse: on the owner's own range, one that hits the target trains the kind of gun it came from, up to the day's allowance. */
+    public static void shot(ServerPlayer player, String kind) {
+        Houses houses = Houses.of(player.level().getServer());
+        Houses.House house = houses.atPlot(plotAt(player.blockPosition()));
+        if (house == null || !house.owner.equals(player.getUUID())) {
+            return;
+        }
+        Vec3 eye = player.getEyePosition();
+        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(RANGE_REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        String struck = BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(hit.getBlockPos()).getBlock()).getPath();
+        if (!struck.startsWith("safehouse_range_") || struck.equals("safehouse_range_bench")) {
+            return;
+        }
+        double xp = house.home.effect(SafehouseData.catalog(), "range", "xp_per_hit", 0);
+        double daily = house.home.effect(SafehouseData.catalog(), "range", "daily", 0);
+        double given = house.home.shoot(System.currentTimeMillis(), xp, daily);
+        if (given > 0) {
+            houses.setDirty();
+            Theater.train(player.level().getServer(), player.getUUID(), kind, given);
+        }
     }
 
     private static void tick(MinecraftServer server) {

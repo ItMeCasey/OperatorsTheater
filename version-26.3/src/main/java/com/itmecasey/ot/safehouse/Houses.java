@@ -48,6 +48,8 @@ final class Houses extends SavedData {
 
     private static final Codec<Home.Work> WORK = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("job").forGetter(Home.Work::job), Codec.LONG.fieldOf("done").forGetter(Home.Work::done))
         .apply(i, Home.Work::new));
+    private static final Codec<Home.Training> TRAINING = RecordCodecBuilder.create(i -> i.group(Codec.LONG.fieldOf("gym").forGetter(Home.Training::gym),
+        Codec.LONG.fieldOf("range_from").forGetter(Home.Training::rangeFrom), Codec.DOUBLE.fieldOf("range").forGetter(Home.Training::range)).apply(i, Home.Training::new));
     private static final Codec<Home> HOME = RecordCodecBuilder.create(i -> i.group(
         Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("tiers").forGetter(Home::tiers),
         Codec.unboundedMap(Codec.STRING, Codec.LONG).fieldOf("building").forGetter(Home::building),
@@ -57,8 +59,13 @@ final class Houses extends SavedData {
         Codec.LONG.fieldOf("fuel").forGetter(Home::fuel),
         Codec.LONG.fieldOf("coal").forGetter(Home::coal),
         Codec.DOUBLE.fieldOf("water").forGetter(Home::water),
-        Codec.LONG.fieldOf("last").forGetter(Home::last)
-    ).apply(i, Home::new));
+        Codec.LONG.fieldOf("last").forGetter(Home::last),
+        TRAINING.optionalFieldOf("training", Home.Training.NONE).forGetter(Home::training)
+    ).apply(i, (tiers, building, work, flats, flatDone, fuel, coal, water, last, training) -> {
+        Home home = new Home(tiers, building, work, flats, flatDone, fuel, coal, water, last);
+        home.training(training);
+        return home;
+    }));
     private static final Codec<House> HOUSE = RecordCodecBuilder.create(i -> i.group(
         UUIDUtil.CODEC.fieldOf("owner").forGetter((House h) -> h.owner),
         Codec.INT.fieldOf("plot").forGetter((House h) -> h.plot),

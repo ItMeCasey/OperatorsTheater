@@ -355,9 +355,13 @@ def needs(d):
     return {IDS[s]: k for s, k in d.items()}
 
 
+# what training gives, by station and tier: gym experience for legs and arms a day, range experience a hit and at most a day
+TRAINING = {"gym": [{"xp": 30}, {"xp": 50}, {"xp": 75}], "range": [{"xp_per_hit": 3, "daily": 30}, {"xp_per_hit": 3, "daily": 50}, {"xp_per_hit": 3, "daily": 75}]}
+
+
 def data_files():
     for s, x in safehouse.S.items():
-        tiers = [{"name": t["name"], "room": t["room"], "minutes": t["minutes"], "power": t["power"], "cost": amounts(t["cost"]), "needs": needs(t["needs"]), "effect": t.get("effect", {})} for t in x["tiers"]]
+        tiers = [{"name": t["name"], "room": t["room"], "minutes": t["minutes"], "power": t["power"], "cost": amounts(t["cost"]), "needs": needs(t["needs"]), "effect": t.get("effect", {}) | (TRAINING[IDS[s]][k] if IDS[s] in TRAINING else {})} for k, t in enumerate(x["tiers"])]
         jobs = [{"id": f"{IDS[s]}/{out.split(':')[-1]}" + ("" if sum(1 for r in safehouse.JOBS[s] if r[1] == out) == 1 else f"_{k}"), "tier": k, "makes": key(out), "count": n, "minutes": m,
                  "parts": amounts(safehouse.cost(parts))} for k, out, n, m, parts in safehouse.JOBS.get(s, [])]
         write(DATA / f"safehouse_station/{IDS[s]}.json", {"tiers": tiers, "jobs": jobs})
@@ -422,6 +426,9 @@ def world():
     """The dimension the floors stand in, and the parts that lie in raids."""
     write(DATA / "dimension/safehouse.json", {"type": "ot:safehouse", "generator": {"type": "minecraft:flat", "settings": {"biome": "minecraft:the_void", "layers": [], "features": False, "lakes": False, "structure_overrides": []}}})
     kind = json.loads((DATA / "dimension_type/factory.json").read_text(encoding="utf-8"))
+    # the floors keep no raid's time of day
+    kind.pop("default_clock", None)
+    kind.pop("timelines", None)
     kind.update({"has_skylight": False, "height": 64, "logical_height": 64})
     kind["attributes"].update({"minecraft:visual/ambient_light_color": "#1c1b1a", "minecraft:visual/fog_color": "#000000", "minecraft:visual/sky_color": "#000000"})
     write(DATA / "dimension_type/safehouse.json", kind)
@@ -437,7 +444,7 @@ def world():
 
 WORDS = {"gui.ot.desk.send": "Send", "gui.ot.desk.trip": "Trip", "gui.ot.terminal.safehouse": "Safehouse", "gui.ot.desk.water": "Water", "gui.ot.desk.hours": "%s:%s h", "gui.ot.desk.minutes": "%s min", "gui.ot.desk.flat": "Flat %s", "gui.ot.desk.building": "Opening", "gui.ot.desk.tiers": "Tiers",
          "gui.ot.desk.open": "Open", "gui.ot.desk.power": "Power", "gui.ot.desk.fuel": "Fuel", "gui.ot.desk.on": "On", "gui.ot.desk.off": "Off", "gui.ot.desk.coal": "Coal", "gui.ot.desk.page": "Storage %s",
-         "gui.ot.desk.take": "Take", "gui.ot.desk.count": "%s x %s", "gui.ot.desk.room": "Room", "ot.safehouse.invited": "%s invited you to their Safehouse.", "ot.safehouse.not_invited": "You are not invited."}
+         "gui.ot.desk.take": "Take", "gui.ot.desk.count": "%s x %s", "gui.ot.desk.room": "Room", "gui.ot.desk.rest": "Rest", "gui.ot.desk.workout": "Work Out", "gui.ot.desk.trained": "Today", "ot.safehouse.invited": "%s invited you to their Safehouse.", "ot.safehouse.not_invited": "You are not invited."}
 
 
 def lang():

@@ -1,5 +1,6 @@
 package com.itmecasey.ot.progress;
 
+import com.itmecasey.ot.safehouse.Safehouse;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -121,6 +122,13 @@ final class ArmoryHooks {
                 return;
             }
             UUID id = player.getUUID();
+            // a Safehouse has its own range, with a day's allowance: nothing done there counts as raiding
+            if (Safehouse.inside(player)) {
+                if (name.equals("shot")) {
+                    GunKind.of(Tracker.held(player.getMainHandItem())).ifPresent(kind -> Safehouse.shot(player, String.valueOf(kind)));
+                }
+                return;
+            }
             if (name.equals("shot")) {
                 Tracker.add(id, "shots.fired", 1);
                 String weapon = Tracker.held(player.getMainHandItem());

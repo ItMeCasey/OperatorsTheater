@@ -63,8 +63,8 @@ Spend: ElevenLabs credits (voice lines)
 - [x] Station models of all tiers, parts, rare finds, station data and floor layout exported by `scripts/safehouse_assets.py`, not yet seen in game (w:3)
 - [~] Each player's own floor, built once and kept, with flats that open and rooms that change state; friends by `/safehouse`; compiled and unit tested only (w:5)
 - [~] Stations: tiers with costs, times, power and jobs, storage and scout trips; storage is not sorted by kind; compiled and unit tested only (w:5)
-- [~] Links: rare finds in safes, parts in raid loot, workbench, terminal and telephone, rest, gym and range effects, Kitchen hidden without Infirmary. Done: finds and parts in the loot without a loot mod, workbench and terminal, healing; missing: stamina effects of Bedroom, Gym and Range (Armory has no API), Radio Corner raid details, running and moving targets, meal bonus, telephone (Exchange has no block for it) (w:4)
-- [ ] A Raid world starts every player in their Safehouse (w:2)
+- [~] Links: rare finds in safes, parts in raid loot, workbench, terminal and telephone, rest, gym and range effects, Kitchen hidden without Infirmary. Done: finds and parts in the loot without a loot mod, workbench and terminal, healing, a daily gym set training legs and arms, range hits training gun skills with a daily cap; missing: stamina effects of Bedroom, Gym and Range as the design words them, Radio Corner raid details, running and moving targets, meal bonus, telephone (Exchange has no block for it) (w:4)
+- [~] A Raid world starts every player in their Safehouse; compiled and unit tested only, no Raid world opened (w:2)
 
 ## Branding and listing
 - [ ] Icon picked, banners, description and listing (w:2)

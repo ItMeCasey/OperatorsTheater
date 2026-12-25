@@ -40,6 +40,17 @@ public final class Desk {
     }
 
     private static final Map<UUID, Viewer> VIEWERS = new HashMap<>();
+    private static final String GYM = "gym";
+    private static final String RANGE = "range";
+    private static final int REPS = 10;
+    /** A repetition takes this long: quicker presses do not count. */
+    private static final long REP = 2000;
+
+    private record Set(int reps, long last) {
+    }
+
+    /** The workouts under way. One broken off by leaving the game starts again. */
+    private static final Map<UUID, Set> SETS = new HashMap<>();
 
     private Desk() {
     }
@@ -61,6 +72,7 @@ public final class Desk {
     }
 
     static void left(ServerPlayer player) {
+        SETS.remove(player.getUUID());
         VIEWERS.remove(player.getUUID());
     }
 
@@ -226,6 +238,17 @@ public final class Desk {
                 rows.add(row(text("page", page + 1), Component.empty(), "page:" + page));
             }
         }
+        if (station.equals(GYM) && tier > 0 && owner) {
+            long rest = home.gymRest(now);
+            if (rest > 0) {
+                rows.add(row(text("rest"), time(rest), ""));
+            } else {
+                rows.add(row(text("workout"), Component.literal(SETS.getOrDefault(player.getUUID(), new Set(0, 0)).reps() + "/" + REPS), "rep"));
+            }
+        }
+        if (station.equals(RANGE) && tier > 0 && owner) {
+            rows.add(row(text("trained"), Component.literal((int) home.rangeToday(now) + "/" + (int) home.effect(catalog, station, "daily", 0)), ""));
+        }
         Home.Work work = home.work().get(station);
         if (station.equals(Home.SCOUTS) && tier > 0) {
             if (work != null) {
@@ -315,6 +338,8 @@ public final class Desk {
                 pay(player, house, job.parts());
                 home.start(catalog, station, job, now, bonus(player, CRAFT_TIME));
             }
+        } else if (what.equals("rep") && station.equals(GYM) && home.tier(station) > 0 && home.gymRest(now) == 0) {
+            rep(player, home, catalog, now);
         } else if (what.equals("send") && station.equals(Home.SCOUTS) && home.tier(station) > 0 && !home.work().containsKey(station)) {
             Map<String, Integer> cost = home.tripCost(catalog);
             if (affords(player, house, cost)) {
@@ -351,6 +376,23 @@ public final class Desk {
             Safehouse.rebuild(server, house.plot);
         }
         refresh(player);
+    }
+
+    /** One repetition; the last of a set trains legs and arms, once a day. */
+    private static void rep(ServerPlayer player, Home home, Catalog catalog, long now) {
+        Set set = SETS.getOrDefault(player.getUUID(), new Set(0, 0));
+        if (now - set.last() < REP) {
+            return;
+        }
+        if (set.reps() + 1 < REPS) {
+            SETS.put(player.getUUID(), new Set(set.reps() + 1, now));
+            return;
+        }
+        SETS.remove(player.getUUID());
+        home.workedOut(now);
+        double xp = home.effect(catalog, GYM, "xp", 0);
+        Theater.train(player.level().getServer(), player.getUUID(), "endurance", xp);
+        Theater.train(player.level().getServer(), player.getUUID(), "strength", xp);
     }
 
     /** One page of the storage as a chest. What is in it is written back at every change. */
