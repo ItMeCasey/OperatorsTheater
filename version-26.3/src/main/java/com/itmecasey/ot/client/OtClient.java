@@ -31,6 +31,7 @@ public final class OtClient {
     }
 
     public static void init() {
+        ProgressTabs.init();
         Raids.onTerminal = TerminalScreen::show;
         Raids.onRaid = payload -> {
             RaidView.update(payload);

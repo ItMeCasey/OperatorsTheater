@@ -1,11 +1,14 @@
 package com.itmecasey.ot.progress;
 
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.RaidWorld;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +42,9 @@ public final class Progress {
     private static final Map<UUID, long[]> HURT = new HashMap<>();
     private static @Nullable MinecraftServer server;
     private static int ticks;
+    /** Set by the client half. */
+    public static Consumer<ProgressPayload> onProgress = payload -> {
+    };
 
     private Progress() {
     }
@@ -50,10 +56,12 @@ public final class Progress {
             server = null;
             HURT.clear();
         });
+        BarelyCorePayloads.playToClient(ProgressPayload.TYPE, ProgressPayload.CODEC, (payload, player) -> onProgress.accept(payload));
+        BarelyCorePayloads.playToServer(ProgressAsk.TYPE, ProgressAsk.CODEC, (payload, player) -> send((ServerPlayer) player));
         BarelyCoreEvents.serverTick(Progress::tick);
         Tracker.init();
         // after every mod is there
-        BarelyCoreEvents.serverStarted(new java.util.function.Consumer<>() {
+        BarelyCoreEvents.serverStarted(new Consumer<>() {
             private boolean done;
 
             @Override
@@ -64,6 +72,20 @@ public final class Progress {
                 }
             }
         });
+    }
+
+    private static void send(ServerPlayer player) {
+        MinecraftServer running = player.level().getServer();
+        Records records = Records.get(running);
+        UUID id = player.getUUID();
+        List<ProgressPayload.Line> lines = Skills.all().entrySet().stream().map(entry -> {
+            Skills.Skill skill = entry.getValue();
+            int level = Skills.level(running, id, entry.getKey());
+            double from = Levels.total(level, skill.base());
+            double next = level >= skill.max() ? 1 : (records.xp(id, entry.getKey()) - from) / (Levels.total(level + 1, skill.base()) - from);
+            return new ProgressPayload.Line(entry.getKey(), skill.group(), level, skill.max(), (float) next);
+        }).toList();
+        BarelyCorePayloads.sendToPlayer(player, new ProgressPayload(records.stats(id), lines));
     }
 
     static @Nullable MinecraftServer server() {
