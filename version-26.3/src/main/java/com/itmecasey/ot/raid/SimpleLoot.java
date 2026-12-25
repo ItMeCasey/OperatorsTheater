@@ -53,6 +53,32 @@ final class SimpleLoot {
         }
     }
 
+    /**
+     * Parts for the Safehouse where a loot mod makes the loot: its containers are its own, so the parts lie on the floor at loose spots, now and then one
+     * of the rare finds.
+     */
+    static void parts(ServerLevel level, List<LootSpots.Loose> loose) {
+        for (LootSpots.Loose spot : loose) {
+            if (level.getRandom().nextFloat() < .3F) {
+                drop(level, spot.place(), spot.pos());
+            }
+            if (level.getRandom().nextFloat() < .1F) {
+                drop(level, "rare", spot.pos());
+            }
+        }
+    }
+
+    /** The first thing a Safehouse table gives, on the floor. */
+    private static void drop(ServerLevel level, String table, Vec3 at) {
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST);
+        level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Ids.id("safehouse/" + table))).getRandomItems(params).stream().findFirst()
+            .ifPresent(stack -> {
+                ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, FoundInRaid.mark(stack), 0, 0, 0);
+                lying.setUnlimitedLifetime();
+                level.addFreshEntity(lying);
+            });
+    }
+
     static void place(ServerLevel level, List<LootSpots.Container> containers, List<LootSpots.Loose> loose) {
         for (LootSpots.Container spot : containers) {
             if (!spot.block() && level.getBlockState(spot.pos()).canBeReplaced() && !spot.facing().getAxis().isVertical()) {

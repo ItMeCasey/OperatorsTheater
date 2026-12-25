@@ -203,6 +203,7 @@ final class Raid {
                 LootSpots here = waiting.remove(at);
                 if (RaidLoot.wanted()) {
                     RaidLoot.place(level, id, map, List.copyOf(here.containers()), List.copyOf(here.loose()));
+                    SimpleLoot.parts(level, here.loose());
                 } else {
                     SimpleLoot.place(level, here.containers(), here.loose());
                 }
