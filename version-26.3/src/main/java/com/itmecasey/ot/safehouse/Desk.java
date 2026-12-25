@@ -48,7 +48,9 @@ public final class Desk {
         if (house == null) {
             return;
         }
-        Safehouse.update(player.level().getServer(), house);
+        if (Safehouse.update(player.level().getServer(), house)) {
+            Safehouse.rebuild(player.level().getServer(), house.plot);
+        }
         DeskPayload now = look(player, house, station, true);
         VIEWERS.put(player.getUUID(), new Viewer(station, at, now));
         BarelyCorePayloads.sendToPlayer(player, now);
