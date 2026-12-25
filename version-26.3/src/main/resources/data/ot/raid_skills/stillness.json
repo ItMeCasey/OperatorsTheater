@@ -1,0 +1,11 @@
+{
+  "group": "stealth",
+  "order": 303,
+  "effect": "sight.still",
+  "per_level": 0.02,
+  "base": 100,
+  "train": {
+    "time.crouched": 0.2,
+    "raids.extracted": 15
+  }
+}

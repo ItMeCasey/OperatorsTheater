@@ -1,0 +1,11 @@
+{
+  "group": "combat",
+  "order": 202,
+  "effect": "attribute.attack_speed",
+  "per_level": 0.02,
+  "base": 60,
+  "train": {
+    "kills.no_gun": 10,
+    "reloads": 2
+  }
+}

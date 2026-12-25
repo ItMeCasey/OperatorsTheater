@@ -1,0 +1,10 @@
+{
+  "group": "crafting",
+  "order": 602,
+  "effect": "safehouse.yield",
+  "per_level": 0.02,
+  "base": 100,
+  "train": {
+    "safehouse.crafted": 5
+  }
+}

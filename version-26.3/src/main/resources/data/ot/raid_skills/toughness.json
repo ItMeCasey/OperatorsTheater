@@ -1,0 +1,11 @@
+{
+  "group": "combat",
+  "order": 203,
+  "effect": "attribute.armor_toughness",
+  "per_level": 0.3,
+  "base": 80,
+  "train": {
+    "hits.stopped_by_armor": 2,
+    "hits.taken": 3
+  }
+}

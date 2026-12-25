@@ -1,0 +1,10 @@
+{
+  "group": "trading",
+  "order": 703,
+  "effect": "exchange.buy_price",
+  "per_level": 0.015,
+  "base": 150,
+  "train": {
+    "money.spent": 0.02
+  }
+}

@@ -6,6 +6,7 @@ import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.RaidWorld;
+import com.itmecasey.ot.api.Theater;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +34,8 @@ public final class Safehouse {
     }
 
     public static void init() {
+        Theater.provides(Desk.CRAFT_TIME);
+        Theater.provides(Desk.YIELD);
         BarelyCoreEvents.reloadListener(Ids.id("safehouse"), new SafehouseData());
         BarelyCorePayloads.playToClient(DeskPayload.TYPE, DeskPayload.CODEC, (payload, player) -> Desk.onScreen.accept(payload));
         BarelyCorePayloads.playToServer(DeskAction.TYPE, DeskAction.CODEC, Desk::act);

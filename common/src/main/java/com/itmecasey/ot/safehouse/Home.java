@@ -254,8 +254,18 @@ public final class Home {
 
     /** The parts must have been paid, water with {@link #drink}. */
     public void start(Catalog catalog, String station, Catalog.Job job, long now) {
-        work.put(station, new Work(job.id(), now + duration(catalog, station, job)));
+        start(catalog, station, job, now, 0);
+    }
+
+    /** As above, by someone whose skill takes a share off the time. */
+    public void start(Catalog catalog, String station, Catalog.Job job, long now, double faster) {
+        work.put(station, new Work(job.id(), now + quickened(duration(catalog, station, job), faster)));
         tick(catalog, now);
+    }
+
+    /** A time with a share such as 0.2 taken off it. */
+    public static long quickened(long millis, double faster) {
+        return Math.round(millis * (1 - Math.clamp(faster, 0, .9)));
     }
 
     /** The finished work of a station, which is then free; null when there is none. */

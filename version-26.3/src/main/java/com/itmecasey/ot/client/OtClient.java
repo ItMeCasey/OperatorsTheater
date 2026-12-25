@@ -32,6 +32,7 @@ public final class OtClient {
     }
 
     public static void init() {
+        ProgressTabs.init();
         Raids.onTerminal = TerminalScreen::show;
         Desk.onScreen = DeskScreen::show;
         Raids.onRaid = payload -> {

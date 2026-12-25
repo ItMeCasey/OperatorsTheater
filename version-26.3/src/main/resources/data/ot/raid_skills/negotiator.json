@@ -1,0 +1,11 @@
+{
+  "group": "trading",
+  "order": 701,
+  "effect": "raid.extract_price",
+  "per_level": 0.03,
+  "base": 80,
+  "train": {
+    "money.spent": 0.02,
+    "raids.extracted": 10
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "group": "physical",
+  "order": 6,
+  "effect": "attribute.safe_fall_distance",
+  "per_level": 0.3,
+  "base": 100,
+  "train": {
+    "distance.fall": 3
+  }
+}

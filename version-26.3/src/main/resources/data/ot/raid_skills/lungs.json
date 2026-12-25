@@ -1,0 +1,10 @@
+{
+  "group": "physical",
+  "order": 8,
+  "effect": "attribute.oxygen_bonus",
+  "per_level": 0.25,
+  "base": 60,
+  "train": {
+    "distance.swim": 1
+  }
+}

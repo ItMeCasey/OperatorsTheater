@@ -1,0 +1,10 @@
+{
+  "group": "crafting",
+  "order": 601,
+  "effect": "safehouse.craft_time",
+  "per_level": 0.03,
+  "base": 80,
+  "train": {
+    "safehouse.crafted": 5
+  }
+}

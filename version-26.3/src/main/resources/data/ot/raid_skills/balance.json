@@ -1,0 +1,11 @@
+{
+  "group": "physical",
+  "order": 9,
+  "effect": "attribute.knockback_resistance",
+  "per_level": 0.02,
+  "base": 60,
+  "train": {
+    "hits.taken": 4,
+    "damage.taken": 0.5
+  }
+}

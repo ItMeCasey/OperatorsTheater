@@ -2,6 +2,7 @@ package com.itmecasey.ot.safehouse;
 
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.ModInfo;
+import com.itmecasey.ot.api.Theater;
 import com.itmecasey.ot.safehouse.DeskPayload.Row;
 import com.itmecasey.ot.safehouse.Home.Answer;
 import java.util.ArrayList;
@@ -31,6 +32,9 @@ public final class Desk {
     static final String FLAT = "flat";
     private static final double REACH = 8;
     private static final int PAGE = 54;
+    /** What the player's skills can do for a station's work. */
+    static final String CRAFT_TIME = "safehouse.craft_time";
+    static final String YIELD = "safehouse.yield";
 
     private record Viewer(String station, BlockPos at, DeskPayload sent) {
     }
@@ -90,6 +94,10 @@ public final class Desk {
 
     private static boolean near(ServerPlayer player, BlockPos at) {
         return player.isAlive() && Safehouse.inside(player) && player.position().distanceToSqr(Vec3.atCenterOf(at)) < REACH * REACH;
+    }
+
+    private static double bonus(ServerPlayer player, String effect) {
+        return Theater.bonus(player.level().getServer(), player.getUUID(), effect);
     }
 
     // ---- what is paid ----
@@ -236,7 +244,7 @@ public final class Desk {
                 if (job.tier() <= home.works(catalog, station) && BuiltInRegistries.ITEM.containsKey(Identifier.parse(job.makes()))) {
                     Component made = job.count() > 1 ? text("count", name(job.makes()), job.count()) : name(job.makes());
                     boolean can = owner && affords(player, house, job.parts());
-                    rows.add(row(made, time(home.duration(catalog, station, job)), can ? "job:" + job.id() : ""));
+                    rows.add(row(made, time(Home.quickened(home.duration(catalog, station, job), bonus(player, CRAFT_TIME))), can ? "job:" + job.id() : ""));
                     costs(rows, player, house, job.parts());
                 }
             }
@@ -305,7 +313,7 @@ public final class Desk {
             Catalog.Job job = s.job(what.substring(4));
             if (home.canStart(catalog, station, job) == Answer.OK && affords(player, house, job.parts())) {
                 pay(player, house, job.parts());
-                home.start(catalog, station, job, now);
+                home.start(catalog, station, job, now, bonus(player, CRAFT_TIME));
             }
         } else if (what.equals("send") && station.equals(Home.SCOUTS) && home.tier(station) > 0 && !home.work().containsKey(station)) {
             Map<String, Integer> cost = home.tripCost(catalog);
@@ -321,7 +329,10 @@ public final class Desk {
         } else if (what.equals("take")) {
             Catalog.Job job = home.take(catalog, station, now);
             if (job != null && BuiltInRegistries.ITEM.containsKey(Identifier.parse(job.makes()))) {
-                ItemStack made = new ItemStack(item(job.makes()), job.count());
+                // a share over the whole count is the chance of one more
+                double count = job.count() * (1 + bonus(player, YIELD));
+                ItemStack made = new ItemStack(item(job.makes()), (int) count + (player.getRandom().nextDouble() < count % 1 ? 1 : 0));
+                Theater.addStat(player.getUUID(), "safehouse.crafted", 1);
                 if (!player.getInventory().add(made)) {
                     // no room: it lies at their feet
                     player.spawnAtLocation(player.level(), made);

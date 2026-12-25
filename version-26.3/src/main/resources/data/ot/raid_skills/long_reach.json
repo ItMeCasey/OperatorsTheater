@@ -1,0 +1,11 @@
+{
+  "group": "searching",
+  "order": 402,
+  "effect": "attribute.block_interaction_range",
+  "per_level": 0.1,
+  "base": 80,
+  "train": {
+    "searched.containers": 3,
+    "searched.bodies": 5
+  }
+}

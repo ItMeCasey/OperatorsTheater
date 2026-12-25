@@ -1,0 +1,11 @@
+{
+  "group": "physical",
+  "order": 1,
+  "effect": "armory.legs",
+  "per_level": 0.03,
+  "base": 100,
+  "train": {
+    "distance.sprint": 0.2,
+    "distance.walk": 0.03
+  }
+}

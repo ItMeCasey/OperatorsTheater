@@ -1,0 +1,10 @@
+{
+  "group": "combat",
+  "order": 201,
+  "effect": "attribute.attack_damage",
+  "per_level": 0.03,
+  "base": 60,
+  "train": {
+    "kills.no_gun": 20
+  }
+}

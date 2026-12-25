@@ -1,0 +1,10 @@
+{
+  "group": "medical",
+  "order": 503,
+  "effect": "infirmary.medicine_strength",
+  "per_level": 0.03,
+  "base": 80,
+  "train": {
+    "medicine.used": 10
+  }
+}

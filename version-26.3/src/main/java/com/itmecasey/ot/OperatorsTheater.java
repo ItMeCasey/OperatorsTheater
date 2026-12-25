@@ -33,6 +33,7 @@ public final class OperatorsTheater {
         Enemies.init();
         FactionDesk.init();
         RaidStats.init();
+        com.itmecasey.ot.progress.Progress.init();
         RaidTasks.init();
         ScriptGame.init();
         // before the maps, which let go of their plots when the server stops

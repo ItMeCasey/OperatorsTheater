@@ -1,0 +1,10 @@
+{
+  "group": "medical",
+  "order": 501,
+  "effect": "health.regen",
+  "per_level": 0.1,
+  "base": 80,
+  "train": {
+    "healing.health": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "group": "weapons",
+  "order": 104,
+  "effect": "armory.sway.smg",
+  "per_level": 0.025,
+  "base": 100,
+  "train": {
+    "class.smg.hits": 3,
+    "class.smg.kills": 10,
+    "class.smg.shots": 0.2
+  }
+}

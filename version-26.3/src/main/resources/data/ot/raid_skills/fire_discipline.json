@@ -1,0 +1,11 @@
+{
+  "group": "combat",
+  "order": 205,
+  "effect": "attribute.burning_time",
+  "per_level": 0.05,
+  "base": 60,
+  "train": {
+    "damage.taken": 0.5,
+    "raids.extracted": 10
+  }
+}

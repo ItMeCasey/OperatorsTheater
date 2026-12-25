@@ -1,0 +1,11 @@
+{
+  "group": "weapons",
+  "order": 102,
+  "effect": "armory.sway",
+  "per_level": 0.015,
+  "base": 150,
+  "train": {
+    "shots.headshot": 3,
+    "time.crouched": 0.1
+  }
+}

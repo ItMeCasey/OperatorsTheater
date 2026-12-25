@@ -1,0 +1,10 @@
+{
+  "group": "stealth",
+  "order": 301,
+  "effect": "attribute.sneaking_speed",
+  "per_level": 0.02,
+  "base": 60,
+  "train": {
+    "distance.crouch": 0.5
+  }
+}
