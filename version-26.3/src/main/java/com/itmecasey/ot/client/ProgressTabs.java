@@ -239,6 +239,8 @@ final class ProgressTabs {
     }
 
     private static Component item(String path) {
-        return Component.translatable("item.oa." + path);
+        // a gun by its name, not by the part it is built on; anything else as the item it is
+        int end = path.indexOf('_');
+        return Component.translatableWithFallback("gun.oa." + (end < 0 ? path : path.substring(0, end)), path);
     }
 }
