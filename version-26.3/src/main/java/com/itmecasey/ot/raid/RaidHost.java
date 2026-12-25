@@ -78,6 +78,11 @@ public final class RaidHost {
         return squad;
     }
 
+    /** How many are in raids or about to be: everybody whose raid is not over for them. */
+    static int players() {
+        return (int) RAIDS.values().stream().flatMap(raid -> raid.members.values().stream()).filter(member -> !member.done).count();
+    }
+
     /** False when the raid cannot run here. Players who cannot come along are left out. */
     public static boolean start(MinecraftServer server, Ticket ticket) {
         ServerLevel level = level(server, ticket.map());

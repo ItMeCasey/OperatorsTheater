@@ -24,6 +24,8 @@ public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, L
             ByteBufCodecs.BOOL, Person::flag, ByteBufCodecs.BOOL, Person::invited, Person::new);
     }
 
+    /** In place of the countdown: the squad waits and the server's raids are full. */
+    public static final int FULL = -2;
     public static final Type<TerminalPayload> TYPE = new Type<>(Ids.id("terminal"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalPayload> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, TerminalPayload::open,
         MapInfo.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::maps, ByteBufCodecs.STRING_UTF8, TerminalPayload::picked, Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::squad,

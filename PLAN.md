@@ -166,7 +166,9 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Weather and ambience** come from `raid_mood/<map>.json`: weighted weather, one drawn per raid and shown to its players only, and sounds of the game heard now and then from around them.
 
-**Load test:** `OT_LOAD=12 python scripts/server_check.py` runs that many full raids and prints the tick times. Not run yet.
+**Load test:** `OT_LOAD=cap python scripts/server_check.py` fills raids up to `maxPlayersInRaids` and prints the tick times; a number instead of `cap` opens that many full raids. 12 full raids with 128 players took 89.8 ms a tick.
+
+**Most players in raids:** `maxPlayersInRaids` in `ot-common.toml`, 20. Squads beyond it wait, and the terminal says Raids Full.
 
 **Locked rooms:** each map has a vault (safes) and a store (gear), a small strongroom with a `locked_door` that only its key opens; once opened it stays unlocked for the raid. Each key lies somewhere on the map in half the raids. Their loot spots are in areas without limits, so every raid fills them.
 

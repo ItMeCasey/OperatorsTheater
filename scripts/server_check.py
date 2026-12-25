@@ -43,7 +43,7 @@ def main():
     for jar in filter(None, os.environ.get("OT_TEST_MODS", "").split(os.pathsep)):
         (work / "mods").mkdir(exist_ok=True)
         shutil.copy(jar, work / "mods")
-    # the load test (OT_LOAD=<raids>) is one run of its own
+    # the load test (OT_LOAD=cap or a number of raids) is one run of its own
     ok = run(folder, False) and (bool(os.environ.get("OT_LOAD")) or run(folder, True))
     print("SERVER PASS" if ok else f"SERVER FAIL (logs in {folder.name}/build)")
     sys.exit(0 if ok else 1)

@@ -129,4 +129,24 @@ class LobbyTest {
         assertEquals(List.of(List.of(List.of(a, b), List.of(e))), launched);
         assertTrue(lobby.countdown(c) > 0);
     }
+
+    @Test
+    void squadsWaitWhileTheServersRaidsAreFull() {
+        int[] room = {0};
+        java.util.List<java.util.List<UUID>> gone = new java.util.ArrayList<>();
+        Lobby capped = new Lobby(map -> new Lobby.Limits(1, 1, 1, 100), (map, squads) -> gone.addAll(squads), () -> room[0]);
+        UUID one = UUID.randomUUID();
+        capped.pick(one, "solo");
+        capped.ready(one, true);
+        for (int tick = 0; tick < 200; tick++) {
+            capped.tick();
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(gone.isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(capped.full(one));
+        room[0] = 1;
+        for (int tick = 0; tick < 100; tick++) {
+            capped.tick();
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(java.util.List.of(one)), gone);
+    }
 }
