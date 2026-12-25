@@ -53,6 +53,7 @@ Spend: ElevenLabs credits (voice lines)
 - [~] Load test with several full raids at once: written, not run (w:2)
 - [~] Locked rooms, keys and safes, two rooms on each of the six maps; maps pass their walk-through checks, doors and keys not yet tried in a game (w:3)
 - [~] Raid world type, its starting room and the question other mods ask; compiled only (w:3)
+- [~] Raid clock with day and night times, night sky, enemies and rewards; compiled only (w:3)
 
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)

@@ -1,6 +1,10 @@
 package com.itmecasey.ot.enemy;
 
+import com.itmecasey.ot.raid.Night;
+import com.itmecasey.ot.raid.RaidHost;
 import java.util.ArrayList;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,8 +53,10 @@ import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -120,6 +126,60 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(LOOK, 0);
+        data.define(GEAR, (byte) 0);
+    }
+
+    private static final EntityDataAccessor<Byte> GEAR = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.BYTE);
+    static final int FLASHLIGHT = 1;
+    private static final DustParticleOptions BEAM = new DustParticleOptions(0xFFF4D0, .9F);
+    private static final DustParticleOptions DOT = new DustParticleOptions(0xFF2020, .25F);
+    static final int LASER = 2;
+    static final int AIMING = 4;
+
+    /** At night some have a flashlight, some a laser; which ones is always the same for one of them. */
+    private void equipNight() {
+        Night night = RaidHost.night(level(), position());
+        int gear = 0;
+        if (night != null) {
+            long bits = getUUID().getLeastSignificantBits();
+            gear = (Math.floorMod(bits, 1000) < night.flashlights() * 1000 ? FLASHLIGHT : 0) | (Math.floorMod(bits >>> 20, 1000) < night.lasers() * 1000 ? LASER : 0)
+                | (getTarget() != null ? AIMING : 0);
+        }
+        entityData.set(GEAR, (byte) gear);
+    }
+
+    /** What is seen of a flashlight or a laser is drawn by each client for itself. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide()) {
+            if ((tickCount + getId()) % 10 == 0) {
+                equipNight();
+            }
+            return;
+        }
+        int gear = entityData.get(GEAR);
+        if (gear == 0 || (tickCount + getId()) % 2 != 0 || !isAlive()) {
+            return;
+        }
+        Vec3 from = getEyePosition().add(0, -.25, 0);
+        Vec3 way = Vec3.directionFromRotation(getXRot(), getYHeadRot());
+        Vec3 end = level().clip(new ClipContext(from, from.add(way.scale(24)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, this)).getLocation();
+        if ((gear & FLASHLIGHT) != 0) {
+            Vec3 lens = from.add(way.scale(.8));
+            Vec3 spot = end.subtract(way.scale(.1));
+            level().addParticle(ParticleTypes.END_ROD, lens.x, lens.y, lens.z, 0, 0, 0);
+            for (int i = 0; i < 3; i++) {
+                level().addParticle(BEAM, spot.x + random.nextGaussian() * .3, spot.y + random.nextGaussian() * .3, spot.z + random.nextGaussian() * .3, 0, 0, 0);
+            }
+        }
+        if ((gear & LASER) != 0 && (gear & AIMING) != 0) {
+            double length = end.distanceTo(from);
+            for (double along = 1; along < length; along += .5) {
+                Vec3 at = from.add(way.scale(along));
+                level().addParticle(DOT, at.x, at.y, at.z, 0, 0, 0);
+            }
+        }
     }
 
     @Override
@@ -265,8 +325,14 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (other == getTarget()) {
             return distance < sight() * 1.35 && getSensing().hasLineOfSight(other);
         }
-        int light = seesInDark() ? 15 : level().getMaxLocalRawBrightness(other.blockPosition());
-        double far = sight() * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1)
+        Night night = RaidHost.night(level(), position());
+        int light = seesInDark() ? 15 : night == null ? level().getMaxLocalRawBrightness(other.blockPosition())
+            : Math.max(level().getBrightness(LightLayer.BLOCK, other.blockPosition()), level().getBrightness(LightLayer.SKY, other.blockPosition()) - night.darkness());
+        if (night != null && (entityData.get(GEAR) & FLASHLIGHT) != 0 && distance < night.reach()
+            && other.getEyePosition().subtract(getEyePosition()).normalize().dot(Vec3.directionFromRotation(0, getYHeadRot())) > .8) {
+            light = 15;
+        }
+        double far = sight() * (night == null || seesInDark() ? 1 : night.sight()) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1)
             * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;

@@ -5,6 +5,7 @@ import com.itmecasey.barelycore.api.client.screen.CoreScreen;
 import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
+import com.itmecasey.ot.raid.RaidClock;
 import com.itmecasey.ot.raid.TerminalAction;
 import com.itmecasey.ot.raid.TerminalAction.Kind;
 import com.itmecasey.ot.raid.TerminalPayload;
@@ -12,6 +13,7 @@ import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -32,6 +34,9 @@ public final class TerminalScreen extends CoreScreen {
     private TerminalPayload now;
     private TextButton ready;
     private TextButton leave;
+    private TextButton day;
+    private TextButton night;
+    private static final String NIGHT = "@night";
 
     public TerminalScreen(TerminalPayload now) {
         super(Component.translatable("block.ot.raid_terminal"), WIDTH, HEIGHT);
@@ -64,7 +69,19 @@ public final class TerminalScreen extends CoreScreen {
     }
 
     private MapInfo picked() {
-        return now.maps().stream().filter(map -> map.id().equals(now.picked())).findFirst().orElse(null);
+        return now.maps().stream().filter(map -> map.id().equals(pickedMap())).findFirst().orElse(null);
+    }
+
+    private String pickedMap() {
+        return atNight() ? now.picked().substring(0, now.picked().length() - NIGHT.length()) : now.picked();
+    }
+
+    private boolean atNight() {
+        return now.picked().endsWith(NIGHT);
+    }
+
+    private void pick(String map, boolean night) {
+        send(new TerminalAction(Kind.PICK, night ? map + NIGHT : map, me()));
     }
 
     private static void send(TerminalAction action) {
@@ -76,8 +93,8 @@ public final class TerminalScreen extends CoreScreen {
         int x = panelLeft();
         int y = panelTop();
         addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP, text("maps"), () -> now.maps().stream()
-            .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(now.picked()), leader())).toList(),
-            row -> send(new TerminalAction(Kind.PICK, now.maps().get(row).id(), me()))));
+            .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(pickedMap()), leader())).toList(),
+            row -> pick(now.maps().get(row).id(), atNight())));
         addRenderableWidget(new RowList(x + PEOPLE, y + TOP, PEOPLE_WIDTH, SQUAD_HEIGHT, text("squad"), () -> now.squad().stream()
             .map(person -> new RowList.Row(Component.literal(person.name()), person.flag() ? text("is_ready") : Component.empty(), false, false)).toList(), row -> {
             }));
@@ -89,6 +106,9 @@ public final class TerminalScreen extends CoreScreen {
                 }));
         ready = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - TextButton.HEIGHT, INFO_WIDTH, text("ready"),
             () -> send(TerminalAction.of(isReady() ? Kind.NOT_READY : Kind.READY))));
+        int half = (INFO_WIDTH - 4) / 2;
+        day = addRenderableWidget(new TextButton(x + INFO, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), false)));
+        night = addRenderableWidget(new TextButton(x + INFO + half + 4, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), true)));
         leave = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - 2 * TextButton.HEIGHT - 4, INFO_WIDTH, text("leave"), () -> send(TerminalAction.of(Kind.LEAVE))));
     }
 
@@ -98,6 +118,13 @@ public final class TerminalScreen extends CoreScreen {
         ready.setMessage(text(isReady() ? "not_ready" : "ready"));
         ready.active = map != null && now.squad().size() <= map.squadSize();
         ready.visible = ready.active;
+        for (TextButton button : List.of(day, night)) {
+            boolean late = button == night;
+            Component time = Component.literal(RaidClock.text(late ? (now.time() + 720) % 1440 : now.time()));
+            button.setMessage(late == atNight() ? time.copy().withStyle(ChatFormatting.UNDERLINE) : time);
+            button.visible = map != null;
+            button.active = map != null && leader();
+        }
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
     }

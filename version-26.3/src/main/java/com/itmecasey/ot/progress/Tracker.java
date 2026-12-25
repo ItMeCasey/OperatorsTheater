@@ -77,7 +77,7 @@ public final class Tracker {
     public static void add(UUID player, String key, double amount) {
         if (counting() && amount > 0) {
             Records.get(server).add(player, key, amount);
-            Skills.learn(server, player, key, amount);
+            Skills.learn(server, player, key, amount * RaidHost.experience(player));
         }
     }
 

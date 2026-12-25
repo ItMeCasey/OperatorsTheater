@@ -50,14 +50,14 @@ public final class Terminals {
     }
 
     private static Lobby.@Nullable Limits limits(String map) {
-        Identifier id = Identifier.tryParse(map);
+        Identifier id = Identifier.tryParse(Ticket.map(map));
         MapSettings settings = id == null ? null : SettingsLoader.all().get(id);
         return settings == null ? null : new Lobby.Limits(settings.squads(), settings.squadSize(), settings.players(), Math.max(1, settings.countdown() * 20));
     }
 
     /** Where a raid runs is decided here. For now that is always this server. */
     private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(map), squads))) {
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT)))) {
             squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
                 .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
         }
@@ -138,7 +138,7 @@ public final class Terminals {
         UUID me = player.getUUID();
         Squad squad = lobby.squad(me);
         List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> new MapInfo(map.getKey().toString(),
-            map.getValue().minutes(), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()))).toList();
+            map.getValue().minutes(), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT))).toList();
         List<Person> members = squad.members().stream().map(id -> new Person(id, name(server, id), squad.isReady(id), false)).toList();
         List<Person> others = server.getPlayerList().getPlayers().stream().filter(other -> !squad.members().contains(other.getUUID()) && !RaidHost.inRaid(other.getUUID()))
             .map(other -> new Person(other.getUUID(), other.getGameProfile().name(), lobby.squad(other.getUUID()).leader().equals(other.getUUID())
@@ -146,7 +146,8 @@ public final class Terminals {
             .sorted(Comparator.comparing((Person other) -> !other.flag()).thenComparing(Person::name, String.CASE_INSENSITIVE_ORDER)).limit(100).toList();
         // whole seconds, so that a countdown does not send every time
         int countdown = lobby.countdown(me);
-        return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20);
+        return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20,
+            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false));
     }
 
     private static String name(MinecraftServer server, UUID id) {
