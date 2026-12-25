@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 
 /**
  * Squads, and the raids they are waiting for. Squads that are ready for the same map while its countdown runs go into the same raid. It
@@ -31,8 +32,16 @@ public final class Lobby {
     private final Function<String, Limits> limits;
     private final BiConsumer<String, List<List<UUID>>> launch;
 
-    /** {@code limits} gives null for a map that cannot be played. */
+    /** How many more players may go into raids now. */
+    private final IntSupplier room;
+
     public Lobby(Function<String, Limits> limits, BiConsumer<String, List<List<UUID>>> launch) {
+        this(limits, launch, () -> Integer.MAX_VALUE);
+    }
+
+    /** {@code limits} gives null for a map that cannot be played. */
+    public Lobby(Function<String, Limits> limits, BiConsumer<String, List<List<UUID>>> launch, IntSupplier room) {
+        this.room = room;
         this.limits = limits;
         this.launch = launch;
     }
@@ -121,6 +130,11 @@ public final class Lobby {
         return raid != null && raid.squads.contains(squad) ? raid.ticks : -1;
     }
 
+    /** Whether the player's squad waits and would not get in now because the server's raids are full. */
+    public boolean full(UUID player) {
+        return countdown(player) >= 0 && squad(player).members.size() > room.getAsInt();
+    }
+
     public int waiting(String map) {
         Waiting raid = waiting.get(map);
         return raid == null ? 0 : raid.squads.size();
@@ -133,14 +147,16 @@ public final class Lobby {
                 waiting.remove(entry.getKey());
             } else if (--raid.ticks <= 0) {
                 Limits limit = limits.apply(entry.getKey());
-                List<Squad> going = limit == null ? List.of() : fitting(raid.squads, limit);
+                int free = room.getAsInt();
+                List<Squad> going = limit == null ? List.of() : fitting(raid.squads, limit, free);
                 raid.squads.removeAll(going);
                 if (limit == null) {
                     raid.squads.forEach(squad -> squad.ready.clear());
                     raid.squads.clear();
                 } else {
                     // squads that did not fit wait for the next raid
-                    raid.ticks = limit.countdown;
+                    // those held back because the raids are full go soon after there is room
+                    raid.ticks = raid.squads.stream().anyMatch(squad -> squad.members.size() > free - players(going)) ? Math.min(limit.countdown, FULL_COUNTDOWN) : limit.countdown;
                 }
                 List<List<UUID>> players = going.stream().map(squad -> List.copyOf(squad.members)).toList();
                 going.forEach(squad -> squad.ready.clear());
@@ -156,10 +172,10 @@ public final class Lobby {
     }
 
     /** The longest waiting go first; one that is too big for what is left lets smaller ones past. */
-    private static List<Squad> fitting(List<Squad> waiting, Limits limit) {
+    private static List<Squad> fitting(List<Squad> waiting, Limits limit, int free) {
         List<Squad> going = new ArrayList<>();
         for (Squad squad : waiting) {
-            if (going.size() < limit.squads && players(going) + squad.members.size() <= limit.players) {
+            if (going.size() < limit.squads && players(going) + squad.members.size() <= Math.min(limit.players, free)) {
                 going.add(squad);
             }
         }

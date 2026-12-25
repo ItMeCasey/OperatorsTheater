@@ -296,6 +296,7 @@ def egg(base=(104, 96, 76), spot=(126, 62, 46)):
 GROUPS = {"stray": ([person(**p) for p in PEOPLE], egg()), "warden": ([soldier(**p) for p in SOLDIERS], egg((78, 86, 54), (168, 34, 30))),
           "crow": ([soldier(**p, camo=GRAY, band=None, crow=(28, 28, 32)) for p in CROWS], egg((106, 110, 114), (28, 29, 31))),
           "black_guard": ([soldier(**p, camo=BLACK, band=None, boots=(16, 16, 18)) for p in CROWS], egg((28, 29, 31), (58, 61, 66))),
+          "hunter": ([], egg((58, 66, 40), (138, 122, 80))),
           "foreman": ([], egg((90, 70, 48), (192, 138, 42))),
           "foreman_guard": ([soldier(**p, camo=COVERALLS, band=None) for p in CROWS[2:]], egg((60, 74, 90), (192, 138, 42))),
           "jack": ([], egg((42, 36, 32), (192, 138, 42))),

@@ -37,5 +37,6 @@
     ]
   },
   "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[100, 41, 55], [262, 41, 55]]}},
-  "conductor": {"least": 1, "most": 1, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[180, 41, 43]]}}
+  "conductor": {"least": 1, "most": 1, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[180, 41, 43]]}},
+  "hunters": {"least": 1, "most": 1, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.5, "at": [[406, 54, 24]]}}
 }

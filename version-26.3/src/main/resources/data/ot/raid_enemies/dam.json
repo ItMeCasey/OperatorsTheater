@@ -37,5 +37,6 @@
     ]
   },
   "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[12, 64, 450], [245, 64, 450]]}},
-  "varga": {"least": 5, "most": 7, "small": 1, "band": 7, "around": 0, "respawn": 0, "arrives": {"chance": 0.3, "at": [[128, 104, 208]]}}
+  "varga": {"least": 5, "most": 7, "small": 1, "band": 7, "around": 0, "respawn": 0, "arrives": {"chance": 0.3, "at": [[128, 104, 208]]}},
+  "hunters": {"least": 1, "most": 3, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.5, "at": [[65, 97, 163], [157, 105, 200], [163, 99, 68], [215, 107, 183], [55, 100, 75], [226, 104, 406]]}}
 }

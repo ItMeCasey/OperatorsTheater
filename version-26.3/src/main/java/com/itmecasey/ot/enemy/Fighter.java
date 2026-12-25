@@ -233,7 +233,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     /** What they think of somebody, null for whoever does not matter to them. */
     public @Nullable Attitude attitude(LivingEntity other) {
-        if (other == this || friend(other) || !other.isAlive() || !(level() instanceof ServerLevel level)) {
+        // the others leave the snipers be, and the snipers them
+        if (other == this || friend(other) || other instanceof Hunter || this instanceof Hunter && other instanceof Fighter || !other.isAlive() || !(level() instanceof ServerLevel level)) {
             return null;
         }
         if (other instanceof Player player && (player.isCreative() || player.isSpectator())) {
@@ -306,6 +307,10 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        // what a sniper sends past somebody does not hurt them
+        if (source.getEntity() instanceof Hunter && !(this instanceof Hunter)) {
+            return false;
+        }
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && isAlive()) {
             LivingEntity by = source.getEntity() instanceof LivingEntity one ? one : null;

@@ -38,5 +38,6 @@
     ]
   },
   "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[20, 64, 50], [20, 64, 66]]}},
-  "foreman": {"least": 3, "most": 3, "small": 3, "band": 3, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[72, 64, 131]]}}
+  "foreman": {"least": 3, "most": 3, "small": 3, "band": 3, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[72, 64, 131]]}},
+  "hunters": {"least": 1, "most": 3, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.5, "at": [[158, 73, 131], [119, 73, 180], [100, 73, 108], [193, 73, 180], [262, 78, 165], [173, 71, 308]]}}
 }

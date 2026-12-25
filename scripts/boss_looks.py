@@ -273,6 +273,37 @@ def conductor():
     return b
 
 
+# the snipers: no side, only a suit of rags to lie unseen in, each in the colors they picked
+GHILLIE = [((62, 74, 40), (44, 52, 28), (104, 94, 56)), ((146, 122, 72), (112, 92, 52), (176, 154, 96)), ((92, 92, 88), (64, 66, 64), (126, 118, 102))]
+
+
+def hunter(which):
+    base, deep, light = GHILLIE[which]
+    b = Boss(61 + which, skin=(188, 148, 118), hair=deep, beard=0, coat=base, shirt=deep, trousers=base, boots=(40, 34, 26), open_coat=False, gloves=deep)
+    # paint across the face
+    for x, y in ((0, 3), (1, 3), (2, 4), (5, 5), (6, 5), (7, 4), (0, 6), (3, 5)):
+        b.paint("head", "front", x, y, 1, 1, deep)
+    for part in ("jacket", "right_sleeve", "left_sleeve", "right_pants", "left_pants"):
+        for side in ("front", "back", "right", "left"):
+            u, v, w, h = face(part, side)
+            for y in range(h):
+                for x in range(w):
+                    if b.rng.random() < .35:
+                        b.skin.dot(part, side, x, y, light if b.rng.random() < .5 else deep, .1)
+    # strips hang ragged: every other texel of their lower ends is missing
+    rags = lambda side, x, y, w, h: False if y == h - 1 and x % 2 else (light if (x * 3 + y) % 4 == 0 else deep if (x + y * 2) % 5 == 0 else None)
+    b.box("head", (-4.8, -9.5, -4.8), (10, 2, 10), base, rags)
+    b.box("head", (-5.4, -8, -4), (1, 10, 9), base, rags)
+    b.box("head", (4.4, -8, -4), (1, 10, 9), base, rags)
+    b.box("head", (-5, -8, 4.2), (10, 14, 1), base, rags)
+    b.box("body", (-5.5, -.5, 2.2), (11, 16, 1), deep, rags)
+    for arm, x in (("right_arm", -4), ("left_arm", -1.8)):
+        b.box(arm, (x, -3, -3), (6, 4, 6), base, rags)
+    for leg, x in (("right_leg", -2.6), ("left_leg", -2.4)):
+        b.box(leg, (x, 1, -2.5), (5, 6, 5), base, rags)
+    return b
+
+
 BOSSES = {f.__name__: f for f in (foreman, jack, ruth, dean, widow, sexton, powderman, varga, conductor)}
 
 if __name__ == "__main__":
@@ -284,3 +315,9 @@ if __name__ == "__main__":
         # the women have the narrow arms
         out.write_text(json.dumps({"slim": name in ("widow", "ruth"), "boxes": boss.parts}) + "\n", encoding="utf-8", newline="\n")
         print(name, len(boss.parts), "boxes, texture used to row", boss.v + boss.shelf)
+    out = ASSETS / "textures/entity/hunter"
+    out.mkdir(parents=True, exist_ok=True)
+    for which in range(len(GHILLIE)):
+        boss = hunter(which)
+        boss.image.save(out / f"{which + 1}.png")
+    (ASSETS / "boss_parts/hunter.json").write_text(json.dumps({"slim": False, "boxes": boss.parts}) + "\n", encoding="utf-8", newline="\n")

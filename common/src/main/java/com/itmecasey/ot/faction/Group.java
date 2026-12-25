@@ -9,6 +9,8 @@ public enum Group {
     WARDENS(Attitude.WARY, Attitude.HUNTED, Attitude.HOSTILE),
     CROWS(Attitude.HUNTED, Attitude.HOSTILE, Attitude.WARY),
     BLACK_GUARD(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    /** Snipers of no side, there for the kill. They shoot players, and only shoot near anybody else. */
+    HUNTERS(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
     /** The boss of the Factory with his guards. */
     FOREMAN(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
     /** The bosses of Harbor, Dam, Old Town, Quarry and Metro, with whoever is theirs. */

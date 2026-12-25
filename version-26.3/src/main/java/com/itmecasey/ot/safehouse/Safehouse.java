@@ -5,6 +5,7 @@ import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtConfig;
+import com.itmecasey.ot.RaidWorld;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.Set;
 import java.util.UUID;
@@ -113,6 +114,13 @@ public final class Safehouse {
 
     public static void leave(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
+        // a Raid world has nowhere else to be: leaving a friend's floor leads home
+        if (RaidWorld.is(server)) {
+            if (inside(player)) {
+                enter(player, player.getUUID());
+            }
+            return;
+        }
         Houses houses = Houses.of(server);
         Houses.Back back = houses.backs.get(player.getUUID());
         if (!inside(player) || back == null) {

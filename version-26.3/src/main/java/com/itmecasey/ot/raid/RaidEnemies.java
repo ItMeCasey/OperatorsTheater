@@ -179,6 +179,7 @@ final class RaidEnemies {
             }
         }
         expect(found, random);
+        perch(found, random);
     }
 
     /** Draws whether the boss of this map is at home. */
@@ -195,6 +196,18 @@ final class RaidEnemies {
             } else {
                 waiting.add(new Band(group, at.get(random.nextInt(at.size())), count));
             }
+        }
+    }
+
+    /** Draws whether snipers are out, and which of the high spots they have taken, one to a spot. */
+    private void perch(Map<String, Strength> found, Random random) {
+        Strength strength = found.get(Group.HUNTERS.id());
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
+            List<Vec3> spots = new ArrayList<>(strength.arrives.get().at);
+            Collections.shuffle(spots, random);
+            int count = Math.min(spots.size(), random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1));
+            crowds.put(Group.HUNTERS, new Crowd(strength, count));
+            spots.subList(0, count).forEach(spot -> waiting.add(new Band(Group.HUNTERS, spot, 1)));
         }
     }
 
@@ -373,6 +386,7 @@ final class RaidEnemies {
             case WARDENS -> OtContent.WARDEN;
             case CROWS -> OtContent.CROW;
             case BLACK_GUARD -> OtContent.BLACK_GUARD;
+            case HUNTERS -> OtContent.HUNTER;
             case FOREMAN -> OtContent.FOREMAN;
             case MARLOWES -> OtContent.JACK;
             case VARGA -> OtContent.VARGA;

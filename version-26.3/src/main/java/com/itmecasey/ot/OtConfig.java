@@ -11,6 +11,8 @@ public final class OtConfig {
     public static Supplier<Double> bossChance = () -> 1.0;
     public static Supplier<Boolean> safehouse = () -> true;
 
+    public static Supplier<Integer> maxRaidPlayers = () -> 20;
+
     private OtConfig() {
     }
 
@@ -19,8 +21,9 @@ public final class OtConfig {
         askFaction = b.comment("Show the faction screen to a player of no faction who joins.").define("askFactionOnJoin", true);
         changeScrip = b.comment("What changing faction costs with Operator's Exchange, in scrip.").define("changeFactionScrip", 3000, 0, 1_000_000);
         changeEmeralds = b.comment("What it costs without, in emeralds.").define("changeFactionEmeralds", 64, 0, 2304);
-        bossChance = b.comment("How often bosses and the Black Guard are there, as a factor on each map's own chance. 0 turns them off.").define("bossChance", 1.0, 0.0, 10.0);
+        bossChance = b.comment("How often bosses, snipers and the Black Guard are there, as a factor on each map's own chance. 0 turns them off.").define("bossChance", 1.0, 0.0, 10.0);
         safehouse = b.comment("Every player's own Safehouse. Off for servers that only want raids.").define("safehouse", true);
+        maxRaidPlayers = b.comment("How many players can be in raids on this server at once. Squads beyond it wait.").define("maxPlayersInRaids", 20, 1, 1000);
         b.register();
     }
 }

@@ -122,6 +122,13 @@ In the mod every clip is a sound of its own, such as `ot:voice.foreman.spot_1`, 
 - **Fighting:** the best aim, they never run and never speak. They cover, go around the side and throw grenades, and they hunt everybody, walking from the way in across the map.
 - **Settings:** `black_guard` in `data/ot/raid_enemies/<map>.json`: how many, the chance, the minutes and the ways in.
 
+## Hunters, as built
+Asked for by Casey, 2026-12-25: snipers up high, of no side, there only for the kill.
+- **Who they shoot:** every player, whatever the faction. Nobody else: whoever of the other groups comes within 16 blocks gets a shot into the ground beside them and moves off (those who never leave their spot stay and are shot at again). Their shots do not hurt the others, and the others do not attack them.
+- **Fighting:** they never leave their spot, see 112 blocks, take a second and a half before the first shot, and fire one or two accurate rounds at a time. No voice.
+- **Gear:** a long rifle (AP-30, plain or suppressed) and a soft vest, under a ghillie suit in one of three colors.
+- **Where:** up to 3 on a map (1 in Metro), in half of the raids, on high spots players can get to. `hunters` in `data/ot/raid_enemies/<map>.json`.
+
 ## The Foreman, as built
 - **Where and how often:** in the boiler house of the Factory, in one raid of three. He has two guards and does not come back once dead.
 - **The Foreman:** 50 health, a heavy helmet with a face shield, level 5 plates and a sledgehammer. Once he sees somebody he cuts the power: the lamps within 48 blocks go out for the rest of the raid, and while he lives it is dark around him. He and his guards see in the dark.

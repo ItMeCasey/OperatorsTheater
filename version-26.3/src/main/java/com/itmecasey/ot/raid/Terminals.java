@@ -1,6 +1,7 @@
 package com.itmecasey.ot.raid;
 
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
@@ -41,7 +42,7 @@ public final class Terminals {
 
     static void started(MinecraftServer server) {
         VIEWERS.clear();
-        lobby = new Lobby(Terminals::limits, (map, squads) -> launch(server, map, squads));
+        lobby = new Lobby(Terminals::limits, (map, squads) -> launch(server, map, squads), () -> Math.max(0, OtConfig.maxRaidPlayers.get() - RaidHost.players()));
     }
 
     static void stopping() {
@@ -158,7 +159,7 @@ public final class Terminals {
             .sorted(Comparator.comparing((Person other) -> !other.flag()).thenComparing(Person::name, String.CASE_INSENSITIVE_ORDER)).limit(100).toList();
         // whole seconds, so that a countdown does not send every time
         int countdown = lobby.countdown(me);
-        return new TerminalPayload(open, maps, squad.map(), members, others, countdown < 0 ? -1 : (countdown + 19) / 20);
+        return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20);
     }
 
     private static String name(MinecraftServer server, UUID id) {

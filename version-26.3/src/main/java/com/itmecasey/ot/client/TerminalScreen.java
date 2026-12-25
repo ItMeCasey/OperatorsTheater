@@ -132,8 +132,8 @@ public final class TerminalScreen extends CoreScreen {
             canvas.text(lines.get(i)[0], x + INFO, lineY, muted);
             canvas.text(lines.get(i)[1], x + INFO + INFO_WIDTH - canvas.textWidth(lines.get(i)[1]), lineY, canvas.color(Color.TEXT));
         }
-        if (now.countdown() >= 0) {
-            Component text = text("deploying", now.countdown());
+        if (now.countdown() >= 0 || now.countdown() == TerminalPayload.FULL) {
+            Component text = now.countdown() == TerminalPayload.FULL ? text("full") : text("deploying", now.countdown());
             canvas.text(text, x + INFO + (INFO_WIDTH - canvas.textWidth(text)) / 2, y + BOTTOM - 3 * TextButton.HEIGHT - 12, canvas.color(Color.ACCENT));
         }
     }

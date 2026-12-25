@@ -107,7 +107,7 @@ write("black_guard_without_guns", {"type": "minecraft:gift", "pools": [pool(item
 
 helmets_guard = [armor("ballistic_helmet", wear) for wear in (.15, .3)]
 # Shift's End: the only thing that gets through the metal doors. Players are in adventure mode, so it has to say what it may break.
-SHIFTS_END = {"minecraft:custom_name": {"translate": "item.ot.shifts_end", "italic": False}, "minecraft:can_break": {"blocks": "#ot:metal_doors"},
+SHIFTS_END = {"minecraft:custom_name": {"translate": "gear.ot.shifts_end", "italic": False}, "minecraft:can_break": {"blocks": "#ot:metal_doors"},
               "minecraft:tool": {"rules": [{"blocks": "#ot:metal_doors", "speed": 12, "correct_for_drops": True}]}}
 boss_helmet = armor("heavy_helmet", .15, {"visor": "face_shield", "ears": "ear_protection"}, "urban")
 boss_carrier = armor("plate_carrier", .15, {"front": "plate_ceramic_heavy", "back": "plate_ceramic_heavy"}, "urban")
@@ -120,7 +120,7 @@ write("foreman_guards_without_guns", {"type": "minecraft:gift", "pools": [pool(i
 
 
 def named(key, lore=None):
-    return {"minecraft:custom_name": {"translate": f"item.ot.{key}", "italic": False}} | ({"minecraft:lore": [{"translate": lore}]} if lore else {})
+    return {"minecraft:custom_name": {"translate": f"gear.ot.{key}", "italic": False}} | ({"minecraft:lore": [{"translate": lore}]} if lore else {})
 
 
 def gun(build, rounds, round_, mag, wear=.05, name=None, lore=None, spares=(2, 3)):
@@ -162,4 +162,10 @@ boss("powderman", pool(gun("zk47", 30, "round_762_fmj", "zk47_magazine")), pool(
      pool(plated("plate_carrier", "tan", "plate_ceramic")), pool(item("oa:grenade_frag", 5, 7)), *taken)
 boss("conductor", pool(gun("m9c_full", 17, "round_9_ap", "m9c_magazine", name="last_train", spares=(3, 4))), pool(armor("ballistic_helmet", .05, {"mount": "night_vision"}, "black")),
      pool(plated("plate_carrier", "black", "plate_ceramic")), *taken)
+
+# Snipers: a long rifle, a soft vest and little else
+write("hunters", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [
+      pool(*[{"type": "minecraft:loot_table", "value": kit(build, 5, True, "round_762x51_fmj", ("ap30_magazine_short", 2, 3), wear, 1)} for build in ("ap30_hunter", "ap30_quiet") for wear in KEPT]),
+      pool(armor("soft_vest", .15, None, "woodland")), *taken]})
+write("hunters_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_axe")), *taken]})
 

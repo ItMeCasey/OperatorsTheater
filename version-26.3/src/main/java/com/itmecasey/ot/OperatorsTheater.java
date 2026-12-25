@@ -38,6 +38,8 @@ public final class OperatorsTheater {
         // before the maps, which let go of their plots when the server stops
         Raids.init();
         Safehouse.init();
+        RaidWorld.init();
+        RaidStart.init();
         BarelyCoreRegistrations.registerAll(Registries.CHUNK_GENERATOR, List.of(new Entry<MapCodec<? extends ChunkGenerator>>(ModInfo.ID, "map", key -> MapGenerator.CODEC)));
         BarelyCoreEvents.serverStarted(Maps::started);
         BarelyCoreEvents.serverStopping(server -> Maps.stopping());

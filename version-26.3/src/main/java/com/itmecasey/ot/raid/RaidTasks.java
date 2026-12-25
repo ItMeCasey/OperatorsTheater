@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 /**
  * The quest task {@code ot_raid} for Barely Questing, found by name: get out of a raid, on a given map and having killed so many if asked. It counts raids
  * ended while the quest is open, up to {@code count}. {@code map} is a name such as factory; {@code group} is strays, wardens, crows,
- * black_guard or boss, and left out for any enemy; {@code kills} is how many in that one raid. Without Barely Questing nothing happens.
+ * black_guard, hunters or boss, and left out for any enemy; {@code kills} is how many in that one raid. Without Barely Questing nothing happens.
  */
 public final class RaidTasks {
     private static final Logger LOG = LogUtils.getLogger();

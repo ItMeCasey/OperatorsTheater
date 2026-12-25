@@ -146,7 +146,7 @@ public final class SelfTest {
             return;
         }
         if (System.getenv("OT_LOAD") != null) {
-            LoadTest.plan(server, Integer.parseInt(System.getenv("OT_LOAD")));
+            LoadTest.plan(server, System.getenv("OT_LOAD"));
             return;
         }
         VoiceTest.plan(level);
