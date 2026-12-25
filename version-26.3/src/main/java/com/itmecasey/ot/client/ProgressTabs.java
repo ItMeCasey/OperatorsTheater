@@ -40,8 +40,8 @@ final class ProgressTabs {
     static void init() {
         Progress.onProgress = payload -> latest = payload;
         if (BarelyCoreMods.isLoaded("oa")) {
-            add("skills", Glyph.STAR, 10, ProgressTabs::skills);
-            add("stats", Glyph.GRAPH, 11, ProgressTabs::stats);
+            add("skills", Glyph.STAR, 20, ProgressTabs::skills);
+            add("stats", Glyph.GRAPH, 30, ProgressTabs::stats);
         }
     }
 
