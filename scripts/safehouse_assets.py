@@ -27,6 +27,13 @@ import station_models  # noqa: E402
 from models_d import EXTRA  # noqa: E402
 from realistic import seen  # noqa: E402
 
+# parts whose names a map block already has
+RENAME = {"cable_reel": "found_cable_reel", "valve": "found_valve"}
+
+
+def own(name):
+    return RENAME.get(name, name)
+
 RES = ROOT / "version-26.3/src/main/resources"
 ASSETS, DATA, OWN = RES / "assets/ot", RES / "data/ot", RES / "ot_safehouse"
 FACES = list(art.FACES)
@@ -196,9 +203,9 @@ def export_items():
         display = {"gui": {"rotation": list(turn), "translation": n3([*(-(a + b)[:2] / 2 * k), 0]), "scale": [round(k, 3)] * 3},
                    "ground": at((0, 0, 0), hand * .85, (0, 2.5, 0)), "fixed": at((0, 180, 0), min(1.1, 13 / tall)),
                    "thirdperson_righthand": at((0, 0, 0), hand, (0, 2.5, 0)), "firstperson_righthand": at((0, 45, 0), hand, (0, 2, 0)), "head": at((0, 180, 0), min(1, 13 / tall), (0, 13, 0))}
-        write(ASSETS / f"models/item/safehouse/{name}.json", {"textures": {"all": "ot:item/safehouse/parts", "particle": "ot:item/safehouse/parts"}, "gui_light": "side", "display": display,
+        write(ASSETS / f"models/item/safehouse/{own(name)}.json", {"textures": {"all": "ot:item/safehouse/parts", "particle": "ot:item/safehouse/parts"}, "gui_light": "side", "display": display,
                                                              "elements": elements(boxes, {i: FACES for i in range(len(boxes))}, spots, size, shift)})
-        write(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"ot:item/safehouse/{name}"}})
+        write(ASSETS / f"items/{own(name)}.json", {"model": {"type": "minecraft:model", "model": f"ot:item/safehouse/{own(name)}"}})
 
 
 # ---- the floor ----
@@ -337,7 +344,7 @@ def key(item):
         return "water"
     if item.startswith("medical:"):
         return "oi:" + item.split(":")[1]
-    return item if ":" in item else "ot:" + item
+    return item if ":" in item else "ot:" + own(item)
 
 
 def amounts(d):
@@ -356,7 +363,7 @@ def data_files():
         write(DATA / f"safehouse_station/{IDS[s]}.json", {"tiers": tiers, "jobs": jobs})
     for i, p in enumerate(safehouse.PARTS, 1):
         write(DATA / f"safehouse_flat/flat_{i}.json", {"order": i, "tiers": p["levels"], "minutes": p["minutes"], "cost": amounts(p["cost"]), "rooms": p["rooms"]})
-    write(DATA / "safehouse_parts.json", {f"ot:{n}": {"weight": x["weight"], "stack": x["stack"], "rarity": x["rarity"], "group": x["group"], "found": x["found"]} for n, x in safehouse.ITEMS.items()})
+    write(DATA / "safehouse_parts.json", {f"ot:{own(n)}": {"weight": x["weight"], "stack": x["stack"], "rarity": x["rarity"], "group": x["group"], "found": x["found"]} for n, x in safehouse.ITEMS.items()})
 
 
 def cube(name, picture):
@@ -422,9 +429,9 @@ def world():
     weight = {"common": 20, "uncommon": 6, "rare": 1}
     places = sorted({p for x in safehouse.ITEMS.values() if x["rarity"] in weight for p in x["found"]})
     for place in places:
-        entries = [{"type": "minecraft:item", "name": f"ot:{n}", "weight": weight[x["rarity"]]} for n, x in safehouse.ITEMS.items() if x["rarity"] in weight and place in x["found"]]
+        entries = [{"type": "minecraft:item", "name": f"ot:{own(n)}", "weight": weight[x["rarity"]]} for n, x in safehouse.ITEMS.items() if x["rarity"] in weight and place in x["found"]]
         write(DATA / f"loot_table/safehouse/{place}.json", {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": 0, "max": 3}, "entries": entries}]})
-    rare = [{"type": "minecraft:item", "name": f"ot:{n}"} for n, x in safehouse.ITEMS.items() if x["rarity"] == "relic"]
+    rare = [{"type": "minecraft:item", "name": f"ot:{own(n)}"} for n, x in safehouse.ITEMS.items() if x["rarity"] == "relic"]
     write(DATA / "loot_table/safehouse/rare.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": rare, "conditions": [{"condition": "minecraft:random_chance", "chance": .12}]}]})
 
 
@@ -437,7 +444,7 @@ def lang():
     path = ASSETS / "lang/en_us.json"
     words = json.loads(path.read_text(encoding="utf-8"))
     for name, x in safehouse.ITEMS.items():
-        words[f"item.ot.{name}"] = x["title"]
+        words[f"item.ot.{own(name)}"] = x["title"]
     words["item.ot.vegetables"] = "Vegetables"
     for s, x in safehouse.S.items():
         words[f"safehouse.ot.station.{IDS[s]}"] = x["title"]

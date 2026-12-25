@@ -30,6 +30,9 @@ public final class NeoForgeEntry {
         if (client && System.getenv("OT_TOUR") != null) {
             dev("Tour");
         }
+        if (client && System.getenv("OT_PLAY") != null) {
+            dev("Play");
+        }
     }
 
     /** The self test and the client tour only exist in builds made with -PdevTools. */
