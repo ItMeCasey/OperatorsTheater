@@ -1,0 +1,4 @@
+{
+  "type": "minecraft:gift",
+  "pools": [ { "rolls": 1, "entries": [ { "type": "minecraft:loot_table", "value": "ot:gear/strays_without_guns" } ] } ]
+}

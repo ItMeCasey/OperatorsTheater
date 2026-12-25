@@ -41,6 +41,7 @@ public final class Drops {
         enemy(pages, "stray", "strays");
         enemy(pages, "warden", "wardens");
         enemy(pages, "crow", "crows");
+        enemy(pages, "operator", "operators");
         enemy(pages, "black_guard", "black_guard");
         enemy(pages, "hunter", "hunters");
         enemy(pages, "foreman", "foreman");

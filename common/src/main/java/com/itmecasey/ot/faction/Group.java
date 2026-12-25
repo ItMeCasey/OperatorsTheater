@@ -18,7 +18,9 @@ public enum Group {
     VARGA(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
     CHURCH(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
     POWDERMAN(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
-    CONDUCTOR(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED);
+    CONDUCTOR(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    /** Operators run by the computer, in the places no player took. Every squad of them is for itself. */
+    OPERATORS(Attitude.HOSTILE, Attitude.HOSTILE, Attitude.HOSTILE);
 
     private final Attitude[] toward;
 

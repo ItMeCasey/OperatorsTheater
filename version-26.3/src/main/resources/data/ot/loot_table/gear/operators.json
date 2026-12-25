@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "oa" }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:loot_table", "value": "ot:gear/crows", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "ot:gear/wardens", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "ot:gear/strays", "weight": 1 }
+      ]
+    }
+  ]
+}

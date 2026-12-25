@@ -20,6 +20,8 @@ public final class OtConfig {
 
     public static Supplier<Integer> scavCooldownMinutes = () -> 20;
 
+    public static Supplier<Integer> aiOperators = () -> 6;
+
     private OtConfig() {
     }
 
@@ -35,6 +37,7 @@ public final class OtConfig {
         insureEmeralds = b.comment("What it costs without, in emeralds.").define("insureItemEmeralds", 2, 0, 2304);
         insuranceMinutes = b.comment("Real minutes after a raid before insured gear can be claimed.").define("insuranceReturnMinutes", 10, 0, 10080);
         scavCooldownMinutes = b.comment("Real minutes between a player's scav runs.").define("scavRunCooldownMinutes", 20, 0, 10080);
+        aiOperators = b.comment("The most operators the computer plays in a raid, in places no player took. Not on maps without PvP. 0 turns them off.").define("aiOperators", 6, 0, 40);
         b.register();
     }
 }

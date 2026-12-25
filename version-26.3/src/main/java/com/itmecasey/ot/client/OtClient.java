@@ -6,6 +6,7 @@ import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.enemy.BlackGuard;
 import com.itmecasey.ot.enemy.Hunter;
+import com.itmecasey.ot.enemy.Operator;
 import com.itmecasey.ot.enemy.Boss;
 import com.itmecasey.ot.enemy.Crow;
 import com.itmecasey.ot.enemy.Foreman;
@@ -62,6 +63,7 @@ public final class OtClient {
         BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.WARDEN, context -> new FighterRenderer<>(context, "warden", Warden.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.CROW, context -> new FighterRenderer<>(context, "crow", Crow.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.OPERATOR, context -> new FighterRenderer<>(context, "operator", Operator.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.BLACK_GUARD, context -> new FighterRenderer<>(context, "black_guard", BlackGuard.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.HUNTER, context -> new FighterRenderer<>(context, "hunter", Hunter.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.FOREMAN, context -> new FighterRenderer<>(context, "foreman", Foreman.LOOKS));

@@ -1,4 +1,7 @@
 {
+  "group.ot.operators": "Operators",
+  "entity.ot.operator": "Operator",
+  "item.ot.operator_spawn_egg": "Operator Spawn Egg",
   "gui.ot.terminal.scav": "Scav Run",
   "gui.ot.terminal.scav_wait": "Scav Run: %s",
   "gui.ot.terminal.insure_scrip": "Insure: %s Scrip",
