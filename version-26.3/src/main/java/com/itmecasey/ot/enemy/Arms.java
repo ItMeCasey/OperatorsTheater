@@ -131,7 +131,7 @@ public final class Arms {
     /** A grenade that hurts, from what they carry, or an empty stack. */
     static ItemStack grenade(Fighter fighter) {
         return Kit.FOUND == null ? ItemStack.EMPTY : fighter.getInventory().getItems().stream()
-            .filter(stack -> Kit.FOUND.isGrenade(stack.getItem()) && !BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("smoke")).findFirst().orElse(ItemStack.EMPTY);
+            .filter(stack -> Kit.FOUND.isGrenade(stack.getItem()) && !BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("smoke") && !BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("flare")).findFirst().orElse(ItemStack.EMPTY);
     }
 
     static void sound(Mob mob, String name) {

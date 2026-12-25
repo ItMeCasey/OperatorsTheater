@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:bump_helmet",
+          "weight": 1,
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:parts": {
+                "mount": {
+                  "part": "oa:night_vision"
+                }
+              },
+              "oa:goggles": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

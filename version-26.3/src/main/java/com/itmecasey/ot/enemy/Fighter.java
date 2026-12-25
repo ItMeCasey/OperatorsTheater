@@ -141,11 +141,58 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         Night night = RaidHost.night(level(), position());
         int gear = 0;
         if (night != null) {
+            goggles(night.goggles());
+            throwFlare();
+        }
+        // whoever has goggles works with light that only goggles show
+        if (night != null && !NightKit.nightVision(this) && !NightKit.thermal(this)) {
             long bits = getUUID().getLeastSignificantBits();
             gear = (Math.floorMod(bits, 1000) < night.flashlights() * 1000 ? FLASHLIGHT : 0) | (Math.floorMod(bits >>> 20, 1000) < night.lasers() * 1000 ? LASER : 0)
                 | (getTarget() != null ? AIMING : 0);
         }
         entityData.set(GEAR, (byte) gear);
+    }
+
+    /** Once a night is on them, some get goggles down, lootable with the rest they wear; which ones is always the same for one of them. */
+    private void goggles(Night.Goggles share) {
+        if (!(level() instanceof ServerLevel level) || NightKit.nightVision(this) || NightKit.thermal(this)) {
+            return;
+        }
+        boolean tough = group().ordinal() >= Group.FOREMAN.ordinal() || group() == Group.BLACK_GUARD;
+        int roll = Math.floorMod(getUUID().getLeastSignificantBits() >>> 40, 1000);
+        double thermal = 1000 * (tough ? share.toughThermal() : share.thermal());
+        double either = thermal + 1000 * (tough ? share.toughNightVision() : share.nightVision());
+        if (roll >= either) {
+            return;
+        }
+        // thermal goggles come from their own table, once Armory has them
+        List<ItemStack> helmet = roll < thermal ? night(level, "thermal") : List.of();
+        if (helmet.isEmpty()) {
+            helmet = night(level, tough ? "night_vision_tough" : "night_vision");
+        }
+        if (!helmet.isEmpty()) {
+            setItemSlot(EquipmentSlot.HEAD, helmet.getFirst());
+            setDropChance(EquipmentSlot.HEAD, 2);
+        }
+    }
+
+    private List<ItemStack> night(ServerLevel level, String table) {
+        return level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Ids.id("gear/night/" + table)))
+            .getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.GIFT));
+    }
+
+    private static boolean flare(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("flare");
+    }
+
+    /** One who has a flare throws it after somebody they have lost sight of. */
+    private void throwFlare() {
+        LivingEntity target = getTarget();
+        if (target == null || random.nextInt(8) > 0 || getSensing().hasLineOfSight(target)) {
+            return;
+        }
+        inventory.getItems().stream().filter(Fighter::flare).findFirst()
+            .ifPresent(stack -> Arms.toss(this, stack, target.position().subtract(position()).normalize().scale(.8).add(0, .4, 0)));
     }
 
     /** What is seen of a flashlight or a laser is drawn by each client for itself. */
@@ -326,13 +373,19 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             return distance < sight() * 1.35 && getSensing().hasLineOfSight(other);
         }
         Night night = RaidHost.night(level(), position());
-        int light = seesInDark() ? 15 : night == null ? level().getMaxLocalRawBrightness(other.blockPosition())
+        boolean goggles = night != null && NightKit.nightVision(this);
+        // warmth shows in any light, crouched or not
+        boolean warm = night != null && NightKit.thermal(this) && !NightKit.thermalHidden(other);
+        // an infrared light or laser is a beacon to whoever wears night vision
+        boolean beam = goggles && NightKit.infraredLight(other);
+        boolean flare = night != null && NightKit.flareLit(level(), other.position(), goggles);
+        int light = seesInDark() || goggles || warm || flare ? 15 : night == null ? level().getMaxLocalRawBrightness(other.blockPosition())
             : Math.max(level().getBrightness(LightLayer.BLOCK, other.blockPosition()), level().getBrightness(LightLayer.SKY, other.blockPosition()) - night.darkness());
         if (night != null && (entityData.get(GEAR) & FLASHLIGHT) != 0 && distance < night.reach()
             && other.getEyePosition().subtract(getEyePosition()).normalize().dot(Vec3.directionFromRotation(0, getYHeadRot())) > .8) {
             light = 15;
         }
-        double far = sight() * (night == null || seesInDark() ? 1 : night.sight()) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1)
+        double far = sight() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
             * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;

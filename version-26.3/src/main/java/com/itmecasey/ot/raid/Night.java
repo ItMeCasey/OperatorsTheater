@@ -32,8 +32,19 @@ import org.slf4j.Logger;
  * @param loot a factor on how much loot a raid that starts at night has
  * @param experience a factor on what skills learn
  */
-public record Night(int darkness, double sight, double flashlights, double lasers, double reach, double patrols, double round, double bosses, double loot, double experience) {
-    public static final Night DEFAULT = new Night(11, .8, .6, .35, 20, .8, .7, 1.5, 1.3, 1.25);
+public record Night(int darkness, double sight, double flashlights, double lasers, double reach, double patrols, double round, double bosses, double loot, double experience, Goggles goggles) {
+    /** The share who wear night vision and, of the rest, thermal: of the common ones, and of bosses and the Black Guard. */
+    public record Goggles(double nightVision, double thermal, double toughNightVision, double toughThermal) {
+        static final Goggles DEFAULT = new Goggles(.25, .05, .6, .3);
+        static final Codec<Goggles> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.doubleRange(0, 1).optionalFieldOf("night_vision", .25).forGetter(Goggles::nightVision),
+            Codec.doubleRange(0, 1).optionalFieldOf("thermal", .05).forGetter(Goggles::thermal),
+            Codec.doubleRange(0, 1).optionalFieldOf("tough_night_vision", .6).forGetter(Goggles::toughNightVision),
+            Codec.doubleRange(0, 1).optionalFieldOf("tough_thermal", .3).forGetter(Goggles::toughThermal)
+        ).apply(i, Goggles::new));
+    }
+
+    public static final Night DEFAULT = new Night(11, .8, .6, .35, 20, .8, .7, 1.5, 1.3, 1.25, Goggles.DEFAULT);
     private static final Codec<Night> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.intRange(0, 15).optionalFieldOf("darkness", DEFAULT.darkness).forGetter(Night::darkness),
         Codec.doubleRange(0, 4).optionalFieldOf("sight", DEFAULT.sight).forGetter(Night::sight),
@@ -44,7 +55,8 @@ public record Night(int darkness, double sight, double flashlights, double laser
         Codec.doubleRange(.1, 4).optionalFieldOf("round", DEFAULT.round).forGetter(Night::round),
         Codec.doubleRange(0, 10).optionalFieldOf("bosses", DEFAULT.bosses).forGetter(Night::bosses),
         Codec.doubleRange(0, 10).optionalFieldOf("loot", DEFAULT.loot).forGetter(Night::loot),
-        Codec.doubleRange(0, 10).optionalFieldOf("experience", DEFAULT.experience).forGetter(Night::experience)
+        Codec.doubleRange(0, 10).optionalFieldOf("experience", DEFAULT.experience).forGetter(Night::experience),
+        Goggles.CODEC.optionalFieldOf("goggles", Goggles.DEFAULT).forGetter(Night::goggles)
     ).apply(i, Night::new));
 
     private static volatile Map<Identifier, Night> all = Map.of();
