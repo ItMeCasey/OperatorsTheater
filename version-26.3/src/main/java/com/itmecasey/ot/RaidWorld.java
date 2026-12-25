@@ -6,6 +6,7 @@ import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Field;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -62,18 +63,24 @@ public final class RaidWorld {
         }
     }
 
-    /** In a Raid world Operator's Armory's inventory lock is on, whatever its config says. */
+    /** In a Raid world Operator's Armory's inventory lock is on and its Gunsmith Workbench crafts nothing, whatever its config says. */
     private static synchronized void lockInventory() {
         if (armory || !BarelyCoreMods.isLoaded("oa")) {
             return;
         }
         armory = true;
+        swap("lockInventory", configured -> current() || configured);
+        swap("crafting", configured -> !current() && configured);
+    }
+
+    /** Armory's setting of this name then answers what the raid says of it. */
+    private static void swap(String name, UnaryOperator<Boolean> raid) {
         try {
-            Field field = Class.forName("com.itmecasey.oa.OaConfig").getField("lockInventory");
+            Field field = Class.forName("com.itmecasey.oa.OaConfig").getField(name);
             Supplier<?> configured = (Supplier<?>) field.get(null);
-            field.set(null, (Supplier<Boolean>) () -> current() || Boolean.TRUE.equals(configured.get()));
+            field.set(null, (Supplier<Boolean>) () -> raid.apply(Boolean.TRUE.equals(configured.get())));
         } catch (ReflectiveOperationException e) {
-            LOG.error("This Operator's Armory has no inventory lock to switch on", e);
+            LOG.error("This Operator's Armory has no setting {}", name, e);
         }
     }
 }
