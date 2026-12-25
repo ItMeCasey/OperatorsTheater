@@ -85,6 +85,7 @@ final class Raid {
     /** Those that are not handed over yet, because their chunk was not loaded so far. */
     final Map<ChunkPos, LootSpots> waiting;
     final List<Way> ways = new ArrayList<>();
+    final RaidEnemies enemies;
     int ticksLeft;
 
     Raid(Ticket ticket, ServerLevel level, MapSettings settings, int plot) {
@@ -109,6 +110,7 @@ final class Raid {
         LootSpots spots = LootSpots.all().get(map);
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
         this.waiting = RaidLoot.wanted() ? loot.byChunk(cornerX, cornerZ) : new HashMap<>();
+        this.enemies = new RaidEnemies(this);
         boolean any = false;
         for (Extract extract : settings.extracts()) {
             boolean there = level.getRandom().nextFloat() < extract.chance();
@@ -154,6 +156,7 @@ final class Raid {
         if (ticksLeft % 5 == 0 && !waiting.isEmpty()) {
             placeLoot();
         }
+        enemies.tick();
         for (Way way : ways) {
             if (way.leaves > 0) {
                 way.leaves--;

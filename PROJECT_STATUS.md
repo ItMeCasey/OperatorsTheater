@@ -1,8 +1,8 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-24
+Updated: 2026-12-25
 Summary: Raid maps with loot, scavs, bosses and extracts, played against the clock.
-Spend: none
+Spend: ElevenLabs credits (voice lines)
 
 ## Foundation
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
@@ -25,9 +25,12 @@ Spend: none
 - [~] Harbor, Dam, Old Town, Quarry and Metro: built with proven chokepoints, water, tight and dark places, hills, clutter, a railway through three of them and the factory, and a landscape outside each map's edge, a raid on each passes the self test and all were seen in a client; loot and enemy spots come with those steps (w:5)
 - [~] Operator's Armory lets mobs fire its guns (`MobGuns`): built and self tested there, not released (w:2)
 - [x] Factions, AI groups and a boss for each map planned with Casey in FACTIONS.md (w:1)
-- [~] Voice lines for all groups and bosses: script written, voices to be picked by Casey, nothing generated yet (w:3)
-- [ ] Player factions: picked on joining, a price to change, and how each AI group reacts (w:3)
-- [ ] Strays, Wardens, Crows, Black Guard and the first boss, as in FACTIONS.md (w:5)
+- [x] Voice lines for all groups and bosses: 375 clips approved by Casey, plus pain and death sounds for Strays and Wardens, in the mod with subtitles, and the code that speaks them passes the self test; the enemies that use it come with their own step (w:3)
+- [~] Player factions: stored per player, set by an operator with `/ot faction`, and the AI reacts to the whole squad; picking one on joining and the price to change are missing (w:3)
+- [x] Strays: six looks, worn Armory guns, voices, their fighting, fear and reactions, bands of them in raids on all six maps, and others who come for the fallen; self tested with and without Armory and seen in a client (w:3)
+- [x] Wardens: uniform and Armory armor, squads that guard or walk a round at the good loot, their reactions, and relief for the fallen, on all six maps; self tested with Armory and seen in a client (w:3)
+- [ ] Crows, Black Guard and the first boss, as in FACTIONS.md (w:5)
+- [ ] Require Operator's Armory from the droplet Maven once it is released, and call `MobGuns` directly instead of by name (w:1)
 - [ ] Recipes and config (w:2)
 - [~] Unit tests and headless self test pass locally: they do for what is built (w:2)
 - [ ] Casey has played it and approved it (w:1)

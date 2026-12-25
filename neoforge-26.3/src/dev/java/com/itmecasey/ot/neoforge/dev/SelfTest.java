@@ -8,6 +8,7 @@ import com.itmecasey.ot.map.MapStore;
 import com.itmecasey.ot.map.PlotBook;
 import com.itmecasey.ot.map.Plots;
 import com.itmecasey.ot.map.RaidPlots;
+import com.itmecasey.ot.raid.EnemyTest;
 import com.itmecasey.ot.raid.RaidTest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -138,6 +139,12 @@ public final class SelfTest {
             then("second run copy loaded", () -> loaded(a), () -> pristine("after a restart, the copy", a, Blocks.GOLD_BLOCK.defaultBlockState()));
             return;
         }
+        if (System.getenv("OT_ENEMIES") != null) {
+            // only the people on the maps, while working on them
+            EnemyTest.plan(server);
+            return;
+        }
+        VoiceTest.plan(level);
         shippedMaps(server);
         check("a map without a file opens no raid", plots.open(level, A).isEmpty());
         try {
@@ -174,6 +181,7 @@ public final class SelfTest {
             check("the running raid keeps the map it started with", level.getBlockState(at(b, MARK)).is(Blocks.STONE));
             wreck(c);
             RaidTest.plan(server);
+            EnemyTest.plan(server);
         });
     }
 

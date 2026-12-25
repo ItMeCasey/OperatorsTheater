@@ -1,0 +1,1116 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "weight": 5,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:r6_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:r6_barrel_medium"
+                          },
+                          "cylinder": {
+                            "part": "oa:r6_cylinder"
+                          },
+                          "grip": {
+                            "part": "oa:r6_grip_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_357_light",
+                              "count": 6
+                            }
+                          ],
+                          "wear": 0.35
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_357_light",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 18
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 5,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:r6_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:r6_barrel_medium"
+                          },
+                          "cylinder": {
+                            "part": "oa:r6_cylinder"
+                          },
+                          "grip": {
+                            "part": "oa:r6_grip_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_357_light",
+                              "count": 6
+                            }
+                          ],
+                          "wear": 0.5
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_357_light",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 18
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 5,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:r6_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:r6_barrel_medium"
+                          },
+                          "cylinder": {
+                            "part": "oa:r6_cylinder"
+                          },
+                          "grip": {
+                            "part": "oa:r6_grip_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_357_light",
+                              "count": 6
+                            }
+                          ],
+                          "wear": 0.65
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_357_light",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 18
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "slide": {
+                            "part": "oa:m9c_slide",
+                            "parts": {
+                              "barrel": {
+                                "part": "oa:m9c_barrel"
+                              }
+                            }
+                          },
+                          "mag": {
+                            "part": "oa:m9c_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_9_fmj",
+                              "count": 17
+                            }
+                          ],
+                          "wear": 0.35,
+                          "chamber": "oa:round_9_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 1,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_9_fmj",
+                            "count": 11
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "slide": {
+                            "part": "oa:m9c_slide",
+                            "parts": {
+                              "barrel": {
+                                "part": "oa:m9c_barrel"
+                              }
+                            }
+                          },
+                          "mag": {
+                            "part": "oa:m9c_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_9_fmj",
+                              "count": 17
+                            }
+                          ],
+                          "wear": 0.5,
+                          "chamber": "oa:round_9_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 1,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_9_fmj",
+                            "count": 11
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "slide": {
+                            "part": "oa:m9c_slide",
+                            "parts": {
+                              "barrel": {
+                                "part": "oa:m9c_barrel"
+                              }
+                            }
+                          },
+                          "mag": {
+                            "part": "oa:m9c_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_9_fmj",
+                              "count": 17
+                            }
+                          ],
+                          "wear": 0.65,
+                          "chamber": "oa:round_9_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 1,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_9_fmj",
+                            "count": 11
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_bird",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.35,
+                          "chamber": "oa:round_12_bird"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_bird",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 14
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_bird",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.5,
+                          "chamber": "oa:round_12_bird"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_bird",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 14
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 6,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_bird",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.65,
+                          "chamber": "oa:round_12_bird"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_bird",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 6,
+                        "max": 14
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 2,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_buck4",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.35,
+                          "chamber": "oa:round_12_buck4"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_buck4",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 4,
+                        "max": 10
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 2,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_buck4",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.5,
+                          "chamber": "oa:round_12_buck4"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_buck4",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 4,
+                        "max": 10
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 2,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_long"
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_standard",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_wood"
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_wood"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_buck4",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.65,
+                          "chamber": "oa:round_12_buck4"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_buck4",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 4,
+                        "max": 10
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 3,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:zk47_barrel",
+                            "parts": {
+                              "muzzle": {
+                                "part": "oa:zk47_brake"
+                              }
+                            }
+                          },
+                          "gas_tube": {
+                            "part": "oa:zk47_gas_tube"
+                          },
+                          "handguard": {
+                            "part": "oa:zk47_handguard_wood"
+                          },
+                          "cover": {
+                            "part": "oa:zk47_cover"
+                          },
+                          "stock": {
+                            "part": "oa:zk47_stock_wood"
+                          },
+                          "grip": {
+                            "part": "oa:zk47_grip"
+                          },
+                          "mag": {
+                            "part": "oa:zk47_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_762_fmj",
+                              "count": 30
+                            }
+                          ],
+                          "wear": 0.35,
+                          "chamber": "oa:round_762_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 0,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_762_fmj",
+                            "count": 20
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 3,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:zk47_barrel",
+                            "parts": {
+                              "muzzle": {
+                                "part": "oa:zk47_brake"
+                              }
+                            }
+                          },
+                          "gas_tube": {
+                            "part": "oa:zk47_gas_tube"
+                          },
+                          "handguard": {
+                            "part": "oa:zk47_handguard_wood"
+                          },
+                          "cover": {
+                            "part": "oa:zk47_cover"
+                          },
+                          "stock": {
+                            "part": "oa:zk47_stock_wood"
+                          },
+                          "grip": {
+                            "part": "oa:zk47_grip"
+                          },
+                          "mag": {
+                            "part": "oa:zk47_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_762_fmj",
+                              "count": 30
+                            }
+                          ],
+                          "wear": 0.5,
+                          "chamber": "oa:round_762_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 0,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_762_fmj",
+                            "count": 20
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 3,
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:zk47_barrel",
+                            "parts": {
+                              "muzzle": {
+                                "part": "oa:zk47_brake"
+                              }
+                            }
+                          },
+                          "gas_tube": {
+                            "part": "oa:zk47_gas_tube"
+                          },
+                          "handguard": {
+                            "part": "oa:zk47_handguard_wood"
+                          },
+                          "cover": {
+                            "part": "oa:zk47_cover"
+                          },
+                          "stock": {
+                            "part": "oa:zk47_stock_wood"
+                          },
+                          "grip": {
+                            "part": "oa:zk47_grip"
+                          },
+                          "mag": {
+                            "part": "oa:zk47_magazine"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_762_fmj",
+                              "count": 30
+                            }
+                          ],
+                          "wear": 0.65,
+                          "chamber": "oa:round_762_fmj"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 0,
+                  "max": 2
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:zk47_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_762_fmj",
+                            "count": 20
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:baked_potato",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:rotten_flesh",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_nugget",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 7
+            }
+          },
+          "weight": 3
+        }
+      ]
+    }
+  ]
+}

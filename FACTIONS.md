@@ -1,0 +1,119 @@
+# Factions and bosses: design plan
+
+Names, factions and bosses were settled with Casey on 2026-12-24. The price of changing faction is still open. The numbers per map are a first proposal.
+
+## Asked for by Casey, 2026-12-24
+- Three player factions: US/UK, Slavic and Asian. A player picks one on joining the server. It gives no buffs or nerfs; it only decides how other factions react.
+- AI factions in rising strength: scavengers with cheap, old, worn gear; a tougher group with new gear; a tougher one still that came in to loot the area; an elite organization with the best gear.
+- One boss per map: some alone, some more than one, some with minions. Bosses are hard to beat and stand at the top of the food chain, above players.
+
+## Setting
+Varga, a closed-off industrial region on one dead railway. Everyone left, then everyone came back for what was abandoned.
+
+## Player factions
+
+| | Name | Who they are | Look |
+|---|---|---|---|
+| US/UK | Longstone Group | corporate contractors, polished and expensive | tan and desert camouflage, field caps, ballistic glasses |
+| Slavic | Rubezh | former border troops who know the region | olive and woodland camouflage, balaclavas |
+| Asian | Kuroshio | pan-Asian maritime security firm | navy and urban camouflage, goggles, clean and matching |
+
+## AI factions, weakest to strongest
+
+| Name | Who they are | Look and behavior |
+|---|---|---|
+| Strays | locals who never left | mismatched clothes, worn guns, no plates; they shout, panic and run |
+| Wardens | the garrison that stopped taking orders | matching woodland, red armband, ballistic helmets; they hold positions and patrol |
+| Carrion Company, "Crows" | outsiders who came to strip the place | gray gear, shemaghs, big packs, a painted crow; they flank, use grenades and loot bodies |
+| Black Guard | nobody knows who sends them | all black, face shields, no patches; suppressed guns, AP rounds, level 5 plates; they never speak |
+
+The Black Guard is a rare event: a train horn sounds late in the raid, then a squad comes in. On Factory, Harbor, Dam and Quarry it walks out of the shut rail tunnels; in Old Town it comes through the church tunnel, in Metro on a train.
+
+## Who reacts to whom
+
+| | Longstone | Rubezh | Kuroshio |
+|---|---|---|---|
+| Strays | hostile | wary | hunted |
+| Wardens | wary | hunted | hostile |
+| Crows | hunted | hostile | wary |
+
+- Wary: they warn and hold fire unless the player comes close, aims at them or shoots.
+- Hostile: they shoot on sight.
+- Hunted: they also chase and call in others.
+- Bosses and the Black Guard attack everyone.
+
+## Bosses
+Hard through armor, aim, tactics and home ground, not through huge health.
+
+| Map | Boss | Group | The fight |
+|---|---|---|---|
+| Factory | The Foreman | 2 guards | heavy armor and a sledgehammer; cuts the power and hunts in the dark |
+| Harbor | The Marlowes | 3 siblings | machine gun, shotgun and rifle; each death makes the others fiercer |
+| Dam | Colonel Varga | 4 to 6 elite Wardens | marksmen on the dam; he calls reinforcements. He took the region's name when his garrison stopped taking orders |
+| Old Town | The Sexton and the Widow | duo | she snipes from the church tower and rings the bell; he comes through the tunnel |
+| Quarry | Powderman | alone | tripwires, charges and grenades; the pit is his trap |
+| Metro | The Conductor | alone | night vision and a suppressed gun in the dark tunnels; his ticket punch is heard first |
+
+### Signature items
+
+| Boss | Drop |
+|---|---|
+| The Foreman | Shift's End, a sledgehammer that breaks metal doors |
+| The Marlowes | one matched gun from each sibling (machine gun, shotgun, rifle), with a shared engraving |
+| Colonel Varga | The Colonel's Plate, a parade-finish level 5 carrier |
+| The Widow | Vigil, a bolt-action rifle with a long scope |
+| The Sexton | Gravedigger, a shovel that stuns on a heavy hit |
+| Powderman | Short Fuse, a rig with extra grenade pockets |
+| The Conductor | Last Train, a suppressed pistol with built-in night sights |
+
+## Languages
+
+| Group | Language |
+|---|---|
+| Longstone | English |
+| Rubezh | Russian |
+| Kuroshio | Japanese, Korean and Mandarin, mixed |
+| Strays | an invented Slavic dialect, the local one of Varga |
+| Wardens | Czech |
+| Crows | Afrikaans |
+| Black Guard | silent |
+
+Every line is in `scripts/voices.py`, with its meaning and how it is said. Bosses speak English so that a threat is understood; Colonel Varga's men use the Wardens' Czech lines. Two voices per group, three for Kuroshio, one per boss. Casey picked the voices on 2026-12-24 and approved the clips.
+
+In the mod every clip is a sound of its own, such as `ot:voice.foreman.spot_1`, with the words as its subtitle. An enemy speaks through `Voices.say(mob, "wardens", "spot")`:
+- Each soldier keeps one of the group's voices and one pitch within 6% of the recording. Bosses have one pitch: Ruth, Dean, the Widow and the Conductor 0.94, the others as recorded.
+- Nobody talks over himself, except for a grenade or last words, and nobody within 32 blocks repeats what one of his group just said.
+- Strays and Wardens also have pain and death sounds: 4 and 3 in each voice, plus 13 and 9 recordings of real people that all of them share (Freesound, CC0). The game picks one at random. A hit or death cuts off whatever they were saying, and one hit in four they say it in words instead.
+- Shouts carry 48 blocks, talk 24, whispers 12, the Widow's loudspeaker 64. The volume follows the game's Voice/Speech slider.
+
+`python scripts/voice_sounds.py` writes the sounds, `sounds.json`, the subtitles and `VoiceList.java` from the finished clips.
+
+## Strays, as built
+- **Guns:** worn revolver, pistol, pump shotgun or, more rarely, a ZK-47, with little to reload. `python scripts/enemy_gear.py` writes the table `data/ot/loot_table/gear/strays.json`. Everything they carry falls when they die.
+- **Fighting:** they see 48 blocks by day in front of them, less in the dark or when somebody sneaks. Short bursts, steps to the side, cover for reloading, sometimes around the side, then a search where they last saw somebody. Out of rounds they come with the butt of the gun.
+- **Fear:** they run from grenades, when badly hurt, and often when a friend falls.
+- **Wary:** they warn within 16 blocks and shoot at whoever stays within 5 or keeps a gun on them. They remember it for two minutes.
+- **Players without a faction** are shot on sight. An operator sets one with `/ot faction <player> <longstone|rubezh|kuroshio|none>`.
+- **Numbers per raid**, in bands of 1 to 3, at least 40 blocks from every squad's start, in `data/ot/raid_enemies/<map>.json`: Factory and Dam 14 to 20, Harbor and Old Town 16 to 22, Quarry 12 to 18, Metro 10 to 14.
+- **Others come for the fallen:** whenever fewer than 6 are within 80 blocks of a player, a new band of 1 to 3 arrives every 15 seconds, at least 40 blocks from every player and out of sight. `around` and `respawn` in the same files change that; `"respawn": 0` turns it off.
+- **Looks:** `python scripts/enemy_looks.py` draws all six.
+
+## Wardens, as built
+- **Uniform and gear:** woodland uniform, red band on the left arm, a ballistic helmet, and a patrol rig with steel plates or a soft vest. Mostly the ZK-47, else the M9K, a shotgun or a marksman's AP-30, all well kept and with two or three full magazines. The scripts are the same as for the Strays.
+- **Squads of 3 or 4:** half of them stand guard, the others walk a round of up to four places within 26 blocks, wait for each other and rest at the corners.
+- **Fighting:** they aim better and shoot sooner than Strays, go behind cover between bursts and do not panic; only a grenade makes them run. They go after somebody up to about 55 blocks from their post, or as far as it takes for somebody they hunt, and then return.
+- **Where:** at barracks, bunkers, server rooms, offices and the like, and at weapon crates, squads at least 60 blocks apart. Strays begin at least 40 blocks from them.
+- **Numbers per raid:** Factory and Quarry 6 to 8, Harbor 8 to 12, Dam 10 to 14, Old Town and Metro 6 to 9.
+- **Relief:** every 8 minutes a new squad takes a free post at least 80 blocks from every player, once enough of them have fallen.
+
+## Rules chosen by Casey, 2026-12-24
+- **Changing faction:** possible, at a high price.
+- **Squads:** different factions may squad up. The AI treats the whole squad like its most hated member.
+- **AI operators:** AI squads of the three player factions fill the places of missing players.
+- **Boss chance:** by chance, configurable. Proposed default 35%, with signs that a boss is there (bodies, sounds, cut power).
+- **Boss loot:** each boss drops a signature weapon or armor piece found nowhere else, plus good loot.
+- **AI against AI:** all groups fight each other.
+- **Tone:** military and human. Who sends the Black Guard is never fully explained.
+- **Reputation:** later, once traders and tasks exist. Until then reactions are fixed by faction.
+- **Voices:** each group shouts in its own language, so players can tell by ear who is near. The Black Guard stays silent.
+- **Armor:** Theater's human enemies wear real Operator's Armory armor. Vanilla mobs still never do.

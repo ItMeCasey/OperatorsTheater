@@ -1,0 +1,24 @@
+{
+  "strays": {
+    "least": 14,
+    "most": 20,
+    "band": 3,
+    "around": 6,
+    "respawn": 15
+  },
+  "wardens": {
+    "least": 6,
+    "most": 8,
+    "small": 3,
+    "band": 4,
+    "around": 0,
+    "respawn": 480,
+    "places": [
+      "barracks",
+      "server_room",
+      "bunker",
+      "office",
+      "weapon_crate"
+    ]
+  }
+}

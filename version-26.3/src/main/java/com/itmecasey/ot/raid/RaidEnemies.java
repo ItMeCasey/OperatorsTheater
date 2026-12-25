@@ -1,0 +1,334 @@
+package com.itmecasey.ot.raid;
+
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.enemy.Fighter;
+import com.itmecasey.ot.enemy.Warden;
+import com.itmecasey.ot.faction.Group;
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+
+/**
+ * The people in a raid. Where they are is drawn when it opens: near places for loot and unused starts, away from the squads and from each other. Those who guard something are where the good loot is. A band
+ * appears once a player comes within reach and its chunk runs, long before anybody could see it.
+ * As they fall, others come: never near a player, and never where one can see it.
+ */
+final class RaidEnemies {
+    /** No band is closer than this to where a squad starts. */
+    static final double FROM_START = 40;
+    private static final double APART = 28;
+    private static final double WAKE = 112;
+    /** Around a player there are always some within this distance. */
+    static final double AROUND = 80;
+    /** How far they stray from their place while nothing happens. */
+    private static final int HOME = 18;
+
+    /** A squad on its round walks this far from its post, and as many places in a row. */
+    private static final double ROUND = 26;
+    private static final int CORNERS = 4;
+    /** Two squads that guard something are at least this far apart. */
+    private static final double POSTS = 60;
+
+    /**
+     * How many of a group a raid has, from {@code data/<namespace>/raid_enemies/<map>.json}.
+     *
+     * @param least the fewest when it opens
+     * @param most the most when it opens
+     * @param small the fewest who stay together
+     * @param band the most who stay together
+     * @param around how many there are around each player at any time. With 0 the whole map is filled up again instead
+     * @param respawn seconds between two bands that come for the fallen, 0 for never
+     * @param places the kinds of places they are at, such as barracks, or of containers they guard, such as weapon_crate. Empty for anywhere
+     */
+    record Strength(int least, int most, int small, int band, int around, int respawn, List<String> places) {
+        static final Codec<Strength> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.intRange(0, 200).fieldOf("least").forGetter(Strength::least),
+            Codec.intRange(0, 200).fieldOf("most").forGetter(Strength::most),
+            Codec.intRange(1, 10).optionalFieldOf("small", 1).forGetter(Strength::small),
+            Codec.intRange(1, 10).optionalFieldOf("band", 3).forGetter(Strength::band),
+            Codec.intRange(0, 50).optionalFieldOf("around", 6).forGetter(Strength::around),
+            Codec.intRange(0, 3600).optionalFieldOf("respawn", 15).forGetter(Strength::respawn),
+            Codec.STRING.listOf().optionalFieldOf("places", List.of()).forGetter(Strength::places)
+        ).apply(i, Strength::new));
+
+        int size(Random random) {
+            return Math.min(small, band) + random.nextInt(Math.abs(band - small) + 1);
+        }
+    }
+
+    /** Some who stay together, not there yet. */
+    record Band(Group group, Vec3 at, int count) {
+    }
+
+    /** What is known about one group in this raid. */
+    private static final class Crowd {
+        final Strength strength;
+        /** How many there were to begin with. */
+        final int full;
+        /** Those who are out there, whether their chunk is loaded or not. */
+        final Set<UUID> alive = new HashSet<>();
+
+        Crowd(Strength strength, int full) {
+            this.strength = strength;
+            this.full = full;
+        }
+    }
+
+    final List<Band> waiting = new ArrayList<>();
+    private final Raid raid;
+    private final Map<Group, Crowd> crowds = new EnumMap<>(Group.class);
+
+    RaidEnemies(Raid raid) {
+        this.raid = raid;
+        Random random = new Random(raid.level.getRandom().nextLong());
+        Map<String, Strength> found = Loader.all.getOrDefault(raid.map, Map.of());
+        // those who guard something choose first, the Strays keep away from them
+        for (Group group : List.of(Group.WARDENS, Group.STRAYS)) {
+            Strength strength = found.get(group.id());
+            if (strength != null && strength.most > 0) {
+                Crowd crowd = new Crowd(strength, random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1));
+                crowds.put(group, crowd);
+                List<Vec3> places = places(strength);
+                Collections.shuffle(places, random);
+                int left = crowd.full;
+                for (Vec3 place : places) {
+                    if (left == 0) {
+                        break;
+                    }
+                    if (raid.members.values().stream().noneMatch(member -> member.start.distanceTo(place) < FROM_START) && room(group, place)) {
+                        int count = Math.min(left, strength.size(random));
+                        waiting.add(new Band(group, place, count));
+                        left -= count;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether nobody else begins too near. The Strays make room for the others, not the other way around. */
+    private boolean room(Group group, Vec3 place) {
+        return waiting.stream().noneMatch(band -> band.group == group ? band.at.distanceTo(place) < (group == Group.STRAYS ? APART : POSTS) : group == Group.STRAYS && band.at.distanceTo(place) < FROM_START);
+    }
+
+    /** Where somebody could be, from the corner of the map. Loot is only put where players can get to. */
+    List<Vec3> places(Strength strength) {
+        boolean anywhere = strength.places.isEmpty();
+        List<Vec3> places = new ArrayList<>(anywhere ? raid.settings.spawns().stream().map(MapSettings.Spawn::pos).toList() : List.of());
+        LootSpots spots = LootSpots.all().get(raid.map);
+        if (spots != null) {
+            spots.containers().stream().filter(spot -> !spot.block() && (anywhere || strength.places.contains(spot.place()) || strength.places.contains(spot.kind()))).forEach(spot -> places.add(Vec3.atBottomCenterOf(spot.pos())));
+            spots.loose().stream().filter(spot -> anywhere || strength.places.contains(spot.place())).forEach(spot -> places.add(spot.pos()));
+        }
+        return places;
+    }
+
+    /** Somebody of a raid in this level is dead. */
+    void fell(UUID fighter) {
+        crowds.values().forEach(crowd -> crowd.alive.remove(fighter));
+    }
+
+    void tick() {
+        List<Group> more = crowds.entrySet().stream().filter(e -> e.getValue().strength.respawn > 0 && raid.ticksLeft % (e.getValue().strength.respawn * 20) == 0).map(Map.Entry::getKey).toList();
+        if (more.isEmpty() && (raid.ticksLeft % 10 != 0 || waiting.isEmpty())) {
+            return;
+        }
+        List<ServerPlayer> players = raid.level.players().stream().filter(player -> raid.members.containsKey(player.getUUID()) && !raid.members.get(player.getUUID()).done).toList();
+        for (Band band : List.copyOf(waiting)) {
+            Vec3 at = raid.world(band.at);
+            if (players.stream().anyMatch(player -> player.position().subtract(at).horizontalDistance() < WAKE) && raid.level.isPositionEntityTicking(BlockPos.containing(at))) {
+                waiting.remove(band);
+                appear(band.group, at, band.count, List.of());
+            }
+        }
+        for (Group group : more) {
+            if (crowds.get(group).strength.around > 0) {
+                players.forEach(player -> refill(group, player, players));
+            } else {
+                relieve(group, players);
+            }
+        }
+    }
+
+    /** How many of a group are around a player, or about to be. */
+    int around(Group group, ServerPlayer player) {
+        return raid.level.getEntitiesOfClass(Fighter.class, player.getBoundingBox().inflate(AROUND, 200, AROUND), one -> one.group() == group && one.isAlive() && near(player, one.position())).size()
+            + waiting.stream().filter(band -> band.group == group && near(player, raid.world(band.at))).mapToInt(Band::count).sum();
+    }
+
+    /** How many of a group are on the map, or will be once somebody comes near. */
+    int left(Group group) {
+        return crowds.containsKey(group) ? crowds.get(group).alive.size() + waiting.stream().filter(band -> band.group == group).mapToInt(Band::count).sum() : 0;
+    }
+
+    private static boolean near(ServerPlayer player, Vec3 at) {
+        return player.position().subtract(at).horizontalDistance() < AROUND;
+    }
+
+    /** One more band when there are too few around this player. */
+    private void refill(Group group, ServerPlayer player, List<ServerPlayer> players) {
+        Strength strength = crowds.get(group).strength;
+        int missing = strength.around - around(group, player);
+        if (missing <= 0) {
+            return;
+        }
+        Random random = new Random(raid.level.getRandom().nextLong());
+        List<Vec3> places = new ArrayList<>(places(strength).stream().map(raid::world).filter(at -> near(player, at)).toList());
+        Collections.shuffle(places, random);
+        for (Vec3 at : places) {
+            if (raid.level.isPositionEntityTicking(BlockPos.containing(at)) && players.stream().noneMatch(other -> other.position().distanceTo(at) < FROM_START) && !guarded(group, at)
+                && appear(group, at, Math.min(missing, strength.size(random)), players) > 0) {
+                return;
+            }
+        }
+    }
+
+    /** Whether somebody of another group who guards a place is near it. */
+    private boolean guarded(Group group, Vec3 at) {
+        return waiting.stream().anyMatch(band -> band.group != group && raid.world(band.at).distanceTo(at) < FROM_START)
+            || !raid.level.getEntitiesOfClass(Warden.class, AABB.ofSize(at, FROM_START * 2, 20, FROM_START * 2), one -> one.isAlive() && one.group() != group).isEmpty();
+    }
+
+    /** A new squad for one that fell, at a place nobody is near. It waits there like those from the beginning. */
+    private void relieve(Group group, List<ServerPlayer> players) {
+        Crowd crowd = crowds.get(group);
+        int missing = crowd.full - left(group);
+        if (missing < crowd.strength.small) {
+            return;
+        }
+        Random random = new Random(raid.level.getRandom().nextLong());
+        List<Vec3> places = places(crowd.strength);
+        Collections.shuffle(places, random);
+        for (Vec3 place : places) {
+            Vec3 at = raid.world(place);
+            if (players.stream().noneMatch(player -> near(player, at)) && room(group, place)
+                && raid.level.getEntitiesOfClass(Fighter.class, AABB.ofSize(at, POSTS, 30, POSTS), one -> one.group() == group && one.isAlive()).isEmpty()) {
+                waiting.add(new Band(group, place, Math.min(missing, crowd.strength.size(random))));
+                return;
+            }
+        }
+    }
+
+    /** Whether nothing solid is between a player and somebody standing there, wherever they look. */
+    static boolean sees(ServerPlayer player, Vec3 place) {
+        return Stream.of(.3, 1.7).anyMatch(up -> player.level().clip(new ClipContext(player.getEyePosition(), place.add(0, up, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
+            .getType() == HitResult.Type.MISS);
+    }
+
+    /** Puts a band there, except where one of {@code hidden} could see them come. Returns how many came. */
+    private int appear(Group group, Vec3 at, int count, List<ServerPlayer> hidden) {
+        ServerLevel level = raid.level;
+        UUID squad = UUID.randomUUID();
+        // every second squad walks around, the others stand guard
+        List<BlockPos> round = group == Group.WARDENS && level.getRandom().nextBoolean() ? round(at) : List.of();
+        for (int came = 0; came < count; came++) {
+            Vec3 place = stand(level, at);
+            if (place == null || hidden.stream().anyMatch(player -> sees(player, place))) {
+                return came;
+            }
+            Fighter fighter = (group == Group.WARDENS ? OtContent.WARDEN : OtContent.STRAY).create(level, EntitySpawnReason.EVENT);
+            fighter.snapTo(place.x, place.y, place.z, level.getRandom().nextFloat() * 360, 0);
+            fighter.setYHeadRot(fighter.getYRot());
+            fighter.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(place)), EntitySpawnReason.EVENT, null);
+            fighter.setHomeTo(BlockPos.containing(place), round.isEmpty() ? HOME : (int) ROUND + 8);
+            if (fighter instanceof Warden warden) {
+                warden.join(squad, round);
+            }
+            level.addFreshEntity(fighter);
+            crowds.get(group).alive.add(fighter.getUUID());
+        }
+        return count;
+    }
+
+    /** Some places around a post on about the same height, in the order of a walk around it. Empty when there are not enough. */
+    private List<BlockPos> round(Vec3 post) {
+        List<Vec3> near = new ArrayList<>(raid.settings.spawns().stream().map(MapSettings.Spawn::pos).toList());
+        LootSpots spots = LootSpots.all().get(raid.map);
+        if (spots != null) {
+            spots.containers().stream().filter(spot -> !spot.block()).forEach(spot -> near.add(Vec3.atBottomCenterOf(spot.pos())));
+        }
+        List<Vec3> found = new ArrayList<>();
+        Collections.shuffle(near, new Random(raid.level.getRandom().nextLong()));
+        for (Vec3 place : near) {
+            Vec3 at = raid.world(place);
+            double far = at.subtract(post).horizontalDistance();
+            if (found.size() < CORNERS && far > 8 && far < ROUND && Math.abs(at.y - post.y) < 3 && found.stream().allMatch(other -> other.distanceTo(at) > 8) && stand(raid.level, at) != null) {
+                found.add(stand(raid.level, at));
+            }
+        }
+        found.sort(Comparator.comparingDouble(at -> Math.atan2(at.z - post.z, at.x - post.x)));
+        return found.size() < 2 ? List.of() : found.stream().map(BlockPos::containing).toList();
+    }
+
+    /** The nearest place with a floor and room for a person that nobody else stands in. Null when there is none. */
+    static @Nullable Vec3 stand(ServerLevel level, Vec3 at) {
+        BlockPos middle = BlockPos.containing(at.add(0, .1, 0));
+        for (BlockPos pos : BlockPos.betweenClosedStream(middle.offset(-6, -2, -6), middle.offset(6, 2, 6)).map(BlockPos::immutable).sorted(Comparator.comparingDouble(middle::distSqr)).toList()) {
+            for (double up : new double[] {0, .5}) {
+                Vec3 place = Vec3.atBottomCenterOf(pos).add(0, up, 0);
+                AABB body = OtContent.STRAY.getDimensions().makeBoundingBox(place);
+                if (level.noCollision(body) && !level.noCollision(body.move(0, -.1, 0)) && !level.containsAnyLiquid(body) && level.getEntitiesOfClass(Fighter.class, body).isEmpty()) {
+                    return place;
+                }
+            }
+        }
+        return null;
+    }
+
+    static final class Loader extends SimplePreparableReloadListener<Map<Identifier, Map<String, Strength>>> {
+        private static final Logger LOG = LogUtils.getLogger();
+        private static final FileToIdConverter FILES = FileToIdConverter.json("raid_enemies");
+        private static final Codec<Map<String, Strength>> CODEC = Codec.unboundedMap(Codec.STRING, Strength.CODEC);
+        static volatile Map<Identifier, Map<String, Strength>> all = Map.of();
+
+        @Override
+        protected Map<Identifier, Map<String, Strength>> prepare(ResourceManager manager, ProfilerFiller profiler) {
+            Map<Identifier, Map<String, Strength>> found = new TreeMap<>();
+            FILES.listMatchingResources(manager).forEach((file, resource) -> {
+                try (Reader reader = resource.openAsReader()) {
+                    CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                        .resultOrPartial(problem -> LOG.error("Raid enemies {}: {}", file, problem)).ifPresent(enemies -> found.put(FILES.fileToId(file), enemies));
+                } catch (IOException | JsonParseException e) {
+                    LOG.error("Raid enemies {} cannot be read", file, e);
+                }
+            });
+            return found;
+        }
+
+        @Override
+        protected void apply(Map<Identifier, Map<String, Strength>> found, ResourceManager manager, ProfilerFiller profiler) {
+            all = found;
+        }
+    }
+}

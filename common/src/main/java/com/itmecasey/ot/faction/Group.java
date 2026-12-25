@@ -1,0 +1,31 @@
+package com.itmecasey.ot.faction;
+
+import java.util.Collection;
+import java.util.Locale;
+
+/** The groups on the maps that players do not belong to, with what each thinks of Longstone, Rubezh and Kuroshio. */
+public enum Group {
+    STRAYS(Attitude.HOSTILE, Attitude.WARY, Attitude.HUNTED),
+    WARDENS(Attitude.WARY, Attitude.HUNTED, Attitude.HOSTILE),
+    CROWS(Attitude.HUNTED, Attitude.HOSTILE, Attitude.WARY);
+
+    private final Attitude[] toward;
+
+    Group(Attitude... toward) {
+        this.toward = toward;
+    }
+
+    /** Also what it is called as a speaker in {@link com.itmecasey.ot.voice.VoiceBook}. */
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public Attitude toward(Faction faction) {
+        return toward[faction.ordinal()];
+    }
+
+    /** A squad is treated like its most hated member. Whoever belongs to nobody is shot on sight. */
+    public Attitude toward(Collection<Faction> squad) {
+        return squad.stream().map(this::toward).max(Attitude::compareTo).orElse(Attitude.HOSTILE);
+    }
+}

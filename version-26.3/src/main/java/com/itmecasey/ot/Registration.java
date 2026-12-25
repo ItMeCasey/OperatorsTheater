@@ -3,6 +3,7 @@ package com.itmecasey.ot;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
+import com.itmecasey.ot.enemy.Enemies;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
@@ -24,7 +25,11 @@ final class Registration {
         BarelyCoreRegistrations.registerAll(Registries.BLOCK, NAMES.stream().map(name -> new Entry<Block>(ModInfo.ID, name, key -> block(name))).toList());
         BarelyCoreRegistrations.registerAll(Registries.ITEM, NAMES.stream().map(name -> new Entry<Item>(ModInfo.ID, name,
             key -> new BlockItem(block(name), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(name))).useBlockDescriptionPrefix()))).toList());
-        BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.ot"), () -> OtContent.TERMINAL, output -> NAMES.forEach(name -> output.accept(block(name))));
+        BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.ot"), () -> OtContent.TERMINAL, output -> {
+            NAMES.forEach(name -> output.accept(block(name)));
+            output.accept(Enemies.strayEgg.get());
+            output.accept(Enemies.wardenEgg.get());
+        });
     }
 
     private static Block block(String name) {

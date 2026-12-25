@@ -2,6 +2,9 @@ package com.itmecasey.ot.client;
 
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.enemy.Stray;
+import com.itmecasey.ot.enemy.Warden;
 import com.itmecasey.ot.raid.Raids;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -17,6 +20,8 @@ public final class OtClient {
     public static void init() {
         Raids.onTerminal = TerminalScreen::show;
         Raids.onRaid = RaidView::update;
+        BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.WARDEN, context -> new FighterRenderer<>(context, "warden", Warden.LOOKS));
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(new KeyMapping("key.ot.raid", InputConstants.KEY_O, KEYS), RaidView::press);
         BarelyCoreClient.tick(RaidView::tick);

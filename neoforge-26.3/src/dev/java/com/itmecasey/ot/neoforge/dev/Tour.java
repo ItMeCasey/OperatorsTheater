@@ -8,9 +8,12 @@ import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.RaidTerminalBlock;
 import com.itmecasey.ot.block.ConnectingBlock;
 import com.itmecasey.ot.block.RailingBlock;
+import com.itmecasey.ot.enemy.Fighter;
+import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.map.MapFile;
 import com.itmecasey.ot.map.MapStore;
 import com.itmecasey.ot.map.Plots;
+import com.itmecasey.ot.raid.EnemyTest;
 import com.itmecasey.ot.raid.RaidTest;
 import com.itmecasey.ot.raid.Raids;
 import com.itmecasey.ot.raid.TerminalAction;
@@ -37,6 +40,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.GameType;
@@ -246,9 +251,57 @@ public final class Tour {
     private static void plan() {
         switch (System.getenv("OT_TOUR")) {
             case "blocks" -> shelf();
+            case "strays" -> people("strays", OtContent.STRAY, Stray.LOOKS);
+            case "wardens" -> people("wardens", OtContent.WARDEN, 6);
             case "maps" -> views(Path.of(System.getenv("OT_VIEWS")));
             default -> raid();
         }
+    }
+
+    /** All looks of a group in a row, at ease and aiming, from the front, the side and the back, then some of them awake in the factory. */
+    private static void people(String name, EntityType<? extends Fighter> type, int count) {
+        then(1, () -> {
+            command("time set noon");
+            command("gamemode spectator");
+            command("fill -8 " + (g - 1) + " -8 8 " + (g - 1) + " 8 minecraft:smooth_stone");
+            onServer(player -> {
+                for (int i = 0; i < count; i++) {
+                    Fighter stray = type.create(player.level(), EntitySpawnReason.EVENT);
+                    do {
+                        stray.finalizeSpawn(player.level(), player.level().getCurrentDifficultyAt(BlockPos.ZERO), EntitySpawnReason.EVENT, null);
+                    } while (stray.look() != i % stray.looks());
+                    stray.setNoAi(true);
+                    stray.snapTo(i * 1.4 - 3.5, g, 3, 180, 0);
+                    stray.setYHeadRot(180);
+                    stray.setYBodyRot(180);
+                    player.level().addFreshEntity(stray);
+                }
+            });
+        });
+        for (boolean aiming : new boolean[] {false, true}) {
+            String pose = aiming ? "aiming" : "at_ease";
+            then(5, () -> {
+                onServer(player -> player.level().getEntitiesOfClass(Fighter.class, player.getBoundingBox().inflate(64)).forEach(stray -> stray.setAggressive(aiming)));
+                command("tp @s 0 " + (g + .1) + " -1.2 0 8");
+            });
+            then(30, () -> Minecraft.getInstance().gui.toastManager().clear());
+            shot(10, name + "_" + pose + "_front");
+            then(5, () -> command("tp @s 5.5 " + (g + .3) + " 1 65 10"));
+            shot(20, name + "_" + pose + "_side");
+        }
+        then(5, () -> command("tp @s 0 " + (g + .1) + " 7.2 180 8"));
+        shot(20, name + "_back");
+        then(5, () -> {
+            command("gamemode survival");
+            onServer(EnemyTest::begin);
+        });
+        then(400, () -> onServer(EnemyTest::meet));
+        then(5, () -> command("gamemode spectator"));
+        for (int i = 0; i < 6; i++) {
+            then(i == 0 ? 200 : 60, () -> onServer(EnemyTest::watch));
+            shot(8, name + "_raid_" + i);
+        }
+        quit();
     }
 
     private static void raid() {

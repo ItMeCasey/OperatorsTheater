@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -24,6 +25,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +48,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import static com.itmecasey.ot.neoforge.dev.SelfTest.check;
 import static com.itmecasey.ot.neoforge.dev.SelfTest.then;
+import net.neoforged.neoforge.network.registration.ChannelAttributes; // core-bypass: for the test client above
 
 /** Raids from the terminal to the way home, with players that have no client. In this package to reach what players cannot. */
 public final class RaidTest {
@@ -61,12 +64,24 @@ public final class RaidTest {
     private RaidTest() {
     }
 
-    private static ServerPlayer join(String name) {
+    /** For tests that run without this one. */
+    static void players(MinecraftServer s) {
+        server = s;
+        List.of("Ann", "Bob", "Cal").forEach(RaidTest::join);
+    }
+
+    static ServerPlayer join(String name) {
         GameProfile profile = new GameProfile(IDS.computeIfAbsent(name, n -> UUID.randomUUID()), name);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, server.overworld(), profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        // core-bypass: a client that has every mod, so that other mods in the test may greet it
+        new EmbeddedChannel(connection).attr(ChannelAttributes.ADHOC_CHANNELS).set(new HashSet<>() {
+            @Override
+            public boolean contains(Object channel) {
+                return channel instanceof Identifier id && !id.getNamespace().equals("neoforge");
+            }
+        });
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         // it takes the old one's place and keeps what would go to a client
         new ServerGamePacketListenerImpl(server, connection, player, cookie) {

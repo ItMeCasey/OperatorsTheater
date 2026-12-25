@@ -1,0 +1,75 @@
+"""Writes what each group carries, data/ot/loot_table/gear/<group>.json, from Operator's Armory's sample builds.
+
+Usage: python scripts/enemy_gear.py [folder of OperatorsArmory]
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ARMORY = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "OperatorsArmory"
+OUT = ROOT / "version-26.3/src/main/resources/data/ot/loot_table/gear"
+BUILDS = json.loads((ARMORY / "common/src/main/resources/data/oa/gun_builds.json").read_text(encoding="utf-8"))["builds"]
+# what Strays have: build, how often, rounds in the magazine, a round in the chamber, round, what else is carried (magazine and how many, or loose rounds)
+GUNS = [("r6", 5, 6, False, "round_357_light", ("round_357_light", 6, 18)), ("m9c", 6, 17, True, "round_9_fmj", ("m9c_magazine", 1, 2)), ("g12_field", 6, 5, True, "round_12_bird", ("round_12_bird", 6, 14)),
+        ("g12_field", 2, 5, True, "round_12_buck4", ("round_12_buck4", 4, 10)), ("zk47", 3, 30, True, "round_762_fmj", ("zk47_magazine", 0, 2))]
+# how worn the guns are, from 0 to 1
+WORN = (.35, .5, .65)
+WARDEN_GUNS = [("zk47", 10, 30, True, "round_762_fmj", ("zk47_magazine", 2, 3)), ("m9k", 4, 30, True, "round_9_fmj", ("m9k_magazine", 2, 3)), ("g12_tactical", 2, 7, True, "round_12_buck", ("round_12_buck", 12, 20)),
+               ("ap30", 2, 10, True, "round_762x51_fmj", ("ap30_magazine", 1, 2))]
+KEPT = (.02, .08, .15)
+SIZES = {"m9c_magazine": 17, "zk47_magazine": 30, "m9k_magazine": 30, "ap30_magazine": 10}
+
+
+def item(name, low=1, high=1, components=None):
+    entry = {"type": "minecraft:item", "name": name}
+    modifiers = []
+    if (low, high) != (1, 1):
+        modifiers.append({"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}})
+    if components:
+        modifiers.append({"type": "minecraft:set_components", "components": components})
+    if modifiers:
+        entry["modifier"] = modifiers if len(modifiers) > 1 else modifiers[0]
+    return entry
+
+
+def pool(*entries, rolls=1):
+    return {"rolls": rolls, "entries": list(entries)}
+
+
+def kit(build, rounds, chambered, round_, more, wear, full=2 / 3):
+    tree = BUILDS[build]
+    state = {"rounds": [{"round": f"oa:{round_}", "count": rounds}], "wear": wear} | ({"chamber": f"oa:{round_}"} if chambered else {})
+    name, low, high = more
+    if name in SIZES:
+        # magazines do not stack, so each is a roll of its own
+        spare = pool(item(f"oa:{name}", components={"oa:rounds": [{"round": f"oa:{round_}", "count": round(SIZES[name] * full)}]}), rolls={"type": "minecraft:uniform", "min": low, "max": high})
+    else:
+        spare = pool(item(f"oa:{name}", low, high))
+    return {"type": "minecraft:gift", "pools": [pool(item(tree["part"], components={"oa:parts": tree["parts"], "oa:state": state})), spare]}
+
+
+def armor(part, wear, parts=None):
+    return item(f"oa:{part}", components={"oa:pattern": "woodland", "oa:wear": wear} | ({"oa:parts": {place: {"part": f"oa:{p}"} for place, p in parts.items()}} if parts else {}))
+
+
+def pockets():
+    return [pool({"type": "minecraft:empty", "weight": 5}, item("minecraft:bread") | {"weight": 3}, item("minecraft:baked_potato", 1, 2) | {"weight": 3}, item("minecraft:rotten_flesh") | {"weight": 1}),
+            pool({"type": "minecraft:empty", "weight": 6}, item("minecraft:emerald") | {"weight": 2}, item("minecraft:iron_nugget", 2, 7) | {"weight": 3})]
+
+
+def write(name, table):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{name}.json").write_text(json.dumps(table, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+kits = [{"type": "minecraft:loot_table", "weight": often, "value": kit(build, rounds, chambered, round_, more, wear)} for build, often, rounds, chambered, round_, more in GUNS for wear in WORN]
+write("strays", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*kits), *pockets()]})
+write("strays_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_axe") | {"weight": 2}, item("minecraft:iron_shovel") | {"weight": 1}, item("minecraft:stone_axe") | {"weight": 2}), *pockets()]})
+
+kits = [{"type": "minecraft:loot_table", "weight": often, "value": kit(build, rounds, chambered, round_, more, wear, 1)} for build, often, rounds, chambered, round_, more in WARDEN_GUNS for wear in KEPT]
+helmets = [armor("ballistic_helmet", wear, parts) | {"weight": often} for wear in (.05, .15, .3) for often, parts in ((6, None), (3, {"ears": "ear_protection"}), (1, {"visor": "visor", "ears": "ear_protection"}))]
+vests = [armor("patrol_armored_rig", wear, {"front": "plate_steel", "back": "plate_steel"}) | {"weight": 5} for wear in (.05, .15, .3)] + [armor("soft_vest", wear) | {"weight": 3} for wear in (.05, .15, .3)]
+food = [pool({"type": "minecraft:empty", "weight": 4}, item("minecraft:bread", 1, 2) | {"weight": 3}, item("minecraft:cooked_beef") | {"weight": 2}), pool({"type": "minecraft:empty", "weight": 5}, item("minecraft:emerald", 1, 3) | {"weight": 3}, item("minecraft:gold_nugget", 2, 6) | {"weight": 2})]
+write("wardens", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*kits), pool(*helmets), pool(*vests), *food]})
+write("wardens_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_sword") | {"weight": 2}, item("minecraft:iron_axe") | {"weight": 1}), *food]})

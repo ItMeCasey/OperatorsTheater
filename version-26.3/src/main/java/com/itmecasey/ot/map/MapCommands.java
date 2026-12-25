@@ -1,26 +1,33 @@
 package com.itmecasey.ot.map;
 
 import com.itmecasey.ot.ModInfo;
+import com.itmecasey.ot.faction.Faction;
+import com.itmecasey.ot.faction.Factions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.jspecify.annotations.Nullable;
 
 /** {@code /ot map} and {@code /ot raid}, for people who build maps. */
 public final class MapCommands {
@@ -29,6 +36,7 @@ public final class MapCommands {
     private static final SimpleCommandExceptionType HAS_FILE = error("has_file");
     private static final SimpleCommandExceptionType BUSY = error("busy");
     private static final SimpleCommandExceptionType NO_RAID = error("no_raid");
+    private static final SimpleCommandExceptionType NOT_A_FACTION = error("not_a_faction");
     private static final SimpleCommandExceptionType NOT_SAVED = error("not_saved");
 
     private MapCommands() {
@@ -54,7 +62,24 @@ public final class MapCommands {
             .then(Commands.literal("raid")
                 .then(Commands.literal("open").then(map().executes(MapCommands::open)))
                 .then(Commands.literal("close").then(map().then(Commands.argument("raid", UuidArgument.uuid()).executes(MapCommands::close))))
-                .then(Commands.literal("list").then(map().executes(MapCommands::list)))));
+                .then(Commands.literal("list").then(map().executes(MapCommands::list))))
+            .then(Commands.literal("faction").then(Commands.argument("player", EntityArgument.player())
+                .then(Commands.literal("none").executes(context -> faction(context, null)))
+                .then(Commands.argument("faction", StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Faction.values()).map(Faction::id), builder))
+                    .executes(context -> {
+                        Faction faction = Faction.of(StringArgumentType.getString(context, "faction"));
+                        if (faction == null) {
+                            throw NOT_A_FACTION.create();
+                        }
+                        return faction(context, faction);
+                    })))));
+    }
+
+    private static int faction(CommandContext<CommandSourceStack> context, @Nullable Faction faction) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        Factions.get(context.getSource().getServer()).set(player.getUUID(), faction);
+        context.getSource().sendSuccess(() -> text("faction", player.getDisplayName(), Component.translatable("faction.ot." + (faction == null ? "none" : faction.id()))), true);
+        return 1;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Identifier> map() {

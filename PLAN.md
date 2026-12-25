@@ -177,7 +177,7 @@ Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a ne
 ## Dependencies
 - Required: Barely Core, Operator's Armory, Arc Effects.
 - Optional: BEI, JEI, REI, EMI, SMWTI, Jade, ModJS, KubeJS.
-- Operator's Armory needs a change first: its bullets only accept a player as the shooter (`Bullets.fire` takes a `ServerPlayer`). Letting mobs fire is done in Armory and released there before scavs are built.
+- Operator's Armory lets mobs fire through `MobGuns`, which is not released yet. Until it is, Theater finds it by name (`enemy/Arms.java`), and without it Strays carry axes and shovels. `OT_TEST_MODS` gives `scripts/server_check.py` the jars to test with.
 
 ## Look
 - Blocks and props follow the Operator's Armory models: detailed box models, muted industrial colors, square corners, no glow or hazard bands from the Arc series.

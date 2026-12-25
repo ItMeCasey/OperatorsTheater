@@ -1,6 +1,7 @@
 package com.itmecasey.ot.raid;
 
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.enemy.Fighter;
 import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.Maps;
 import com.itmecasey.ot.map.PlotBook;
@@ -64,6 +65,16 @@ public final class RaidHost {
 
     public static boolean inRaid(UUID player) {
         return raidOf(player) != null;
+    }
+
+    /** The player and whoever is in a raid with them as one squad, also those who left it already. */
+    public static Set<UUID> squad(UUID player) {
+        Raid raid = raidOf(player);
+        Set<UUID> squad = new HashSet<>(Set.of(player));
+        if (raid != null) {
+            raid.members.values().stream().filter(member -> member.squad == raid.members.get(player).squad).forEach(member -> squad.add(member.id));
+        }
+        return squad;
     }
 
     /** False when the raid cannot run here. Players who cannot come along are left out. */
@@ -215,7 +226,9 @@ public final class RaidHost {
     }
 
     static void died(LivingEntity entity) {
-        if (entity instanceof ServerPlayer player) {
+        if (entity instanceof Fighter) {
+            RAIDS.values().stream().filter(raid -> raid.level == entity.level()).forEach(raid -> raid.enemies.fell(entity.getUUID()));
+        } else if (entity instanceof ServerPlayer player) {
             Raid raid = raidOf(player.getUUID());
             if (raid != null && player.level() == raid.level) {
                 player.closeContainer();

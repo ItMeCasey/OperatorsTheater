@@ -2,7 +2,7 @@
 
 Usage: python scripts/server_check.py [neoforge-26.3 [more Gradle arguments, such as --offline]]
 
-Makes its own world folder (run/check), listens on a free port of 127.0.0.1 and needs no display.
+The jars named in OT_TEST_MODS run along. Makes its own world folder (run/check), listens on a free port of 127.0.0.1 and needs no display.
 """
 import os
 import shutil
@@ -39,6 +39,10 @@ def main():
     work.mkdir(parents=True)
     (work / "eula.txt").write_text("eula=true\n")
     (work / "server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
+    # jars to test together with, such as Operator's Armory
+    for jar in filter(None, os.environ.get("OT_TEST_MODS", "").split(os.pathsep)):
+        (work / "mods").mkdir(exist_ok=True)
+        shutil.copy(jar, work / "mods")
     ok = run(folder, False) and run(folder, True)
     print("SERVER PASS" if ok else f"SERVER FAIL (logs in {folder.name}/build)")
     sys.exit(0 if ok else 1)
