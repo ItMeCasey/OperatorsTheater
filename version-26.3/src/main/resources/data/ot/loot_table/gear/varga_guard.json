@@ -1,0 +1,204 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:ap30_action",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:ap30_barrel_short"
+                          },
+                          "bolt": {
+                            "part": "oa:ap30_bolt"
+                          },
+                          "chassis": {
+                            "part": "oa:ap30_chassis_walnut",
+                            "parts": {
+                              "mag": {
+                                "part": "oa:ap30_magazine_short"
+                              }
+                            }
+                          },
+                          "top@4": {
+                            "part": "oa:scope"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_762x51_ap",
+                              "count": 5
+                            }
+                          ],
+                          "wear": 0.1,
+                          "chamber": "oa:round_762x51_ap"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 2,
+                  "max": 3
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:ap30_magazine_short",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_762x51_ap",
+                            "count": 5
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:ballistic_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "woodland",
+              "oa:wear": 0.15
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oa:ballistic_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "woodland",
+              "oa:wear": 0.3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:plate_carrier",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "olive",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "front": {
+                  "part": "oa:plate_ceramic"
+                },
+                "back": {
+                  "part": "oa:plate_ceramic"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cooked_beef",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_nugget",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          },
+          "weight": 2
+        }
+      ]
+    }
+  ]
+}

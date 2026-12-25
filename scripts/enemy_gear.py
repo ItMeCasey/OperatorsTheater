@@ -104,3 +104,62 @@ write("black_guard", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "m
       pool(armor("combat_trousers", .05, {"knees": "knee_guards"}, "black")), pool(*cloth("balaclava", "black")), pool(*cloth("tactical_gloves", "black")), pool(*cloth("assault_pack", "black")),
       pool(item("oa:grenade_frag", 1, 2)), *taken]})
 write("black_guard_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:netherite_axe")), *taken]})
+
+helmets_guard = [armor("ballistic_helmet", wear) for wear in (.15, .3)]
+# Shift's End: the only thing that gets through the metal doors. Players are in adventure mode, so it has to say what it may break.
+SHIFTS_END = {"minecraft:custom_name": {"translate": "item.ot.shifts_end", "italic": False}, "minecraft:can_break": {"blocks": "#ot:metal_doors"},
+              "minecraft:tool": {"rules": [{"blocks": "#ot:metal_doors", "speed": 12, "correct_for_drops": True}]}}
+boss_helmet = armor("heavy_helmet", .15, {"visor": "face_shield", "ears": "ear_protection"}, "urban")
+boss_carrier = armor("plate_carrier", .15, {"front": "plate_ceramic_heavy", "back": "plate_ceramic_heavy"}, "urban")
+write("foreman", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(item("oa:sledgehammer", components=SHIFTS_END)), pool(boss_helmet),
+      pool(boss_carrier), pool(armor("combat_trousers", .1, {"knees": "knee_guards"}, "urban")), *taken]})
+write("foreman_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_axe", components=SHIFTS_END)), pool(item("minecraft:iron_chestplate")), pool(item("minecraft:iron_helmet")), *taken]})
+kits = [{"type": "minecraft:loot_table", "weight": often, "value": kit(build, rounds, chambered, round_, more, wear, 1)} for build, often, rounds, chambered, round_, more in WARDEN_GUNS if build in ("zk47", "g12_tactical") for wear in KEPT]
+write("foreman_guards", {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": [pool(*kits), pool(*helmets_guard), pool(armor("soft_vest", .15)), *food]})
+write("foreman_guards_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_axe")), *food]})
+
+
+def named(key, lore=None):
+    return {"minecraft:custom_name": {"translate": f"item.ot.{key}", "italic": False}} | ({"minecraft:lore": [{"translate": lore}]} if lore else {})
+
+
+def gun(build, rounds, round_, mag, wear=.05, name=None, lore=None, spares=(2, 3)):
+    table = kit(build, rounds, True, round_, (mag, *spares), wear, 1)
+    if name:
+        entry = table["pools"][0]["entries"][0]
+        set_components = entry["modifier"][-1] if isinstance(entry["modifier"], list) else entry["modifier"]
+        set_components["components"] |= named(name, lore)
+    return {"type": "minecraft:loot_table", "value": table}
+
+
+def plated(part, pattern, plate, name=None):
+    entry = armor(part, .05, {"front": plate, "back": plate}, pattern)
+    if name:
+        entry["modifier"]["components"] |= named(name)
+    return entry
+
+
+def boss(name, *pools):
+    write(name, {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "oa"}], "type": "minecraft:gift", "pools": list(pools)})
+    write(name + "_without_guns", {"type": "minecraft:gift", "pools": [pool(item("minecraft:iron_sword")), pool(item("minecraft:iron_chestplate")), *taken]})
+
+
+def helmet(pattern):
+    return pool(armor("heavy_helmet", .05, {"visor": "face_shield", "ears": "ear_protection"}, pattern))
+
+
+MARLOWE = "item.ot.marlowe.engraving"
+boss("jack", pool(gun("iw60", 100, "round_556_fmj", "iw60_box", name="marlowe_jack", lore=MARLOWE, spares=(1, 2))), pool(plated("plate_carrier", "olive", "plate_ceramic")), *taken)
+boss("ruth", pool(gun("g12_tactical", 7, "round_12_buck", "round_12_buck", name="marlowe_ruth", lore=MARLOWE, spares=(14, 20))), pool(plated("plate_carrier", "navy", "plate_ceramic")), *taken)
+boss("dean", pool(gun("ap30_hunter", 5, "round_762x51_fmj", "ap30_magazine_short", name="marlowe_dean", lore=MARLOWE)), pool(plated("plate_carrier", "tan", "plate_poly")), *taken)
+boss("varga", pool(gun("iw4_rails", 30, "round_556_ap", "iw4_magazine")), helmet("black"), pool(plated("plate_carrier", "white", "plate_ceramic_heavy", "colonels_plate")),
+     pool(item("oa:grenade_frag", 1, 2)), *taken)
+boss("varga_guard", pool(gun("ap30_hunter", 5, "round_762x51_ap", "ap30_magazine_short", wear=.1)), pool(*helmets_guard), pool(plated("plate_carrier", "olive", "plate_ceramic")), *food)
+boss("sexton", pool(gun("g12_tactical", 7, "round_12_buck", "round_12_buck", spares=(14, 20))), pool(item("oa:entrenching_shovel", components=named("gravedigger") | {"minecraft:enchantments": {"ot:stun": 1}})),
+     helmet("black"), pool(plated("plate_carrier", "black", "plate_ceramic_heavy")), *taken)
+boss("widow", pool(gun("ap30_hunter", 5, "round_762x51_match", "ap30_magazine_short", name="vigil", spares=(3, 4))), pool(armor("soft_vest", .1, None, "black")), *taken)
+boss("powderman", pool(gun("zk47", 30, "round_762_fmj", "zk47_magazine")), pool(item("oa:assault_rig", components={"oa:pattern": "tan"} | named("short_fuse"))), helmet("tan"),
+     pool(plated("plate_carrier", "tan", "plate_ceramic")), pool(item("oa:grenade_frag", 5, 7)), *taken)
+boss("conductor", pool(gun("m9c_full", 17, "round_9_ap", "m9c_magazine", name="last_train", spares=(3, 4))), pool(armor("ballistic_helmet", .05, {"mount": "night_vision"}, "black")),
+     pool(plated("plate_carrier", "black", "plate_ceramic")), *taken)
+

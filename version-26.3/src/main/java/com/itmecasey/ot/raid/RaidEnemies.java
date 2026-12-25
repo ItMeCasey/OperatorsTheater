@@ -2,6 +2,7 @@ package com.itmecasey.ot.raid;
 
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.enemy.Enemies;
 import com.itmecasey.ot.enemy.Fighter;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +28,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
-import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.FileToIdConverter;
@@ -116,14 +117,18 @@ final class RaidEnemies {
     record Arrival(float chance, int from, int until, List<Vec3> at) {
         static final Codec<Arrival> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(0, 1).fieldOf("chance").forGetter(Arrival::chance),
-            Codec.intRange(0, 600).fieldOf("from").forGetter(Arrival::from),
-            Codec.intRange(0, 600).fieldOf("until").forGetter(Arrival::until),
+            Codec.intRange(0, 600).optionalFieldOf("from", 0).forGetter(Arrival::from),
+            Codec.intRange(0, 600).optionalFieldOf("until", 0).forGetter(Arrival::until),
             Vec3.CODEC.listOf(1, 16).fieldOf("at").forGetter(Arrival::at)
         ).apply(i, Arrival::new));
     }
 
     /** Some who stay together, not there yet. */
-    record Band(Group group, Vec3 at, int count) {
+    record Band(Group group, Vec3 at, int count, int first) {
+        Band(Group group, Vec3 at, int count) {
+            this(group, at, count, 0);
+        }
+
     }
 
     /** What is known about one group in this raid. */
@@ -150,6 +155,9 @@ final class RaidEnemies {
         this.raid = raid;
         Random random = new Random(raid.level.getRandom().nextLong());
         Map<String, Strength> found = Loader.all.getOrDefault(raid.map, Map.of());
+        for (Group boss : EnumSet.range(Group.FOREMAN, Group.CONDUCTOR)) {
+            boss(boss, found, random);
+        }
         for (Group group : ORDER) {
             Strength strength = found.get(group.id());
             if (strength != null && strength.most > 0) {
@@ -173,10 +181,27 @@ final class RaidEnemies {
         expect(found, random);
     }
 
+    /** Draws whether the boss of this map is at home. */
+    private void boss(Group group, Map<String, Strength> found, Random random) {
+        Strength strength = found.get(group.id());
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
+            List<Vec3> at = strength.arrives.get().at;
+            int count = random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1);
+            crowds.put(group, new Crowd(strength, count));
+            if (group == Group.CHURCH) {
+                // she is in the tower, he below in the tunnel
+                waiting.add(new Band(group, at.get(0), 1, 0));
+                waiting.add(new Band(group, at.get(Math.min(1, at.size() - 1)), 1, 1));
+            } else {
+                waiting.add(new Band(group, at.get(random.nextInt(at.size())), count));
+            }
+        }
+    }
+
     /** Draws whether and when the Black Guard comes. */
     private void expect(Map<String, Strength> found, Random random) {
         Strength strength = found.get(Group.BLACK_GUARD.id());
-        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance) {
+        if (strength != null && strength.arrives.isPresent() && random.nextFloat() < strength.arrives.get().chance * OtConfig.bossChance.get()) {
             Arrival arrives = strength.arrives.get();
             int after = arrives.from * 1200 + random.nextInt(Math.max(0, arrives.until - arrives.from) * 1200 + 1);
             arrival = Math.max(-1, raid.ticksLeft - after);
@@ -227,7 +252,7 @@ final class RaidEnemies {
         if (raid.ticksLeft == arrival) {
             arrive();
         }
-        List<Group> more = crowds.entrySet().stream().filter(e -> e.getValue().strength.respawn > 0 && raid.ticksLeft % (e.getValue().strength.respawn * 20) == 0).map(Map.Entry::getKey).toList();
+        List<Group> more = crowds.entrySet().stream().filter(e -> e.getValue().strength.respawn > 0 && e.getKey().ordinal() < Group.FOREMAN.ordinal() && raid.ticksLeft % (e.getValue().strength.respawn * 20) == 0).map(Map.Entry::getKey).toList();
         if (more.isEmpty() && (raid.ticksLeft % 10 != 0 || waiting.isEmpty())) {
             return;
         }
@@ -235,8 +260,10 @@ final class RaidEnemies {
         for (Band band : List.copyOf(waiting)) {
             Vec3 at = raid.world(band.at);
             if (players.stream().anyMatch(player -> player.position().subtract(at).horizontalDistance() < WAKE) && raid.level.isPositionEntityTicking(BlockPos.containing(at))) {
-                waiting.remove(band);
-                appear(band.group, at, band.count, List.of());
+                // with no room for them they wait on, instead of being lost for the raid
+                if (appear(band.group, at, band.count, band.first, List.of()) > 0) {
+                    waiting.remove(band);
+                }
             }
         }
         for (Group group : more) {
@@ -275,7 +302,7 @@ final class RaidEnemies {
         Collections.shuffle(places, random);
         for (Vec3 at : places) {
             if (raid.level.isPositionEntityTicking(BlockPos.containing(at)) && players.stream().noneMatch(other -> other.position().distanceTo(at) < FROM_START) && !guarded(group, at)
-                && appear(group, at, Math.min(missing, strength.size(random)), players) > 0) {
+                && appear(group, at, Math.min(missing, strength.size(random)), 0, players) > 0) {
                 return;
             }
         }
@@ -314,7 +341,7 @@ final class RaidEnemies {
     }
 
     /** Puts a band there, except where one of {@code hidden} could see them come. Returns how many came. */
-    private int appear(Group group, Vec3 at, int count, List<ServerPlayer> hidden) {
+    private int appear(Group group, Vec3 at, int count, int first, List<ServerPlayer> hidden) {
         ServerLevel level = raid.level;
         UUID squad = UUID.randomUUID();
         double wide = group == Group.CROWS ? LONG_ROUND : ROUND;
@@ -325,7 +352,8 @@ final class RaidEnemies {
             if (place == null || hidden.stream().anyMatch(player -> sees(player, place))) {
                 return came;
             }
-            Fighter fighter = type(group).create(level, EntitySpawnReason.EVENT);
+            // a boss comes first, then those who guard him
+            Fighter fighter = member(group, first + came).create(level, EntitySpawnReason.EVENT);
             fighter.snapTo(place.x, place.y, place.z, level.getRandom().nextFloat() * 360, 0);
             fighter.setYHeadRot(fighter.getYRot());
             fighter.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(place)), EntitySpawnReason.EVENT, null);
@@ -345,6 +373,12 @@ final class RaidEnemies {
             case WARDENS -> OtContent.WARDEN;
             case CROWS -> OtContent.CROW;
             case BLACK_GUARD -> OtContent.BLACK_GUARD;
+            case FOREMAN -> OtContent.FOREMAN;
+            case MARLOWES -> OtContent.JACK;
+            case VARGA -> OtContent.VARGA;
+            case CHURCH -> OtContent.WIDOW;
+            case POWDERMAN -> OtContent.POWDERMAN;
+            case CONDUCTOR -> OtContent.CONDUCTOR;
         };
     }
 
@@ -353,6 +387,17 @@ final class RaidEnemies {
         List<Vec3> spawns = new ArrayList<>(raid.settings.spawns().stream().map(MapSettings.Spawn::pos).map(raid::world).toList());
         Collections.shuffle(spawns, new Random(raid.level.getRandom().nextLong()));
         return spawns.stream().limit(CORNERS).sorted(Comparator.comparingDouble(from::distanceToSqr)).map(BlockPos::containing).toList();
+    }
+
+    /** Who is at this place of a band. A boss comes first, then those who are with them. */
+    private static EntityType<? extends Fighter> member(Group group, int place) {
+        return place == 0 ? type(group) : switch (group) {
+            case FOREMAN -> OtContent.FOREMAN_GUARD;
+            case MARLOWES -> place == 1 ? OtContent.RUTH : OtContent.DEAN;
+            case VARGA -> OtContent.VARGA_GUARD;
+            case CHURCH -> OtContent.SEXTON;
+            default -> type(group);
+        };
     }
 
     /** Some places around a post on about the same height, in the order of a walk around it. Empty when there are not enough. */
@@ -367,7 +412,7 @@ final class RaidEnemies {
         for (Vec3 place : near) {
             Vec3 at = raid.world(place);
             double far = at.subtract(post).horizontalDistance();
-            if (found.size() < CORNERS && far > 8 && far < wide && Math.abs(at.y - post.y) < 3 && found.stream().allMatch(other -> other.distanceTo(at) > wide / 3) && raid.level.getChunkSource().getChunkNow(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4) != null && stand(raid.level, at) != null) {
+            if (found.size() < CORNERS && far > 8 && far < wide && Math.abs(at.y - post.y) < 3 && found.stream().allMatch(other -> other.distanceTo(at) > wide / 3) && raid.level.isLoaded(BlockPos.containing(at)) && stand(raid.level, at) != null) {
                 found.add(stand(raid.level, at));
             }
         }

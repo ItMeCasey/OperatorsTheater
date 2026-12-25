@@ -30,3 +30,10 @@ description='''${mod_description}'''
     versionRange="[${barelycore_version},)"
     ordering="AFTER"
     side="BOTH"
+# optional scripting; ModJS runs startup scripts while it loads, so this mod goes first
+[[dependencies.${mod_id}]]
+    modId="modjs"
+    type="optional"
+    versionRange="[2026.12.12,)"
+    ordering="BEFORE"
+    side="BOTH"

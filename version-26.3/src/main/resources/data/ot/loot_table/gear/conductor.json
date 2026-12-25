@@ -1,0 +1,238 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_frame",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "slide": {
+                            "part": "oa:m9c_slide",
+                            "parts": {
+                              "barrel": {
+                                "part": "oa:m9c_barrel",
+                                "parts": {
+                                  "muzzle": {
+                                    "part": "oa:suppressor"
+                                  }
+                                }
+                              },
+                              "optic": {
+                                "part": "oa:micro_dot"
+                              }
+                            }
+                          },
+                          "mag": {
+                            "part": "oa:m9c_magazine"
+                          },
+                          "under@1": {
+                            "part": "oa:pistol_light"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_9_ap",
+                              "count": 17
+                            }
+                          ],
+                          "wear": 0.05,
+                          "chamber": "oa:round_9_ap"
+                        },
+                        "minecraft:custom_name": {
+                          "translate": "gear.ot.last_train",
+                          "italic": false
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 3,
+                  "max": 4
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:m9c_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_9_ap",
+                            "count": 17
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:ballistic_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "black",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "mount": {
+                  "part": "oa:night_vision"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:plate_carrier",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "black",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "front": {
+                  "part": "oa:plate_ceramic"
+                },
+                "back": {
+                  "part": "oa:plate_ceramic"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:clock",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cooked_beef",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_carrot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

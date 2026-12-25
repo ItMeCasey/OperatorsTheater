@@ -4,9 +4,13 @@ import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.enemy.BlackGuard;
+import com.itmecasey.ot.enemy.Boss;
 import com.itmecasey.ot.enemy.Crow;
+import com.itmecasey.ot.enemy.Foreman;
+import com.itmecasey.ot.enemy.ForemanGuard;
 import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.enemy.Warden;
+import com.itmecasey.ot.raid.FactionDesk;
 import com.itmecasey.ot.raid.MapPayload;
 import com.itmecasey.ot.raid.Raids;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -44,10 +48,20 @@ public final class OtClient {
         Raids.onMarkers = payload -> MarkerScreen.show(payload.mode());
         BarelyCoreClient.tick(AfterScreen::tick);
         BarelyCoreClient.clientLeave(AfterScreen::clear);
+        FactionDesk.onScreen = FactionScreen::show;
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(new KeyMapping("key.ot.faction", InputConstants.KEY_K, KEYS), FactionScreen::press);
+        BarelyCoreClient.tick(FactionScreen::tick);
+        BarelyCoreClient.clientLeave(FactionScreen::clear);
         BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.WARDEN, context -> new FighterRenderer<>(context, "warden", Warden.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.CROW, context -> new FighterRenderer<>(context, "crow", Crow.LOOKS));
         BarelyCoreClient.entityRenderer(() -> OtContent.BLACK_GUARD, context -> new FighterRenderer<>(context, "black_guard", BlackGuard.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.FOREMAN, context -> new FighterRenderer<>(context, "foreman", Foreman.LOOKS));
+        BarelyCoreClient.entityRenderer(() -> OtContent.FOREMAN_GUARD, context -> new FighterRenderer<>(context, "foreman_guard", ForemanGuard.LOOKS));
+        for (Boss.Kind kind : Boss.Kind.values()) {
+            BarelyCoreClient.entityRenderer(() -> OtContent.boss(kind.ordinal()), context -> new FighterRenderer<>(context, kind.id, kind.looks));
+        }
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(new KeyMapping("key.ot.raid", InputConstants.KEY_O, KEYS), RaidView::press);
         BarelyCoreClient.tick(RaidView::tick);

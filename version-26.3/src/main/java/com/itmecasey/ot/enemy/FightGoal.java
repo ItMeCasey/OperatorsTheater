@@ -115,7 +115,9 @@ final class FightGoal extends Goal {
         boolean loads = Arms.reloading(mob);
         if (loads && !reloading) {
             mob.say("reload");
-            hide(target);
+            if (mob.moves()) {
+                hide(target);
+            }
             moveAt = now + 40;
         }
         reloading = loads;
@@ -124,7 +126,7 @@ final class FightGoal extends Goal {
         } else if (!loads) {
             shoot(target, sees, now);
         }
-        if (now >= moveAt && mob.getNavigation().isDone()) {
+        if (mob.moves() && now >= moveAt && mob.getNavigation().isDone()) {
             move(target, sees, now);
         }
     }

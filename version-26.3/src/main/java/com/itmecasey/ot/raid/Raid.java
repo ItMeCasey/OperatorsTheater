@@ -182,7 +182,7 @@ final class Raid {
             if (level.getChunkSource().getChunkNow(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4) == null) {
                 return false;
             }
-            ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, new ItemStack(key.getValue()), 0, 0, 0);
+            ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, FoundInRaid.mark(new ItemStack(key.getValue())), 0, 0, 0);
             lying.setUnlimitedLifetime();
             level.addFreshEntity(lying);
             return true;

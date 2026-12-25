@@ -1,0 +1,301 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:iw4_lower",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "upper": {
+                            "part": "oa:iw4_upper",
+                            "parts": {
+                              "barrel": {
+                                "part": "oa:iw4_barrel_long",
+                                "parts": {
+                                  "gas": {
+                                    "part": "oa:iw4_gas_block"
+                                  },
+                                  "muzzle": {
+                                    "part": "oa:iw4_brake"
+                                  }
+                                }
+                              },
+                              "handguard": {
+                                "part": "oa:iw4_handguard_slotted",
+                                "parts": {
+                                  "mount_bottom@1": {
+                                    "part": "oa:rail_section_short",
+                                    "parts": {
+                                      "rail@2": {
+                                        "part": "oa:foregrip"
+                                      }
+                                    }
+                                  },
+                                  "mount_left@1": {
+                                    "part": "oa:rail_section_short",
+                                    "parts": {
+                                      "rail@2": {
+                                        "part": "oa:laser"
+                                      }
+                                    }
+                                  },
+                                  "mount_right@1": {
+                                    "part": "oa:rail_section_short",
+                                    "parts": {
+                                      "rail@2": {
+                                        "part": "oa:weapon_light"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "handle": {
+                                "part": "oa:iw4_handle"
+                              },
+                              "top@4": {
+                                "part": "oa:micro_dot"
+                              }
+                            }
+                          },
+                          "mag": {
+                            "part": "oa:iw4_magazine"
+                          },
+                          "grip": {
+                            "part": "oa:iw4_grip"
+                          },
+                          "tube": {
+                            "part": "oa:iw4_tube",
+                            "parts": {
+                              "stock": {
+                                "part": "oa:iw4_stock_adjustable"
+                              }
+                            }
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_556_ap",
+                              "count": 30
+                            }
+                          ],
+                          "wear": 0.05,
+                          "chamber": "oa:round_556_ap"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": {
+                  "type": "minecraft:uniform",
+                  "min": 2,
+                  "max": 3
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:iw4_magazine",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:rounds": [
+                          {
+                            "round": "oa:round_556_ap",
+                            "count": 30
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:heavy_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "black",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "visor": {
+                  "part": "oa:face_shield"
+                },
+                "ears": {
+                  "part": "oa:ear_protection"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:plate_carrier",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "white",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "front": {
+                  "part": "oa:plate_ceramic_heavy"
+                },
+                "back": {
+                  "part": "oa:plate_ceramic_heavy"
+                }
+              },
+              "minecraft:custom_name": {
+                "translate": "gear.ot.colonels_plate",
+                "italic": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:grenade_frag",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:clock",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cooked_beef",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_carrot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

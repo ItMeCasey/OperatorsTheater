@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * For the mod that makes the loot. Every raid draws which of its map's places for loot it fills. They are handed over chunk by chunk, each place once in a
- * raid and as soon as its chunk is there, so that nothing has to load the whole map.
+ * raid and as soon as its chunk is there, so that nothing has to load the whole map. What it puts there should go through {@link FoundInRaid#mark}.
  */
 public final class RaidLoot {
     private static final List<Placer> PLACERS = new CopyOnWriteArrayList<>();

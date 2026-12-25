@@ -46,6 +46,11 @@ final class SimpleLoot {
                 level.setBlock(spot.pos(), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, spot.facing()), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 if (level.getBlockEntity(spot.pos()) instanceof BarrelBlockEntity barrel) {
                     barrel.setLootTable(table(of(spot.kind())), level.getRandom().nextLong());
+                    // filled now and not when opened, to mark what is in it
+                    barrel.unpackLootTable(null);
+                    for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
+                        FoundInRaid.mark(barrel.getItem(slot));
+                    }
                 }
             }
         }
@@ -53,7 +58,7 @@ final class SimpleLoot {
             Vec3 at = spot.pos();
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST);
             for (ItemStack stack : level.getServer().reloadableRegistries().getLootTable(table("loose")).getRandomItems(params)) {
-                ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, stack, 0, 0, 0);
+                ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, FoundInRaid.mark(stack), 0, 0, 0);
                 lying.setUnlimitedLifetime();
                 level.addFreshEntity(lying);
             }

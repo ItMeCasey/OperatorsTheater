@@ -1,6 +1,6 @@
 # Factions and bosses: design plan
 
-Names, factions and bosses were settled with Casey on 2026-12-24. The price of changing faction is still open. The numbers per map are a first proposal.
+Names, factions and bosses were settled with Casey on 2026-12-24. The price of changing faction was picked while building and can change. The numbers per map are a first proposal.
 
 ## Asked for by Casey, 2026-12-24
 - Three player factions: US/UK, Slavic and Asian. A player picks one on joining the server. It gives no buffs or nerfs; it only decides how other factions react.
@@ -122,8 +122,40 @@ In the mod every clip is a sound of its own, such as `ot:voice.foreman.spot_1`, 
 - **Fighting:** the best aim, they never run and never speak. They cover, go around the side and throw grenades, and they hunt everybody, walking from the way in across the map.
 - **Settings:** `black_guard` in `data/ot/raid_enemies/<map>.json`: how many, the chance, the minutes and the ways in.
 
+## The Foreman, as built
+- **Where and how often:** in the boiler house of the Factory, in one raid of three. He has two guards and does not come back once dead.
+- **The Foreman:** 50 health, a heavy helmet with a face shield, level 5 plates and a sledgehammer. Once he sees somebody he cuts the power: the lamps within 48 blocks go out for the rest of the raid, and while he lives it is dark around him. He and his guards see in the dark.
+- **Guards:** a ZK-47 or a shotgun, a helmet and a soft vest. They cover, and call out when he falls.
+- **Shift's End:** his sledgehammer, on his body. It breaks the metal doors (steel, rolling and container doors).
+- **Settings:** `foreman` in `data/ot/raid_enemies/factory.json`.
+
+## The other bosses, as built
+Each is at home in about one raid of three (`chance` in `data/ot/raid_enemies/<map>.json`), does not come back, never runs and hunts everybody. Their gear, with the signature item, is on their body.
+
+- **The Marlowes (Harbor, shed B):** Jack with a machine gun, Ruth with a shotgun, Dean with a rifle. Each death makes the others shoot sooner and surer. Their three guns are named and engraved alike.
+- **Colonel Varga (Dam, on the crest):** 4 to 6 guards with rifles. Below 60% health he calls 3 more, who come from out of sight. Drop: The Colonel's Plate.
+- **The Widow and the Sexton (Old Town):** she stays in the church tower, sees 96 blocks and rings the bell, which sends him to the place from the tunnel. Drops: Vigil; Gravedigger, a shovel whose hits from a jump stop the victim for 2 seconds.
+- **Powderman (Quarry, pit floor):** 8 tripwires around where he begins, each with a charge, and many grenades. Drop: Short Fuse, a named assault rig. The extra grenade pockets need support in Armory and are not there.
+- **The Conductor (Metro, tunnel):** sees in the dark, with a suppressed pistol and night vision. The click of the ticket punch is heard near him and he goes looking. Drop: Last Train.
+
+## How the bosses look
+No boss looks like anybody else: each has a skin and boxes of its own (`python scripts/boss_looks.py`), and Operator's Armory's gear is not drawn on them, though they wear it and it is on their body.
+- **The Foreman:** yellow hard hat, welding goggles, grey beard, leather apron.
+- **The Marlowes:** all in yellow oilskins. Jack with a red cap and a ginger beard, Ruth with a sou'wester and long red hair, Dean with his hood up, his face covered and a red sight.
+- **Colonel Varga:** blue-grey dress coat, peaked cap, gold epaulettes, red sash, white moustache.
+- **The Widow:** a woman in mourning: long black dress, broad hat with a veil, long dark hair.
+- **The Sexton:** brown robe, broad hat, long grey beard, a lantern.
+- **Powderman:** orange jacket, dynamite across the chest, goggles, wild black hair.
+- **The Conductor:** navy railway coat, red-banded cap, green lens, ticket bag.
+
+## Found in raid and quests
+- **The mark:** gear on enemies and bosses, and loot in containers and on the floor, carries the custom data `{ot_found_in_raid:1b}` and a "Found in raid" line. Money is never marked.
+- **Statistics:** `ot:raids_extracted`, `ot:raids_lost` and `ot:extracted_<map>`.
+- **Barely Questing** needs nothing extra: a `statistic` task with `stat_type` `custom` reads the counts, an `item` task that matches data can ask for `{"minecraft:custom_data":{ot_found_in_raid:1b}}`, and its own `kill` task counts the enemies. Without it nothing changes.
+- **Within one raid:** the task type `ot_raid`, registered only when Barely Questing is there: `{"type": "ot_raid", "map": "factory", "group": "strays", "kills": 5, "count": 2}` means get out of the Factory with 5 Strays killed in that raid, twice. `map`, `group` and `kills` can be left out; `group` also takes `boss`.
+
 ## Rules chosen by Casey, 2026-12-24
-- **Changing faction:** possible, at a high price.
+- **Changing faction:** possible, at a high price: 3000 scrip with Operator's Exchange, else 64 emeralds, from the inventory and not from inside a raid. The first pick is free. The screen opens on joining the server and again with the Faction key (K).
 - **Squads:** different factions may squad up. The AI treats the whole squad like its most hated member.
 - **AI operators:** AI squads of the three player factions fill the places of missing players.
 - **Boss chance:** by chance, configurable. Proposed default 35%, with signs that a boss is there (bodies, sounds, cut power).

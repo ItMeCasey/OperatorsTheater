@@ -9,6 +9,7 @@ import com.itmecasey.ot.faction.Attitude;
 import com.itmecasey.ot.faction.Factions;
 import com.itmecasey.ot.faction.Group;
 import com.itmecasey.ot.raid.Bodies;
+import com.itmecasey.ot.raid.FoundInRaid;
 import com.itmecasey.ot.voice.VoiceBook;
 import com.itmecasey.ot.voice.Voices;
 import java.util.HashMap;
@@ -130,12 +131,17 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.15, false) {
             @Override
             public boolean canUse() {
-                return !Arms.ready(Fighter.this) && super.canUse();
+                return !Arms.ready(Fighter.this) && inReach() && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return !Arms.ready(Fighter.this) && super.canContinueToUse();
+                return !Arms.ready(Fighter.this) && inReach() && super.canContinueToUse();
+            }
+
+            /** Whoever holds a spot only strikes at what comes to them. */
+            private boolean inReach() {
+                return moves() || getTarget() != null && distanceToSqr(getTarget()) < 9;
             }
         });
         goalSelector.addGoal(4, new WarnGoal(this));
@@ -184,8 +190,38 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         return inventory;
     }
 
+    /** Whose voice and gear they have. */
+    String speaker() {
+        return group().id();
+    }
+
+    /** Which table their gear is from. */
+    String gear() {
+        return speaker();
+    }
+
+    /** How far they see by day. */
+    double sight() {
+        return SIGHT;
+    }
+
+    /** False for somebody who never leaves their spot. */
+    boolean moves() {
+        return true;
+    }
+
+    /** Whether the dark is no hindrance to their eyes. */
+    boolean seesInDark() {
+        return false;
+    }
+
+    /** What they call out when this friend falls. */
+    String downLine(Fighter friend) {
+        return "down";
+    }
+
     public boolean say(String line) {
-        return Voices.say(this, group().id(), line);
+        return Voices.say(this, speaker(), line);
     }
 
     // who is who
@@ -226,10 +262,10 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     public boolean notices(LivingEntity other) {
         double distance = distanceTo(other);
         if (other == getTarget()) {
-            return distance < SIGHT * 1.35 && getSensing().hasLineOfSight(other);
+            return distance < sight() * 1.35 && getSensing().hasLineOfSight(other);
         }
-        int light = level().getMaxLocalRawBrightness(other.blockPosition());
-        double far = SIGHT * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1);
+        int light = seesInDark() ? 15 : level().getMaxLocalRawBrightness(other.blockPosition());
+        double far = sight() * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() ? .6 : 1) * (other.isInvisible() ? .1 : 1);
         if (distance > far) {
             return false;
         }
@@ -290,7 +326,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     public void die(DamageSource source) {
         boolean first = !isRemoved() && !dead;
         super.die(source);
-        if (first && level() instanceof ServerLevel) {
+        // another mod may have called the death off
+        if (first && dead && level() instanceof ServerLevel) {
             say("death");
             for (Fighter friend : friends(24)) {
                 friend.fell(this, source.getEntity());
@@ -312,7 +349,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             say("retreat");
             run(by instanceof LivingEntity one ? one.position() : friend.position());
         } else {
-            say("down");
+            say(downLine(friend));
         }
     }
 
@@ -337,6 +374,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     // gear
 
+    // overriding is what NeoForge asks for; only calling it from outside is deprecated
+    @SuppressWarnings("deprecation")
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData data) {
         entityData.set(LOOK, random.nextInt(looks()));
@@ -346,10 +385,12 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     /** The first gun of the group's table goes into the hands, else the first item; armor is worn and the rest is carried. */
     private void equip(ServerLevel level) {
-        ResourceKey<LootTable> table = ResourceKey.create(Registries.LOOT_TABLE, Ids.id("gear/" + group().id() + (Arms.there() ? "" : "_without_guns")));
+        ResourceKey<LootTable> table = ResourceKey.create(Registries.LOOT_TABLE, Ids.id("gear/" + gear() + (Arms.there() ? "" : "_without_guns")));
         List<ItemStack> gear = level.getServer().reloadableRegistries().getLootTable(table)
             .getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.GIFT));
         ItemStack held = gear.stream().filter(Arms::isGun).findFirst().orElse(gear.isEmpty() ? ItemStack.EMPTY : gear.getFirst());
+        // whatever they started with counts as found by whoever takes it
+        gear.forEach(FoundInRaid::mark);
         inventory.clearContent();
         Arms.strip(this);
         EquipmentSlot.VALUES.stream().filter(EquipmentSlot::isArmor).forEach(slot -> setItemSlot(slot, ItemStack.EMPTY));
@@ -364,6 +405,12 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
                 inventory.addItem(item);
             }
         }
+    }
+
+    /** A body keeps everything, also where the game rule for drops of mobs is off. */
+    @Override
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return true;
     }
 
     /** Nothing falls to the ground: it all stays on their body, armor where a player wears it so that it is seen. */
@@ -425,6 +472,6 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     /** Whether their voice has it. The others make the sounds of a player. */
     private boolean cries(String line) {
-        return !VoiceBook.clips(group().id(), getUUID(), line).isEmpty();
+        return !VoiceBook.clips(speaker(), getUUID(), line).isEmpty();
     }
 }

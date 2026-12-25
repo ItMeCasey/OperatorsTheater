@@ -7,6 +7,10 @@ import com.itmecasey.ot.enemy.Enemies;
 import com.itmecasey.ot.map.MapCommands;
 import com.itmecasey.ot.map.MapGenerator;
 import com.itmecasey.ot.map.Maps;
+import com.itmecasey.ot.raid.FactionDesk;
+import com.itmecasey.ot.raid.RaidStats;
+import com.itmecasey.ot.raid.RaidTasks;
+import com.itmecasey.ot.raid.ScriptGame;
 import com.itmecasey.ot.raid.Raids;
 import com.itmecasey.ot.voice.Voices;
 import com.mojang.serialization.MapCodec;
@@ -20,9 +24,14 @@ public final class OperatorsTheater {
     }
 
     public static void init() {
+        OtConfig.register();
         Registration.init();
         Voices.init();
         Enemies.init();
+        FactionDesk.init();
+        RaidStats.init();
+        RaidTasks.init();
+        ScriptGame.init();
         // before the maps, which let go of their plots when the server stops
         Raids.init();
         BarelyCoreRegistrations.registerAll(Registries.CHUNK_GENERATOR, List.of(new Entry<MapCodec<? extends ChunkGenerator>>(ModInfo.ID, "map", key -> MapGenerator.CODEC)));

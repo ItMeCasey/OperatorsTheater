@@ -1,0 +1,24 @@
+package com.itmecasey.ot;
+
+import com.itmecasey.barelycore.api.config.BarelyCoreConfigs;
+import java.util.function.Supplier;
+
+/** What a server owner sets. The maps, their loot and who is on them are datapack JSON instead. */
+public final class OtConfig {
+    public static Supplier<Boolean> askFaction = () -> true;
+    public static Supplier<Integer> changeScrip = () -> 3000;
+    public static Supplier<Integer> changeEmeralds = () -> 64;
+    public static Supplier<Double> bossChance = () -> 1.0;
+
+    private OtConfig() {
+    }
+
+    public static void register() {
+        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.SYNCED, "ot-common.toml");
+        askFaction = b.comment("Show the faction screen to a player of no faction who joins.").define("askFactionOnJoin", true);
+        changeScrip = b.comment("What changing faction costs with Operator's Exchange, in scrip.").define("changeFactionScrip", 3000, 0, 1_000_000);
+        changeEmeralds = b.comment("What it costs without, in emeralds.").define("changeFactionEmeralds", 64, 0, 2304);
+        bossChance = b.comment("How often bosses and the Black Guard are there, as a factor on each map's own chance. 0 turns them off.").define("bossChance", 1.0, 0.0, 10.0);
+        b.register();
+    }
+}

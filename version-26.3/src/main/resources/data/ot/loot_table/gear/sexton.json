@@ -1,0 +1,277 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oa"
+    }
+  ],
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:gift",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:g12_receiver",
+                    "modifier": {
+                      "type": "minecraft:set_components",
+                      "components": {
+                        "oa:parts": {
+                          "barrel": {
+                            "part": "oa:g12_barrel_short",
+                            "parts": {
+                              "muzzle": {
+                                "part": "oa:choke_breacher"
+                              }
+                            }
+                          },
+                          "shell_tube": {
+                            "part": "oa:g12_tube_extended",
+                            "parts": {
+                              "pump": {
+                                "part": "oa:g12_pump_rail",
+                                "parts": {
+                                  "bottom@3": {
+                                    "part": "oa:foregrip"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "stock": {
+                            "part": "oa:g12_stock_adapter",
+                            "parts": {
+                              "grip": {
+                                "part": "oa:iw4_grip"
+                              },
+                              "tube": {
+                                "part": "oa:iw4_tube",
+                                "parts": {
+                                  "stock": {
+                                    "part": "oa:iw4_stock_adjustable"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "top": {
+                            "part": "oa:g12_top_rail",
+                            "parts": {
+                              "top@4": {
+                                "part": "oa:holo_sight"
+                              }
+                            }
+                          },
+                          "side": {
+                            "part": "oa:g12_shell_carrier"
+                          }
+                        },
+                        "oa:state": {
+                          "rounds": [
+                            {
+                              "round": "oa:round_12_buck",
+                              "count": 7
+                            }
+                          ],
+                          "wear": 0.05,
+                          "chamber": "oa:round_12_buck"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "rolls": 1,
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "oa:round_12_buck",
+                    "modifier": {
+                      "type": "minecraft:set_count",
+                      "count": {
+                        "type": "minecraft:uniform",
+                        "min": 14,
+                        "max": 20
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:entrenching_shovel",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:custom_name": {
+                "translate": "gear.ot.gravedigger",
+                "italic": false
+              },
+              "minecraft:enchantments": {
+                "ot:stun": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:heavy_helmet",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "black",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "visor": {
+                  "part": "oa:face_shield"
+                },
+                "ears": {
+                  "part": "oa:ear_protection"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "oa:plate_carrier",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:pattern": "black",
+              "oa:wear": 0.05,
+              "oa:parts": {
+                "front": {
+                  "part": "oa:plate_ceramic_heavy"
+                },
+                "back": {
+                  "part": "oa:plate_ceramic_heavy"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:clock",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cooked_beef",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_carrot",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          },
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

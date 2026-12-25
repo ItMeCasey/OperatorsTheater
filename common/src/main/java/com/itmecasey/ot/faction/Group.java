@@ -8,7 +8,15 @@ public enum Group {
     STRAYS(Attitude.HOSTILE, Attitude.WARY, Attitude.HUNTED),
     WARDENS(Attitude.WARY, Attitude.HUNTED, Attitude.HOSTILE),
     CROWS(Attitude.HUNTED, Attitude.HOSTILE, Attitude.WARY),
-    BLACK_GUARD(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED);
+    BLACK_GUARD(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    /** The boss of the Factory with his guards. */
+    FOREMAN(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    /** The bosses of Harbor, Dam, Old Town, Quarry and Metro, with whoever is theirs. */
+    MARLOWES(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    VARGA(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    CHURCH(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    POWDERMAN(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED),
+    CONDUCTOR(Attitude.HUNTED, Attitude.HUNTED, Attitude.HUNTED);
 
     private final Attitude[] toward;
 

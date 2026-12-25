@@ -72,6 +72,22 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Optional mods: compiled against, and loaded by those mods when they are installed.
+repositories {
+    maven { name = 'Cursemaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me'; content { includeGroup 'me.shedaniel.cloth' } }
+}
+
+dependencies {
+    compileOnly "com.itmecasey:bei-api:${minecraft_version}-neoforge-${bei_api_version}"
+    compileOnly "com.itmecasey:smwti-api:${minecraft_version}-neoforge-${smwti_api_version}"
+    compileOnly "curse.maven:jade-324717:${jade_file}"
+    compileOnly "curse.maven:jei-238222:${jei_file}"
+    compileOnly "curse.maven:roughly-enough-items-310111:${rei_file}"
+    compileOnly "curse.maven:architectury-api-419699:${architectury_file}"
+    compileOnly "me.shedaniel.cloth:basic-math:${cloth_math_version}"
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }

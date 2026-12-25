@@ -1,9 +1,13 @@
 package com.itmecasey.ot;
 
 import com.itmecasey.ot.enemy.BlackGuard;
+import com.itmecasey.ot.enemy.Boss;
 import com.itmecasey.ot.enemy.Crow;
+import com.itmecasey.ot.enemy.Foreman;
+import com.itmecasey.ot.enemy.ForemanGuard;
 import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.enemy.Warden;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +31,31 @@ public final class OtContent {
 
     public static final EntityType<BlackGuard> BLACK_GUARD = EntityType.Builder.<BlackGuard>of(BlackGuard::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
         .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("black_guard")));
+
+    public static final EntityType<Foreman> FOREMAN = EntityType.Builder.<Foreman>of(Foreman::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
+        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("foreman")));
+
+    public static final EntityType<ForemanGuard> FOREMAN_GUARD = EntityType.Builder.<ForemanGuard>of(ForemanGuard::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
+        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("foreman_guard")));
+
+    public static final EntityType<Boss> JACK = boss(Boss.Kind.JACK);
+    public static final EntityType<Boss> RUTH = boss(Boss.Kind.RUTH);
+    public static final EntityType<Boss> DEAN = boss(Boss.Kind.DEAN);
+    public static final EntityType<Boss> VARGA = boss(Boss.Kind.VARGA);
+    public static final EntityType<Boss> VARGA_GUARD = boss(Boss.Kind.VARGA_GUARD);
+    public static final EntityType<Boss> SEXTON = boss(Boss.Kind.SEXTON);
+    public static final EntityType<Boss> WIDOW = boss(Boss.Kind.WIDOW);
+    public static final EntityType<Boss> POWDERMAN = boss(Boss.Kind.POWDERMAN);
+    public static final EntityType<Boss> CONDUCTOR = boss(Boss.Kind.CONDUCTOR);
+
+    private static EntityType<Boss> boss(Boss.Kind kind) {
+        return EntityType.Builder.<Boss>of((type, level) -> new Boss(type, level, kind), MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
+            .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id(kind.id)));
+    }
+
+    public static EntityType<Boss> boss(int ordinal) {
+        return List.of(JACK, RUTH, DEAN, VARGA, VARGA_GUARD, SEXTON, WIDOW, POWDERMAN, CONDUCTOR).get(ordinal);
+    }
 
     private OtContent() {
     }

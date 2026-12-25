@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Draws a {@link Fighter} like a player, in one of its group's looks: textures/entity/&lt;name&gt;/1.png and up. */
 public final class FighterRenderer<T extends Fighter> extends HumanoidMobRenderer<T, FighterRenderer.State, FighterRenderer.Model> {
@@ -52,8 +53,16 @@ public final class FighterRenderer<T extends Fighter> extends HumanoidMobRendere
 
     private final List<Identifier> looks;
 
+    /** A boss has a shape of his or her own, and is drawn in it without Operator's Armory's gear, which would hide who it is. */
+    private final boolean boss;
+
     public FighterRenderer(EntityRendererProvider.Context context, String name, int looks) {
-        super(context, new Model(context.bakeLayer(ModelLayers.PLAYER)), .5F);
+        this(context, name, looks, BossShape.read(context.getResourceManager(), name));
+    }
+
+    private FighterRenderer(EntityRendererProvider.Context context, String name, int looks, @Nullable ModelPart shape) {
+        super(context, new Model(shape == null ? context.bakeLayer(ModelLayers.PLAYER) : shape), .5F);
+        boss = shape != null;
         this.looks = IntStream.rangeClosed(1, looks).mapToObj(i -> Ids.id("textures/entity/" + name + "/" + i + ".png")).toList();
         armor();
     }
@@ -80,7 +89,14 @@ public final class FighterRenderer<T extends Fighter> extends HumanoidMobRendere
     public void extractRenderState(T fighter, State state, float partialTicks) {
         super.extractRenderState(fighter, state, partialTicks);
         state.look = fighter.look();
-        state.worn = Arms.worn(fighter);
+        state.worn = boss ? List.of() : Arms.worn(fighter);
+        if (boss) {
+            // still worn, and still on the body to be taken
+            state.headEquipment = ItemStack.EMPTY;
+            state.chestEquipment = ItemStack.EMPTY;
+            state.legsEquipment = ItemStack.EMPTY;
+            state.feetEquipment = ItemStack.EMPTY;
+        }
         state.lowered = !fighter.isAggressive() && Arms.isGun(fighter.getMainHandItem());
     }
 

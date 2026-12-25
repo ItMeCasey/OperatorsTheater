@@ -22,6 +22,10 @@ final class RunGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        // whoever holds a spot stays on it
+        if (!mob.moves()) {
+            return false;
+        }
         if (mob.runningFrom() == null && (mob.tickCount + mob.getId()) % 6 < 2) {
             for (Entity near : mob.level().getEntities(mob, mob.getBoundingBox().inflate(BLAST), e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).equals(GRENADE))) {
                 // not from one that flies away, such as their own

@@ -18,7 +18,7 @@ class GroupTest {
 
     @Test
     void everyGroupHasOneOfEachAndEveryFactionToo() {
-        EnumSet<Group> living = EnumSet.complementOf(EnumSet.of(Group.BLACK_GUARD));
+        EnumSet<Group> living = EnumSet.of(Group.STRAYS, Group.WARDENS, Group.CROWS);
         for (Group group : living) {
             EnumSet<Attitude> all = EnumSet.noneOf(Attitude.class);
             for (Faction faction : Faction.values()) {
@@ -36,9 +36,11 @@ class GroupTest {
     }
 
     @Test
-    void theBlackGuardHuntsEverybody() {
+    void bossesAndTheBlackGuardHuntEverybody() {
         for (Faction faction : Faction.values()) {
-            assertEquals(Attitude.HUNTED, Group.BLACK_GUARD.toward(faction));
+            for (Group group : EnumSet.range(Group.BLACK_GUARD, Group.CONDUCTOR)) {
+                assertEquals(Attitude.HUNTED, group.toward(faction));
+            }
         }
     }
 

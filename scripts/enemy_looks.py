@@ -1,5 +1,7 @@
 """Draws the people on the maps, textures/entity/<name>/1.png and up, and their spawn eggs: six Strays in whatever clothes they still have, four Wardens in uniform, and four Crows in gray with a painted crow.
 
+The bosses are drawn by boss_looks.py, which has to run after this.
+
 Usage: python scripts/enemy_looks.py [--picture]   (the picture shows all of them from the front and the back, build/enemies.png)
 """
 import json
@@ -271,6 +273,8 @@ SOLDIERS = [dict(seed=11, skin=(200, 160, 132), hair=(66, 52, 40), beard=.3), di
 # Armory's gray with a little life in it
 GRAY = ((112, 117, 124), (92, 97, 104), (124, 128, 133))
 BLACK = ((30, 31, 34), (24, 25, 27), (37, 38, 42))
+RUST = ((96, 72, 48), (82, 60, 40), (108, 84, 56))
+COVERALLS = ((60, 74, 90), (52, 64, 78), (68, 84, 102))
 CROWS = [dict(seed=21, skin=(214, 172, 142), hair=(150, 108, 60), beard=.5), dict(seed=22, skin=(120, 82, 58), hair=(26, 22, 20), beard=.3), dict(seed=23, skin=(176, 128, 94), hair=(44, 34, 28), beard=.7),
          dict(seed=24, skin=(206, 160, 130), hair=(96, 90, 84), beard=.6)]
 
@@ -291,7 +295,18 @@ def egg(base=(104, 96, 76), spot=(126, 62, 46)):
 
 GROUPS = {"stray": ([person(**p) for p in PEOPLE], egg()), "warden": ([soldier(**p) for p in SOLDIERS], egg((78, 86, 54), (168, 34, 30))),
           "crow": ([soldier(**p, camo=GRAY, band=None, crow=(28, 28, 32)) for p in CROWS], egg((106, 110, 114), (28, 29, 31))),
-          "black_guard": ([soldier(**p, camo=BLACK, band=None, boots=(16, 16, 18)) for p in CROWS], egg((28, 29, 31), (58, 61, 66)))}
+          "black_guard": ([soldier(**p, camo=BLACK, band=None, boots=(16, 16, 18)) for p in CROWS], egg((28, 29, 31), (58, 61, 66))),
+          "foreman": ([], egg((90, 70, 48), (192, 138, 42))),
+          "foreman_guard": ([soldier(**p, camo=COVERALLS, band=None) for p in CROWS[2:]], egg((60, 74, 90), (192, 138, 42))),
+          "jack": ([], egg((42, 36, 32), (192, 138, 42))),
+          "ruth": ([], egg((42, 36, 32), (192, 138, 42))),
+          "dean": ([], egg((42, 36, 32), (192, 138, 42))),
+          "varga": ([], egg((42, 36, 32), (192, 138, 42))),
+          "varga_guard": ([soldier(seed=45, skin=(176, 128, 94), hair=(44, 34, 28), beard=0.4, camo=WOODLAND, band=None), soldier(seed=55, skin=(176, 128, 94), hair=(44, 34, 28), beard=0.4, camo=WOODLAND, band=None)], egg((42, 36, 32), (192, 138, 42))),
+          "sexton": ([], egg((42, 36, 32), (192, 138, 42))),
+          "widow": ([], egg((42, 36, 32), (192, 138, 42))),
+          "powderman": ([], egg((42, 36, 32), (192, 138, 42))),
+          "conductor": ([], egg((42, 36, 32), (192, 138, 42)))}
 
 
 def text(path, value):

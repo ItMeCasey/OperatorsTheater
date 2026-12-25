@@ -40,6 +40,9 @@ final class Registration {
             output.accept(Enemies.wardenEgg.get());
             output.accept(Enemies.crowEgg.get());
             output.accept(Enemies.blackGuardEgg.get());
+            output.accept(Enemies.foremanEgg.get());
+            output.accept(Enemies.foremanGuardEgg.get());
+            Enemies.bossEggs.forEach(egg -> output.accept(egg.get()));
         });
     }
 

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:iron_shovel",
+    {
+      "id": "oa:entrenching_shovel",
+      "required": false
+    }
+  ]
+}
