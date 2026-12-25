@@ -2,5 +2,6 @@
   "clouds": "overcast",
   "fog": 48,
   "sight": 0.5,
-  "hearing": 0.8
+  "hearing": 0.8,
+  "wind": [0, 2]
 }

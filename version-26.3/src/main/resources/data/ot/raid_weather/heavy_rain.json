@@ -3,5 +3,6 @@
   "clouds": "storm",
   "fog": 96,
   "sight": 0.65,
-  "hearing": 0.6
+  "hearing": 0.6,
+  "wind": [6, 11]
 }

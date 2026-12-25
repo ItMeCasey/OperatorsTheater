@@ -204,6 +204,9 @@ public final class RaidHost {
         }
         insurance(raid);
         RAIDS.remove(raid.id);
+        if (RAIDS.values().stream().noneMatch(other -> other.level == raid.level)) {
+            Wind.calm(raid.level);
+        }
         RaidPlots.of(raid.level).close(raid.level, raid.id);
         RaidEvents.ended(raid.id, raid.map);
     }

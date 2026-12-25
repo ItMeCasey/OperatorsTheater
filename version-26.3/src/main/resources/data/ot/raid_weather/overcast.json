@@ -1,4 +1,5 @@
 {
   "clouds": "overcast",
-  "sight": 0.95
+  "sight": 0.95,
+  "wind": [2, 6]
 }

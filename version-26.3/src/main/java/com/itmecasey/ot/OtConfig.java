@@ -88,6 +88,8 @@ public final class OtConfig {
     public static Supplier<Double> thunderCover = () -> 0.25;
     public static Supplier<Double> distantVolume = () -> 1.0;
 
+    public static Supplier<Double> windStrength = () -> 1.0;
+
     private OtConfig() {
     }
 
@@ -166,6 +168,7 @@ public final class OtConfig {
         weatherHearing = factor(b, "weatherOnHearing", 0.0, 3.0);
         lightningRate = factor(b, "lightningStrikes", 0.0, 10.0);
         lightningFlash = factor(b, "lightningFlash", 0.0, 3.0);
+        windStrength = factor(b, "windStrength", 0.0, 5.0);
         weatherChangeMin = b.define("weatherChangeMinutesMin", 4, 1, 600);
         weatherChangeMax = b.define("weatherChangeMinutesMax", 9, 1, 600);
         b.pop();

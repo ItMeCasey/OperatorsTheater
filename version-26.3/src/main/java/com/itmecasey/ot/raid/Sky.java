@@ -30,9 +30,10 @@ import org.slf4j.Logger;
  * @param sight a factor on how far enemies see somebody out of doors
  * @param hearing a factor on how far their shouts carry
  * @param lightning the least and most seconds between two strikes, empty for none
+ * @param wind the least and most meters a second it blows, for Operator's Armory's bullets
  */
-public record Sky(float rain, float thunder, String clouds, float fog, String falls, double sight, double hearing, List<Integer> lightning) {
-    static final Sky CLEAR = new Sky(0, 0, "off", 0, "", 1, 1, List.of());
+public record Sky(float rain, float thunder, String clouds, float fog, String falls, double sight, double hearing, List<Integer> lightning, List<Double> wind) {
+    static final Sky CLEAR = new Sky(0, 0, "off", 0, "", 1, 1, List.of(), List.of(1.0, 4.0));
     private static final Codec<Sky> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.floatRange(0, 1).optionalFieldOf("rain", 0f).forGetter(Sky::rain),
         Codec.floatRange(0, 1).optionalFieldOf("thunder", 0f).forGetter(Sky::thunder),
@@ -41,7 +42,8 @@ public record Sky(float rain, float thunder, String clouds, float fog, String fa
         Codec.STRING.optionalFieldOf("falls", "").forGetter(Sky::falls),
         Codec.doubleRange(.05, 2).optionalFieldOf("sight", 1.0).forGetter(Sky::sight),
         Codec.doubleRange(0, 2).optionalFieldOf("hearing", 1.0).forGetter(Sky::hearing),
-        Codec.intRange(1, 3600).listOf(0, 2).optionalFieldOf("lightning", List.of()).forGetter(Sky::lightning)
+        Codec.intRange(1, 3600).listOf(0, 2).optionalFieldOf("lightning", List.of()).forGetter(Sky::lightning),
+        Codec.doubleRange(0, 60).listOf(2, 2).optionalFieldOf("wind", List.of(1.0, 4.0)).forGetter(Sky::wind)
     ).apply(i, Sky::new));
 
     private static volatile Map<Identifier, Sky> all = Map.of();

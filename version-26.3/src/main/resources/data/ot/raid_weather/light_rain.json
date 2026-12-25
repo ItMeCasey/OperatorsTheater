@@ -2,5 +2,6 @@
   "rain": 0.4,
   "clouds": "overcast",
   "sight": 0.85,
-  "hearing": 0.8
+  "hearing": 0.8,
+  "wind": [2, 7]
 }

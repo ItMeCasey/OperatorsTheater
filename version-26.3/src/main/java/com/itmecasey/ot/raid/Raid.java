@@ -180,6 +180,7 @@ final class Raid {
         this.mood = Mood.Loader.all.getOrDefault(map, Mood.NONE);
         this.weather = Mood.forecast(map, level.getServer().overworld().getGameTime());
         this.sky = Sky.of(weather);
+        Wind.blow(level, sky);
         this.change = nextChange();
         this.quiet = mood.sounds().stream().mapToInt(sound -> sound.wait(random)).toArray();
         boolean any = false;
@@ -347,6 +348,7 @@ final class Raid {
             change = nextChange();
             weather = mood.draw(random);
             sky = Sky.of(weather);
+            Wind.blow(level, sky);
             here.forEach(this::sendWeather);
         }
         lightning(here);
