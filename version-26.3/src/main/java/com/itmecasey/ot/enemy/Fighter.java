@@ -165,7 +165,6 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (roll >= either) {
             return;
         }
-        // thermal goggles come from their own table, once Armory has them
         List<ItemStack> helmet = roll < thermal ? night(level, "thermal") : List.of();
         if (helmet.isEmpty()) {
             helmet = night(level, tough ? "night_vision_tough" : "night_vision");
@@ -173,6 +172,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (!helmet.isEmpty()) {
             setItemSlot(EquipmentSlot.HEAD, helmet.getFirst());
             setDropChance(EquipmentSlot.HEAD, 2);
+            // what comes with the goggles, such as flares, goes into their pockets
+            helmet.stream().skip(1).forEach(inventory::addItem);
         }
     }
 
