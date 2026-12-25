@@ -105,6 +105,15 @@ class HomeTest {
     }
 
     @Test
+    void scoutsComeBackOnce() {
+        Home home = new Home(Map.of("scouts", 1), Map.of(), Map.of(), 2, 0, 0, 0, 0, 0);
+        home.send(catalog, 0);
+        assertFalse(home.back(MINUTE));
+        assertTrue(home.back(home.tripTime(catalog)));
+        assertFalse(home.back(home.tripTime(catalog)));
+    }
+
+    @Test
     void waterFillsUpToWhatTheStationHolds() {
         Home home = new Home(Map.of("water", 1), Map.of(), Map.of(), 1, 0, 0, 0, 0, 0);
         home.tick(catalog, 100 * 60 * MINUTE);

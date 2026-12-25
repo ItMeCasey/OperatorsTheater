@@ -75,7 +75,11 @@ public final class TerminalScreen extends CoreScreen {
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP, text("maps"), () -> now.maps().stream()
+        addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, text("safehouse"), () -> {
+            send(TerminalAction.of(Kind.SAFEHOUSE));
+            onClose();
+        }));
+        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP - TextButton.HEIGHT - 4, text("maps"), () -> now.maps().stream()
             .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(now.picked()), leader())).toList(),
             row -> send(new TerminalAction(Kind.PICK, now.maps().get(row).id(), me()))));
         addRenderableWidget(new RowList(x + PEOPLE, y + TOP, PEOPLE_WIDTH, SQUAD_HEIGHT, text("squad"), () -> now.squad().stream()

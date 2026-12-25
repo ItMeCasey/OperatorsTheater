@@ -428,7 +428,7 @@ def world():
     write(DATA / "loot_table/safehouse/rare.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": rare, "conditions": [{"condition": "minecraft:random_chance", "chance": .12}]}]})
 
 
-WORDS = {"gui.ot.desk.water": "Water", "gui.ot.desk.hours": "%s:%s h", "gui.ot.desk.minutes": "%s min", "gui.ot.desk.flat": "Flat %s", "gui.ot.desk.building": "Opening", "gui.ot.desk.tiers": "Tiers",
+WORDS = {"gui.ot.desk.send": "Send", "gui.ot.desk.trip": "Trip", "gui.ot.terminal.safehouse": "Safehouse", "gui.ot.desk.water": "Water", "gui.ot.desk.hours": "%s:%s h", "gui.ot.desk.minutes": "%s min", "gui.ot.desk.flat": "Flat %s", "gui.ot.desk.building": "Opening", "gui.ot.desk.tiers": "Tiers",
          "gui.ot.desk.open": "Open", "gui.ot.desk.power": "Power", "gui.ot.desk.fuel": "Fuel", "gui.ot.desk.on": "On", "gui.ot.desk.off": "Off", "gui.ot.desk.coal": "Coal", "gui.ot.desk.page": "Storage %s",
          "gui.ot.desk.take": "Take", "gui.ot.desk.count": "%s x %s", "gui.ot.desk.room": "Room", "ot.safehouse.invited": "%s invited you to their Safehouse.", "ot.safehouse.not_invited": "You are not invited."}
 

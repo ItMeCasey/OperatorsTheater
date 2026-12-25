@@ -217,7 +217,14 @@ public final class Desk {
             }
         }
         Home.Work work = home.work().get(station);
-        if (work != null) {
+        if (station.equals(Home.SCOUTS) && tier > 0) {
+            if (work != null) {
+                rows.add(row(text("trip"), work.done() <= now ? text("take") : time(work.done() - now), owner && work.done() <= now ? "take" : ""));
+            } else {
+                rows.add(row(text("send"), time(home.tripTime(catalog)), owner && affords(player, house, home.tripCost(catalog)) ? "send" : ""));
+                costs(rows, player, house, home.tripCost(catalog));
+            }
+        } else if (work != null) {
             Catalog.Job job = s.job(work.job());
             if (job != null) {
                 rows.add(row(name(job.makes()), work.done() <= now ? text("take") : time(work.done() - now), owner && work.done() <= now ? "take" : ""));
@@ -297,6 +304,17 @@ public final class Desk {
             if (home.canStart(catalog, station, job) == Answer.OK && affords(player, house, job.parts())) {
                 pay(player, house, job.parts());
                 home.start(catalog, station, job, now);
+            }
+        } else if (what.equals("send") && station.equals(Home.SCOUTS) && home.tier(station) > 0 && !home.work().containsKey(station)) {
+            Map<String, Integer> cost = home.tripCost(catalog);
+            if (affords(player, house, cost)) {
+                pay(player, house, cost);
+                home.send(catalog, now);
+            }
+        } else if (what.equals("take") && station.equals(Home.SCOUTS)) {
+            if (home.back(now)) {
+                Scouts.bring(player, home.effect(catalog, station, "finds_min", 2), home.effect(catalog, station, "finds_max", 3), home.effect(catalog, station, "rare", 0),
+                    home.works(catalog, station) >= 3);
             }
         } else if (what.equals("take")) {
             Catalog.Job job = home.take(catalog, station, now);

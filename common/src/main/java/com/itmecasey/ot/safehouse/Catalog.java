@@ -40,6 +40,11 @@ public record Catalog(Map<String, Station> stations, List<Flat> flats) {
             JsonObject tier = element.getAsJsonObject();
             Map<String, Double> effect = new LinkedHashMap<>();
             if (tier.has("effect")) {
+                // a pair is a least and a most
+                tier.getAsJsonObject("effect").entrySet().stream().filter(e -> e.getValue().isJsonArray() && e.getValue().getAsJsonArray().size() == 2).forEach(e -> {
+                    effect.put(e.getKey() + "_min", e.getValue().getAsJsonArray().get(0).getAsDouble());
+                    effect.put(e.getKey() + "_max", e.getValue().getAsJsonArray().get(1).getAsDouble());
+                });
                 tier.getAsJsonObject("effect").entrySet().stream().filter(e -> e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()).forEach(e -> effect.put(e.getKey(), e.getValue().getAsDouble()));
             }
             tiers.add(new Tier(tier.get("room").getAsString(), tier.get("minutes").getAsInt(), tier.get("power").getAsInt(), amounts(tier, "cost"), amounts(tier, "needs"), effect));

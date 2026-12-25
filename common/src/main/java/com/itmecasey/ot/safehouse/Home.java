@@ -268,6 +268,41 @@ public final class Home {
         return catalog.stations().get(station).job(made.job());
     }
 
+    // ---- scouts ----
+
+    public static final String SCOUTS = "scouts";
+    public static final String TRIP = "trip";
+
+    /** What a trip of the tier they work as is paid with. */
+    public Map<String, Integer> tripCost(Catalog catalog) {
+        return switch (works(catalog, SCOUTS)) {
+            case 1 -> Map.of("ot:vegetables", 2, "water", 1);
+            case 2 -> Map.of("ot:fuel_can", 1);
+            case 3 -> Map.of("ot:fuel_can", 2);
+            default -> Map.of();
+        };
+    }
+
+    public long tripTime(Catalog catalog) {
+        return Math.round(effect(catalog, SCOUTS, "trip_minutes", 60) * MINUTE);
+    }
+
+    /** The trip must have been paid. */
+    public void send(Catalog catalog, long now) {
+        work.put(SCOUTS, new Work(TRIP, now + tripTime(catalog)));
+        tick(catalog, now);
+    }
+
+    /** True once, when they are back. */
+    public boolean back(long now) {
+        Work trip = work.get(SCOUTS);
+        if (trip == null || trip.done() > now) {
+            return false;
+        }
+        work.remove(SCOUTS);
+        return true;
+    }
+
     public boolean drink(int bottles) {
         if (water < bottles) {
             return false;

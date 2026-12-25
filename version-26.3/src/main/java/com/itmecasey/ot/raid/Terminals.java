@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
+import com.itmecasey.ot.safehouse.Safehouse;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -90,6 +91,18 @@ public final class Terminals {
         UUID id = player.getUUID();
         ServerPlayer other = player.level().getServer().getPlayerList().getPlayer(action.other());
         switch (action.kind()) {
+            case SAFEHOUSE -> {
+                VIEWERS.remove(id);
+                if (lobby.squad(id).members().size() > 1) {
+                    lobby.leave(id);
+                }
+                if (Safehouse.inside(player)) {
+                    Safehouse.leave(player);
+                } else {
+                    Safehouse.enter(player, id);
+                }
+                player.closeContainer();
+            }
             case PICK -> lobby.pick(id, action.map());
             case READY -> lobby.ready(id, true);
             case NOT_READY -> lobby.ready(id, false);

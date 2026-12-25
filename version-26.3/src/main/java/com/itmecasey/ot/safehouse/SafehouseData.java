@@ -50,6 +50,11 @@ public final class SafehouseData extends SimplePreparableReloadListener<Catalog>
         return part == null ? 16 : part.get("stack").getAsInt();
     }
 
+    static String rarity(String name) {
+        JsonObject part = parts().getAsJsonObject(ModInfo.ID + ":" + name);
+        return part == null ? "" : part.get("rarity").getAsString();
+    }
+
     public static Catalog catalog() {
         return catalog;
     }
