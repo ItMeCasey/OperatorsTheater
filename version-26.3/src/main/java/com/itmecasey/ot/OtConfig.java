@@ -15,6 +15,14 @@ public final class OtConfig {
 
     public static Supplier<Integer> raidClockRate = () -> 7;
 
+    public static Supplier<Integer> insureScrip = () -> 200;
+    public static Supplier<Integer> insureEmeralds = () -> 2;
+    public static Supplier<Integer> insuranceMinutes = () -> 10;
+
+    public static Supplier<Integer> scavCooldownMinutes = () -> 20;
+
+    public static Supplier<Integer> aiOperators = () -> 6;
+
     private OtConfig() {
     }
 
@@ -27,6 +35,11 @@ public final class OtConfig {
         safehouse = b.comment("Every player's own Safehouse. Off for servers that only want raids.").define("safehouse", true);
         maxRaidPlayers = b.comment("How many players can be in raids on this server at once. Squads beyond it wait.").define("maxPlayersInRaids", 20, 1, 1000);
         raidClockRate = b.comment("Game minutes of raid time that pass in a real minute. 0 stops the clock.").define("raidClockMinutesPerMinute", 7, 0, 720);
+        insureScrip = b.comment("What insuring one item costs with Operator's Exchange, in scrip.").define("insureItemScrip", 200, 0, 1_000_000);
+        insureEmeralds = b.comment("What it costs without, in emeralds.").define("insureItemEmeralds", 2, 0, 2304);
+        insuranceMinutes = b.comment("Real minutes after a raid before insured gear can be claimed.").define("insuranceReturnMinutes", 10, 0, 10080);
+        scavCooldownMinutes = b.comment("Real minutes between a player's scav runs.").define("scavRunCooldownMinutes", 20, 0, 10080);
+        aiOperators = b.comment("The most operators the computer plays in a raid, in places no player took. Not on maps without PvP. 0 turns them off.").define("aiOperators", 6, 0, 40);
         b.register();
     }
 }

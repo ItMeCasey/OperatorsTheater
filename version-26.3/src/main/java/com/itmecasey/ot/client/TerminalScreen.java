@@ -36,6 +36,9 @@ public final class TerminalScreen extends CoreScreen {
     private TextButton leave;
     private TextButton day;
     private TextButton night;
+    private TextButton insure;
+    private TextButton claim;
+    private TextButton scav;
     private static final String NIGHT = "@night";
 
     public TerminalScreen(TerminalPayload now) {
@@ -92,11 +95,12 @@ public final class TerminalScreen extends CoreScreen {
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, text("safehouse"), () -> {
+        // above the scav run, the policy and the claim
+        addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 4 * TextButton.HEIGHT - 12, MAPS_WIDTH, text("safehouse"), () -> {
             send(TerminalAction.of(Kind.SAFEHOUSE));
             onClose();
         }));
-        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP - TextButton.HEIGHT - 4, text("maps"), () -> now.maps().stream()
+        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP - 4 * (TextButton.HEIGHT + 4), text("maps"), () -> now.maps().stream()
             .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(pickedMap()), leader())).toList(),
             row -> pick(now.maps().get(row).id(), atNight())));
         addRenderableWidget(new RowList(x + PEOPLE, y + TOP, PEOPLE_WIDTH, SQUAD_HEIGHT, text("squad"), () -> now.squad().stream()
@@ -113,6 +117,9 @@ public final class TerminalScreen extends CoreScreen {
         int half = (INFO_WIDTH - 4) / 2;
         day = addRenderableWidget(new TextButton(x + INFO, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), false)));
         night = addRenderableWidget(new TextButton(x + INFO + half + 4, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), true)));
+        insure = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 2 * TextButton.HEIGHT - 4, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.INSURE))));
+        claim = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.CLAIM))));
+        scav = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 3 * TextButton.HEIGHT - 8, MAPS_WIDTH, text("scav"), () -> send(TerminalAction.of(Kind.SCAV))));
         leave = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - 2 * TextButton.HEIGHT - 4, INFO_WIDTH, text("leave"), () -> send(TerminalAction.of(Kind.LEAVE))));
     }
 
@@ -129,6 +136,17 @@ public final class TerminalScreen extends CoreScreen {
             button.visible = map != null;
             button.active = map != null && leader();
         }
+        TerminalPayload.Cover cover = now.cover();
+        insure.setMessage(text(cover.scrip() ? "insure_scrip" : "insure_emeralds", cover.cost()));
+        insure.visible = cover.items() > 0;
+        insure.active = insure.visible;
+        claim.setMessage(text("claim", cover.ready()));
+        claim.visible = cover.ready() > 0;
+        claim.active = claim.visible;
+        int wait = now.scavWait();
+        scav.setMessage(wait > 0 ? text("scav_wait", String.format(java.util.Locale.ROOT, "%d:%02d", wait / 60, wait % 60)) : text("scav"));
+        scav.visible = map != null && now.squad().size() == 1;
+        scav.active = scav.visible && wait == 0;
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
     }

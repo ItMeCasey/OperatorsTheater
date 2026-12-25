@@ -56,6 +56,13 @@ Spend: ElevenLabs credits (voice lines)
 - [~] Raid clock with day and night times, night sky, enemies and rewards; compiled only (w:3)
 - [~] Night gear for enemies: night vision, thermal and IR flares; the poncho waits for Armory (w:2)
 
+## Squads, insurance, scav runs and AI operators
+- [~] Squads in a raid: list of mates with health and who is down, away or out, a mark over each that darkness does not hide, no name tags; inviting and leaving were at the terminal already; compiled, not yet run in a game (w:2)
+- [~] Insurance: cover bought at the raid terminal, what still lies on the owner's body comes back after a delay, `api.Insurance` for Exchange's traders; compiled only (w:3)
+- [~] Scav runs: a free raid alone with a drawn kit, on a cooldown, own gear kept in the vault, loot kept on extract; compiled only (w:3)
+- [~] AI operators in empty player places: small squads that roam the loot, fight everybody else and leave by a way out; compiled only (w:4)
+- [ ] Exchange's traders sell the insurance (w:1)
+
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)
 

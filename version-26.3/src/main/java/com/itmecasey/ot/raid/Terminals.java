@@ -3,6 +3,7 @@ package com.itmecasey.ot.raid;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
+import com.itmecasey.ot.api.Insurance;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import com.itmecasey.ot.safehouse.Safehouse;
@@ -17,6 +18,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -58,7 +61,7 @@ public final class Terminals {
 
     /** Where a raid runs is decided here. For now that is always this server. */
     private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT)))) {
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT), false))) {
             squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
                 .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
         }
@@ -109,6 +112,13 @@ public final class Terminals {
             case NOT_READY -> lobby.ready(id, false);
             case LEAVE -> lobby.leave(id);
             case ACCEPT -> lobby.accept(id, action.other());
+            case INSURE -> insure(player);
+            case SCAV -> scav(player);
+            case CLAIM -> {
+                if (!Insurance.provided()) {
+                    InsuranceBook.give(player);
+                }
+            }
             case INVITE -> {
                 if (other != null && !RaidHost.inRaid(other.getUUID()) && lobby.invite(id, other.getUUID())) {
                     other.sendSystemMessage(Component.translatable("ot.raid.invited", player.getDisplayName()));
@@ -117,6 +127,54 @@ public final class Terminals {
             default -> {
             }
         }
+    }
+
+    /** A run alone on the picked map, at once, when the player is free for one. */
+    private static void scav(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        UUID id = player.getUUID();
+        Squad squad = lobby.squad(id);
+        ScavRuns runs = ScavRuns.of(server);
+        if (squad.members().size() > 1 || limits(squad.map()) == null || runs.wait(id) > 0 || Vault.of(server).get(id) != null
+            || RaidHost.players() >= OtConfig.maxRaidPlayers.get()) {
+            return;
+        }
+        lobby.ready(id, false);
+        VIEWERS.remove(id);
+        Identifier map = Identifier.parse(Ticket.map(squad.map()));
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), squad.map().endsWith(Ticket.NIGHT), true))) {
+            player.sendSystemMessage(Component.translatable("ot.raid.cannot_start"));
+        }
+    }
+
+    private static TerminalPayload.Cover cover(ServerPlayer player) {
+        if (Insurance.provided()) {
+            return new TerminalPayload.Cover(0, 0, false, 0);
+        }
+        int items = InsuranceBook.uninsured(player);
+        return new TerminalPayload.Cover(items, items * (Scrip.there() ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get()), Scrip.there(),
+            InsuranceBook.of(player.level().getServer()).ready(player.getUUID()).size());
+    }
+
+    /** Everything carried and worn, or nothing when it cannot be paid. */
+    private static void insure(ServerPlayer player) {
+        TerminalPayload.Cover cover = cover(player);
+        if (cover.items() > 0 && (cover.scrip() ? Scrip.pay(player, cover.cost()) : emeralds(player, cover.cost()))) {
+            InsuranceBook.insureAll(player);
+        }
+    }
+
+    private static boolean emeralds(ServerPlayer player, int due) {
+        Inventory inventory = player.getInventory();
+        if (inventory.countItem(Items.EMERALD) < due) {
+            return false;
+        }
+        for (int slot = 0; slot < inventory.getContainerSize() && due > 0; slot++) {
+            if (inventory.getItem(slot).is(Items.EMERALD)) {
+                due -= inventory.removeItem(slot, due).getCount();
+            }
+        }
+        return true;
     }
 
     private static boolean near(ServerPlayer player, BlockPos at) {
@@ -160,7 +218,7 @@ public final class Terminals {
         // whole seconds, so that a countdown does not send every time
         int countdown = lobby.countdown(me);
         return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20,
-            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false));
+            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false), cover(player), ScavRuns.of(server).wait(me));
     }
 
     private static String name(MinecraftServer server, UUID id) {

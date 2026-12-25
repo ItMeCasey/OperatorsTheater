@@ -42,6 +42,11 @@ public final class RaidView {
         leaveTicks = payload.leaveTicks();
     }
 
+    /** Whether the player is in a raid now. */
+    public static boolean inRaid() {
+        return now.ticksLeft() >= 0;
+    }
+
     static void clear() {
         now = RaidPayload.OVER;
         show = 0;

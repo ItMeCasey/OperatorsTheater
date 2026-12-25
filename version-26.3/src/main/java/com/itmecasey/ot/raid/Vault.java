@@ -54,13 +54,14 @@ public final class Vault extends SavedData {
         }
     }
 
-    public record Entry(UUID player, UUID raid, Home home, List<ItemStackWithSlot> gear, Fate fate) {
+    public record Entry(UUID player, UUID raid, Home home, List<ItemStackWithSlot> gear, Fate fate, boolean scav) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.CODEC.fieldOf("player").forGetter(Entry::player),
             UUIDUtil.CODEC.fieldOf("raid").forGetter(Entry::raid),
             Home.CODEC.fieldOf("home").forGetter(Entry::home),
             ItemStackWithSlot.CODEC.listOf().fieldOf("gear").forGetter(Entry::gear),
-            Codec.STRING.xmap(Fate::valueOf, Fate::name).fieldOf("fate").forGetter(Entry::fate)
+            Codec.STRING.xmap(Fate::valueOf, Fate::name).fieldOf("fate").forGetter(Entry::fate),
+            Codec.BOOL.optionalFieldOf("scav", false).forGetter(Entry::scav)
         ).apply(i, Entry::new));
     }
 
@@ -84,17 +85,18 @@ public final class Vault extends SavedData {
     }
 
     /** False when the player is in a raid already. */
-    boolean deposit(ServerPlayer player, UUID raid) {
+    boolean deposit(ServerPlayer player, UUID raid, boolean scav) {
         if (entries.containsKey(player.getUUID())) {
             return false;
         }
-        entries.put(player.getUUID(), new Entry(player.getUUID(), raid, Home.of(player), carried(player), Fate.AWAY));
+        entries.put(player.getUUID(), new Entry(player.getUUID(), raid, Home.of(player), carried(player), Fate.AWAY, scav));
         save(player.level().getServer());
         return true;
     }
 
     void lose(MinecraftServer server, UUID player) {
-        entries.computeIfPresent(player, (id, entry) -> new Entry(id, entry.raid, entry.home, List.of(), Fate.LOST));
+        // a scav run risks nothing of the player's own: the entry stays as it is and gives it back
+        entries.computeIfPresent(player, (id, entry) -> entry.scav ? entry : new Entry(id, entry.raid, entry.home, List.of(), Fate.LOST, false));
         save(server);
     }
 

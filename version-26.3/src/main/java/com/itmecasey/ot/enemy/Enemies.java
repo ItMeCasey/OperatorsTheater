@@ -24,6 +24,7 @@ public final class Enemies {
     public static Supplier<Item> crowEgg;
     public static Supplier<Item> blackGuardEgg;
     public static Supplier<Item> hunterEgg;
+    public static Supplier<Item> operatorEgg;
     public static Supplier<Item> foremanEgg;
     public static final List<Supplier<Item>> bossEggs = new ArrayList<>();
     public static Supplier<Item> foremanGuardEgg;
@@ -50,6 +51,9 @@ public final class Enemies {
         BarelyCoreRegistrations.registerAll(Registries.ENTITY_TYPE, List.of(new Entry<EntityType<?>>(ModInfo.ID, "hunter", key -> OtContent.HUNTER)));
         BarelyCoreEntities.attributes(() -> OtContent.HUNTER, Hunter::hunterAttributes);
         hunterEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "hunter_spawn_egg", () -> OtContent.HUNTER, 0x3A4228, 0x8A7A50);
+        BarelyCoreRegistrations.registerAll(Registries.ENTITY_TYPE, List.of(new Entry<EntityType<?>>(ModInfo.ID, "operator", key -> OtContent.OPERATOR)));
+        BarelyCoreEntities.attributes(() -> OtContent.OPERATOR, Fighter::attributes);
+        operatorEgg = BarelyCoreEntities.spawnEgg(ModInfo.ID, "operator_spawn_egg", () -> OtContent.OPERATOR, 0x4A5238, 0x20241C);
         BarelyCoreEntities.attributes(() -> OtContent.STRAY, Fighter::attributes);
         BarelyCoreEntities.attributes(() -> OtContent.WARDEN, Fighter::attributes);
         BarelyCoreEntities.attributes(() -> OtContent.CROW, Fighter::attributes);

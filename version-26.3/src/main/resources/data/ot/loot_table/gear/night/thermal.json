@@ -13,6 +13,7 @@
         {
           "type": "minecraft:item",
           "name": "oa:ballistic_helmet",
+          "weight": 1,
           "modifier": {
             "type": "minecraft:set_components",
             "components": {
@@ -32,11 +33,16 @@
       "entries": [
         {
           "type": "minecraft:empty",
-          "weight": 2
+          "weight": 3
         },
         {
           "type": "minecraft:item",
           "name": "oa:grenade_ir_flare",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oa:grenade_road_flare",
           "weight": 1
         }
       ]

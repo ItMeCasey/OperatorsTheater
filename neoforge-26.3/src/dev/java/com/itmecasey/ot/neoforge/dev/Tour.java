@@ -372,7 +372,7 @@ public final class Tour {
             UUID me = Minecraft.getInstance().player.getUUID();
             Raids.onTerminal.accept(new TerminalPayload(false, List.of(new MapInfo("ot:factory", 30, 10, 4, true, 2, 1), new MapInfo("ot:gray", 30, 2, 2, true, 0, 0)), "ot:factory",
                 List.of(new Person(me, "Casey", true, false), new Person(UUID.randomUUID(), "Ann", false, false), new Person(UUID.randomUUID(), "ALongPlayerName1", true, false)),
-                List.of(new Person(UUID.randomUUID(), "Cal", true, false), new Person(UUID.randomUUID(), "Dee", false, true), new Person(UUID.randomUUID(), "SixteenLettersXY", false, false)), 12, 402));
+                List.of(new Person(UUID.randomUUID(), "Cal", true, false), new Person(UUID.randomUUID(), "Dee", false, true), new Person(UUID.randomUUID(), "SixteenLettersXY", false, false)), 12, 402, new TerminalPayload.Cover(4, 8, false, 1), 0));
         });
         shot(2, "terminal_squad");
         then(5, () -> {

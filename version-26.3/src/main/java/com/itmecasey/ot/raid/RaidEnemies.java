@@ -6,6 +6,7 @@ import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.enemy.Enemies;
 import com.itmecasey.ot.enemy.Fighter;
+import com.itmecasey.ot.enemy.Operator;
 import com.itmecasey.ot.enemy.Soldier;
 import com.itmecasey.ot.faction.Group;
 import com.mojang.logging.LogUtils;
@@ -180,6 +181,53 @@ final class RaidEnemies {
         }
         expect(found, random);
         perch(found, random);
+        operators(random);
+    }
+
+    /** Small squads of computer operators at starts no player's squad took, as many as the raid has places left. */
+    private void operators(Random random) {
+        MapSettings settings = raid.settings;
+        int places = Math.min(settings.players(), settings.squads() * settings.squadSize());
+        int left = settings.pvp() ? Math.min(OtConfig.aiOperators.get(), places - raid.members.size()) : 0;
+        if (left <= 0) {
+            return;
+        }
+        crowds.put(Group.OPERATORS, new Crowd(new Strength(0, left, 1, 3, 0, 0, List.of(), Optional.empty()), left));
+        List<Vec3> starts = new ArrayList<>(settings.spawns().stream().map(MapSettings.Spawn::pos)
+            .filter(start -> raid.members.values().stream().noneMatch(member -> member.start.distanceTo(start) < FROM_START)).toList());
+        Collections.shuffle(starts, random);
+        for (Vec3 start : starts) {
+            if (left <= 0) {
+                break;
+            }
+            int count = Math.min(left, 1 + random.nextInt(Math.min(3, settings.squadSize())));
+            waiting.add(new Band(Group.OPERATORS, start, count));
+            left -= count;
+        }
+    }
+
+    /** Some places all over the map, each the nearest to the one before. */
+    private List<BlockPos> roam(Vec3 from) {
+        List<Vec3> all = places(new Strength(0, 0, 1, 1, 0, 0, List.of(), Optional.empty()));
+        Collections.shuffle(all, new Random(raid.level.getRandom().nextLong()));
+        List<Vec3> chosen = new ArrayList<>(all.stream().limit(CORNERS * 2).map(raid::world).toList());
+        List<BlockPos> walk = new ArrayList<>();
+        for (Vec3 at = from; !chosen.isEmpty(); ) {
+            Vec3 here = at;
+            at = chosen.stream().min(Comparator.comparingDouble(here::distanceToSqr)).orElseThrow();
+            chosen.remove(at);
+            walk.add(BlockPos.containing(at));
+        }
+        return walk;
+    }
+
+    /** Gives an operator the way out they make for: one that is always open, some way into the raid. */
+    private void leaving(Operator operator, long after) {
+        List<MapSettings.Extract> open = raid.settings.extracts().stream()
+            .filter(way -> way.chance() >= 1 && way.lever().isEmpty() && way.key().isEmpty() && way.price().isEmpty()).toList();
+        if (!open.isEmpty()) {
+            operator.leaveBy(BlockPos.containing(raid.world(open.get(raid.level.getRandom().nextInt(open.size())).middle())), raid.level.getGameTime() + after);
+        }
     }
 
     private double bosses() {
@@ -363,7 +411,9 @@ final class RaidEnemies {
         UUID squad = UUID.randomUUID();
         double wide = (group == Group.CROWS ? LONG_ROUND : ROUND) * (raid.dark() ? raid.night.round() : 1);
         // every second squad of Wardens stands guard
-        List<BlockPos> round = group == Group.BLACK_GUARD ? sweep(at) : group == Group.CROWS || group == Group.WARDENS && level.getRandom().nextDouble() < (raid.dark() ? raid.night.patrols() : .5) ? round(at, wide) : List.of();
+        // the squad leaves together, somewhere past the middle of the raid
+        long stays = (long) (raid.settings.minutes() * 1200 * (.4 + level.getRandom().nextDouble() * .4));
+        List<BlockPos> round = group == Group.OPERATORS ? roam(at) : group == Group.BLACK_GUARD ? sweep(at) : group == Group.CROWS || group == Group.WARDENS && level.getRandom().nextDouble() < (raid.dark() ? raid.night.patrols() : .5) ? round(at, wide) : List.of();
         for (int came = 0; came < count; came++) {
             Vec3 place = stand(level, at);
             if (place == null || hidden.stream().anyMatch(player -> sees(player, place))) {
@@ -377,6 +427,9 @@ final class RaidEnemies {
             fighter.setHomeTo(BlockPos.containing(place), round.isEmpty() ? HOME : (int) wide + 8);
             if (fighter instanceof Soldier soldier) {
                 soldier.join(squad, round);
+            }
+            if (fighter instanceof Operator operator) {
+                leaving(operator, stays);
             }
             level.addFreshEntity(fighter);
             crowds.get(group).alive.add(fighter.getUUID());
@@ -397,6 +450,7 @@ final class RaidEnemies {
             case CHURCH -> OtContent.WIDOW;
             case POWDERMAN -> OtContent.POWDERMAN;
             case CONDUCTOR -> OtContent.CONDUCTOR;
+            case OPERATORS -> OtContent.OPERATOR;
         };
     }
 

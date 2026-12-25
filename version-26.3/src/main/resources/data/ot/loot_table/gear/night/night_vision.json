@@ -13,6 +13,23 @@
         {
           "type": "minecraft:item",
           "name": "oa:bump_helmet",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "oa:parts": {
+                "mount": {
+                  "part": "oa:nvg_monocular"
+                }
+              },
+              "oa:goggles": true
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oa:bump_helmet",
+          "weight": 1,
           "modifier": {
             "type": "minecraft:set_components",
             "components": {
@@ -32,11 +49,16 @@
       "entries": [
         {
           "type": "minecraft:empty",
-          "weight": 2
+          "weight": 3
         },
         {
           "type": "minecraft:item",
           "name": "oa:grenade_ir_flare",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oa:grenade_road_flare",
           "weight": 1
         }
       ]

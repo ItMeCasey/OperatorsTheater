@@ -190,12 +190,19 @@ Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a ne
 - **Every server needs the same maps.** A ticket names the map file's checksum, and a host with another version refuses it.
 - Not decided: what the servers share the finder and vault through (a database is the likely answer). That is chosen when the network version is built.
 
+## Squads, insurance, scav runs, AI operators
+Asked for by Casey, 2026-12-25.
+
+- **Squads** form at the terminal. In a raid nobody shows a name tag; squad mates are listed with their health or whether they are down, away or out, and each is marked on screen through darkness and walls.
+- **Insurance** covers everything carried that does not stack, for one raid (`insureItemScrip` 200 with Exchange, else `insureItemEmeralds` 2 each). What still lies on the owner's body when the raid ends, or was on them when they went missing, can be claimed at the terminal after `insuranceReturnMinutes` (10). A mod with traders sells it instead through `com.itmecasey.ot.api.Insurance`. Not covered: a server killed mid-raid loses the cover of those who had died in it.
+- **Scav runs:** alone, at once, on the picked map, with a kit from `gear/scav_run`, every `scavRunCooldownMinutes` (20). The player's own gear stays in the vault; on extraction the carried goods are added to it.
+- **AI operators** (`aiOperators`, at most 6 a raid, only with PvP): squads of one to three at starts no player took, gear from `gear/operators`. They walk between loot places, shoot anybody outside their squad, take from bodies and after 40 to 80 percent of the raid make for an open way out.
+
 ## Later
 - Cross-server raids: shared raid finder, shared vault, signed tickets, transfers.
 - Private hideout dimension with stash space.
-- Scav runs with random gear.
 - More maps: forest and logging camp, coastal town, military base.
-- Traders, insurance, tasks.
+- Traders, tasks.
 - 26.4 and other loaders, together with Operator's Armory.
 
 ## Dependencies
@@ -228,7 +235,7 @@ Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a ne
 - Q: Where do players live between raids? A: The normal world for now; a private hideout later.
 - Q: Raid HUD? A: On a key press.
 - Q: Loot spots? A: Containers and loose items.
-- Q: Scav runs? A: Later.
+- Q: Scav runs? A: Later; asked for on 2026-12-25 and built.
 - Q: Guide book? A: No.
 - Q: Secure pouch? A: An item to craft or find, in sizes.
 - Q: Disconnect in a raid? A: Body stays, can rejoin.
