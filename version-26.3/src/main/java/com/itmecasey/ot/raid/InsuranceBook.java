@@ -73,7 +73,25 @@ public final class InsuranceBook extends SavedData {
 
     /** Everything carried and worn that could be insured now, as the stacks in the inventory and copies of what is worn. */
     static int uninsured(ServerPlayer player) {
-        return (int) Vault.carried(player).stream().filter(item -> insurable(item.stack())).count();
+        // the secure container is never lost, so there is nothing to insure
+        return (int) Vault.lootable(player).stream().filter(item -> insurable(item.stack())).count();
+    }
+
+    /** Copies of the worn rig and backpack, in that order, empty ones too. Nothing without Armory. */
+    public static List<ItemStack> worn(ServerPlayer player) {
+        List<ItemStack> worn = Worn.get(player);
+        return worn.isEmpty() ? worn : List.of(worn.get(Worn.RIG), worn.get(Worn.BACK));
+    }
+
+    /** Insures the piece at this index of {@link #worn}. */
+    public static boolean insureWorn(ServerPlayer player, int index) {
+        List<ItemStack> worn = worn(player);
+        if (index < 0 || index >= worn.size() || !insurable(worn.get(index))) {
+            return false;
+        }
+        mark(worn.get(index), player.getUUID());
+        Worn.set(player, index == 0 ? Worn.RIG : Worn.BACK, worn.get(index));
+        return true;
     }
 
     static void insureAll(ServerPlayer player) {
@@ -83,12 +101,8 @@ public final class InsuranceBook extends SavedData {
                 mark(inventory.getItem(slot), player.getUUID());
             }
         }
-        List<ItemStack> worn = Worn.get(player);
-        for (int place = 0; place < worn.size(); place++) {
-            if (insurable(worn.get(place))) {
-                mark(worn.get(place), player.getUUID());
-                Worn.set(player, place, worn.get(place));
-            }
+        for (int index = 0; index < 2; index++) {
+            insureWorn(player, index);
         }
     }
 

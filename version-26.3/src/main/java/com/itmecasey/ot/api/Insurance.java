@@ -35,6 +35,19 @@ public final class Insurance {
         return true;
     }
 
+    /**
+     * Copies of the rig and the backpack the player wears beside the inventory: always the rig at 0 and the backpack at 1, an empty stack
+     * for one that is not worn. An empty list without Operator's Armory. Which can be insured, {@link #insurable} tells.
+     */
+    public static List<ItemStack> worn(ServerPlayer player) {
+        return InsuranceBook.worn(player);
+    }
+
+    /** Insures the piece at this index of {@link #worn}. False when it cannot be. The caller takes the price. */
+    public static boolean insureWorn(ServerPlayer player, int index) {
+        return InsuranceBook.insureWorn(player, index);
+    }
+
     public static boolean insured(ItemStack stack) {
         return InsuranceBook.insurer(stack) != null;
     }
