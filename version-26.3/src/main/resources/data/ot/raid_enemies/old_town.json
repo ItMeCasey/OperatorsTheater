@@ -39,5 +39,6 @@
     ]
   },
   "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[133, 44, 139]]}},
-  "church": {"least": 2, "most": 2, "small": 1, "band": 2, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[105, 90, 86], [133, 44, 139]]}}
+  "church": {"least": 2, "most": 2, "small": 1, "band": 2, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[105, 90, 86], [133, 44, 139]]}},
+  "hunters": {"least": 1, "most": 3, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.5, "at": [[249, 70, 147], [171, 75, 150], [287, 70, 209], [12, 73, 140], [189, 74, 80], [351, 70, 338]]}}
 }

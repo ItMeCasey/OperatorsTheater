@@ -5,6 +5,7 @@ import com.itmecasey.ot.enemy.Boss;
 import com.itmecasey.ot.enemy.Crow;
 import com.itmecasey.ot.enemy.Foreman;
 import com.itmecasey.ot.enemy.ForemanGuard;
+import com.itmecasey.ot.enemy.Hunter;
 import com.itmecasey.ot.enemy.Stray;
 import com.itmecasey.ot.enemy.Warden;
 import java.util.List;
@@ -31,6 +32,8 @@ public final class OtContent {
 
     public static final EntityType<BlackGuard> BLACK_GUARD = EntityType.Builder.<BlackGuard>of(BlackGuard::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
         .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("black_guard")));
+    public static final EntityType<Hunter> HUNTER = EntityType.Builder.<Hunter>of(Hunter::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
+        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("hunter")));
 
     public static final EntityType<Foreman> FOREMAN = EntityType.Builder.<Foreman>of(Foreman::new, MobCategory.MONSTER).sized(.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10)
         .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.id("foreman")));

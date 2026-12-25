@@ -38,5 +38,6 @@
     ]
   },
   "black_guard": {"least": 4, "most": 5, "small": 4, "band": 5, "around": 0, "respawn": 0, "arrives": {"chance": 0.25, "from": 18, "until": 24, "at": [[12, 64, 86], [500, 64, 86]]}},
-  "marlowes": {"least": 3, "most": 3, "small": 1, "band": 3, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[144, 64, 56]]}}
+  "marlowes": {"least": 3, "most": 3, "small": 1, "band": 3, "around": 0, "respawn": 0, "arrives": {"chance": 0.35, "at": [[144, 64, 56]]}},
+  "hunters": {"least": 1, "most": 3, "small": 1, "band": 1, "around": 0, "respawn": 0, "arrives": {"chance": 0.5, "at": [[331, 64, 175], [232, 64, 174], [385, 64, 215], [492, 64, 212], [63, 71, 198], [276, 64, 108]]}}
 }

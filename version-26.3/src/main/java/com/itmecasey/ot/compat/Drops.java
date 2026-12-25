@@ -42,6 +42,7 @@ public final class Drops {
         enemy(pages, "warden", "wardens");
         enemy(pages, "crow", "crows");
         enemy(pages, "black_guard", "black_guard");
+        enemy(pages, "hunter", "hunters");
         enemy(pages, "foreman", "foreman");
         enemy(pages, "foreman_guard", "foreman_guards");
         for (String boss : List.of("jack", "ruth", "dean", "varga", "varga_guard", "sexton", "widow", "powderman", "conductor")) {
