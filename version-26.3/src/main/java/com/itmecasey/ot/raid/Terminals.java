@@ -56,7 +56,7 @@ public final class Terminals {
     private static Lobby.@Nullable Limits limits(String map) {
         Identifier id = Identifier.tryParse(Ticket.map(map));
         MapSettings settings = id == null ? null : SettingsLoader.all().get(id);
-        return settings == null ? null : new Lobby.Limits(settings.squads(), settings.squadSize(), settings.players(), Math.max(1, settings.countdown() * 20));
+        return settings == null ? null : new Lobby.Limits(settings.squads(), settings.squadSize(), settings.players(), (int) Math.max(1, settings.countdown() * 20 * OtConfig.countdown.get()));
     }
 
     /** Where a raid runs is decided here. For now that is always this server. */
@@ -209,7 +209,7 @@ public final class Terminals {
         UUID me = player.getUUID();
         Squad squad = lobby.squad(me);
         List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> new MapInfo(map.getKey().toString(),
-            map.getValue().minutes(), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT),
+            (int) Math.max(1, Math.round(map.getValue().minutes() * OtConfig.raidLength.get())), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT),
             Mood.forecast(map.getKey(), server.overworld().getGameTime()))).toList();
         List<Person> members = squad.members().stream().map(id -> new Person(id, name(server, id), squad.isReady(id), false)).toList();
         List<Person> others = server.getPlayerList().getPlayers().stream().filter(other -> !squad.members().contains(other.getUUID()) && !RaidHost.inRaid(other.getUUID()))

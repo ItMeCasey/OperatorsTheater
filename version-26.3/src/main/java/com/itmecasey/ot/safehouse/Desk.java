@@ -1,6 +1,7 @@
 package com.itmecasey.ot.safehouse;
 
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.api.Theater;
 import com.itmecasey.ot.safehouse.DeskPayload.Row;
@@ -210,7 +211,7 @@ public final class Desk {
                 rows.add(row(text("tiers"), Component.literal(Math.min(home.built(), home.tiersNeeded(catalog)) + "/" + home.tiersNeeded(catalog)), ""));
                 costs(rows, player, house, flat.cost());
                 boolean can = owner && home.canOpen(catalog) == Answer.OK && affords(player, house, flat.cost());
-                rows.add(row(text("open"), time(flat.minutes() * 60_000L), can ? "open" : ""));
+                rows.add(row(text("open"), time(Math.round(flat.minutes() * 60_000L * OtConfig.buildTime.get())), can ? "open" : ""));
             }
             return new DeskPayload(open, title, rows);
         }
@@ -279,7 +280,7 @@ public final class Desk {
             Catalog.Tier next = s.tier(tier + 1);
             Answer answer = home.canBuild(catalog, station);
             boolean can = owner && answer == Answer.OK && affords(player, house, next.cost());
-            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(next.minutes() * 60_000L), can ? "build" : ""));
+            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(Math.round(next.minutes() * 60_000L * OtConfig.buildTime.get())), can ? "build" : ""));
             if (!home.open(catalog, next.room())) {
                 rows.add(row(text("room"), Component.translatable("safehouse.ot.room." + next.room()), ""));
             }

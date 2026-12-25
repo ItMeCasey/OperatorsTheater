@@ -63,6 +63,7 @@ Spend: ElevenLabs credits (voice lines)
 - [~] AI operators in empty player places: small squads that roam the loot, fight everybody else and leave by a way out; compiled only (w:4)
 - [ ] Exchange's traders sell the insurance (w:1)
 - [~] Raid weather: forecast, changes, clouds, lightning, fog, effects on enemies; compiled only (w:3)
+- [~] Config screen and tuning settings; compiled only (w:2)
 
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)

@@ -1,5 +1,6 @@
 package com.itmecasey.ot.enemy;
 
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.faction.Attitude;
 import java.util.EnumSet;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +39,7 @@ final class LookoutGoal extends Goal {
         LivingEntity best = null;
         // the one they are fighting has to be clearly farther away before they turn to another
         double near = target == null ? Double.MAX_VALUE : mob.distanceTo(target) * .6;
-        for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(mob.sight(), 48, mob.sight()), other -> other != mob && other != target)) {
+        for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(mob.sight() * OtConfig.enemySight.get(), 48, mob.sight() * OtConfig.enemySight.get()), other -> other != mob && other != target)) {
             double distance = mob.distanceTo(other);
             if (distance >= near) {
                 continue;

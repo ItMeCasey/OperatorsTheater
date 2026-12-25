@@ -118,7 +118,7 @@ public final class RaidHost {
     /** What this player's skills learn by, more in a raid at night. */
     public static double experience(UUID player) {
         Raid raid = raidOf(player);
-        return raid != null && raid.dark() ? raid.night.experience() : 1;
+        return raid != null && raid.dark() ? raid.night.experience() * OtConfig.nightExperience.get() : 1;
     }
 
     /** How many are in raids or about to be: everybody whose raid is not over for them. */

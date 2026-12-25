@@ -1,5 +1,6 @@
 package com.itmecasey.ot.enemy;
 
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.raid.Night;
 import com.itmecasey.ot.raid.RaidHost;
 import java.util.ArrayList;
@@ -154,7 +155,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         // whoever has goggles works with light that only goggles show
         if (night != null && !NightKit.nightVision(this) && !NightKit.thermal(this)) {
             long bits = getUUID().getLeastSignificantBits();
-            gear = (Math.floorMod(bits, 1000) < night.flashlights() * 1000 ? FLASHLIGHT : 0) | (Math.floorMod(bits >>> 20, 1000) < night.lasers() * 1000 ? LASER : 0)
+            gear = (Math.floorMod(bits, 1000) < night.flashlights() * OtConfig.nightFlashlights.get() * 1000 ? FLASHLIGHT : 0) | (Math.floorMod(bits >>> 20, 1000) < night.lasers() * OtConfig.nightLasers.get() * 1000 ? LASER : 0)
                 | (getTarget() != null ? AIMING : 0);
         }
         entityData.set(GEAR, (byte) gear);
@@ -167,8 +168,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         }
         boolean tough = group().ordinal() >= Group.FOREMAN.ordinal() || group() == Group.BLACK_GUARD;
         int roll = Math.floorMod(getUUID().getLeastSignificantBits() >>> 40, 1000);
-        double thermal = 1000 * share.thermal();
-        double either = thermal + 1000 * share.nightVision();
+        double thermal = 1000 * share.thermal() * OtConfig.nightGoggles.get();
+        double either = thermal + 1000 * share.nightVision() * OtConfig.nightGoggles.get();
         if (roll >= either) {
             return;
         }
@@ -378,7 +379,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     public boolean notices(LivingEntity other) {
         double distance = distanceTo(other);
         if (other == getTarget()) {
-            return distance < sight() * 1.35 && getSensing().hasLineOfSight(other);
+            return distance < sight() * OtConfig.enemySight.get() * 1.35 && getSensing().hasLineOfSight(other);
         }
         Night night = RaidHost.night(level(), position());
         boolean goggles = night != null && NightKit.nightVision(this);
@@ -398,8 +399,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (open && RaidHost.flash(level(), position())) {
             light = 15;
         }
-        double weather = open ? RaidHost.sky(level(), position()).sight() : 1;
-        double far = weather * sight() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
+        double weather = open ? Math.max(.05, 1 - (1 - RaidHost.sky(level(), position()).sight()) * OtConfig.weatherSight.get()) : 1;
+        double far = weather * sight() * OtConfig.enemySight.get() * (night == null || seesInDark() || goggles || warm ? 1 : night.sight() * OtConfig.nightSight.get()) * (beam ? 1.5 : 1) * (light < 4 ? .3 : light < 8 ? .6 : 1) * (other.isCrouching() && !warm ? .6 : 1) * (other.isInvisible() && !warm ? .1 : 1)
             * (other instanceof ServerPlayer watched ? com.itmecasey.ot.progress.Progress.seen(watched) : 1);
         if (distance > far) {
             return false;
@@ -412,7 +413,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     /** Tells friends nearby where somebody is. */
     void call(LivingEntity target, double radius) {
         // a shout carries less far in weather, out of doors
-        double carries = level().canSeeSky(BlockPos.containing(getEyePosition())) ? RaidHost.sky(level(), position()).hearing() : 1;
+        double carries = level().canSeeSky(BlockPos.containing(getEyePosition())) ? Math.max(0, 1 - (1 - RaidHost.sky(level(), position()).hearing()) * OtConfig.weatherHearing.get()) : 1;
         for (Fighter friend : friends(radius * carries)) {
             if (friend.getTarget() == null && friend.follows(target.position(), attitude(target) == Attitude.HUNTED)) {
                 friend.search = target.position();

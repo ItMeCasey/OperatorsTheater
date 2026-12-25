@@ -1,5 +1,6 @@
 package com.itmecasey.ot.enemy;
 
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.faction.Attitude;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -64,7 +65,8 @@ final class FightGoal extends Goal {
         mob.search = null;
         seenAt = mob.getTarget().position();
         seen = now;
-        shootAt = now + mob.skill().react() + mob.getRandom().nextInt(mob.skill().react() + 1);
+        int react = (int) Math.round(mob.skill().react() * OtConfig.enemyReaction.get());
+        shootAt = now + react + mob.getRandom().nextInt(react + 1);
         moveAt = now + 20;
         steady = 0;
         burst = 0;
@@ -231,7 +233,7 @@ final class FightGoal extends Goal {
     /** How far beside the target this burst goes, for each block of distance. Better with time, worse in the dark and at somebody who runs. */
     private Vec3 miss(LivingEntity target) {
         RandomSource random = mob.getRandom();
-        double degrees = mob.skill().aim() * switch (mob.level().getDifficulty()) {
+        double degrees = mob.skill().aim() / OtConfig.enemyAccuracy.get() * switch (mob.level().getDifficulty()) {
             case PEACEFUL, EASY -> 1.3;
             case NORMAL -> 1;
             case HARD -> .8;

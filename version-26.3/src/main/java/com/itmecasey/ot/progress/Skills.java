@@ -1,5 +1,6 @@
 package com.itmecasey.ot.progress;
 
+import com.itmecasey.ot.OtConfig;
 import com.google.gson.JsonElement;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.mojang.serialization.Codec;
@@ -78,7 +79,7 @@ public final class Skills {
         double sum = 0;
         for (Map.Entry<String, Skill> entry : all.entrySet()) {
             if (entry.getValue().effect().equals(effect)) {
-                sum += level(server, player, entry.getKey()) * entry.getValue().perLevel();
+                sum += level(server, player, entry.getKey()) * entry.getValue().perLevel() * OtConfig.skillBonus.get();
             }
         }
         return sum;
@@ -90,6 +91,7 @@ public final class Skills {
         if (skill == null || !PROVIDED.contains(skill.effect()) || !(amount > 0)) {
             return;
         }
+        amount *= OtConfig.skillExperience.get();
         int before = level(server, player, id);
         Records.get(server).train(player, id, Math.min(amount, Levels.total(skill.max(), skill.base()) - Records.get(server).xp(player, id)));
         int now = level(server, player, id);

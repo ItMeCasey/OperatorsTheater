@@ -1,5 +1,7 @@
 package com.itmecasey.ot.safehouse;
 
+import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,6 +31,25 @@ public final class Home {
 
     /** A day of training: a little short of a real one, so that the same hour of the next evening counts. */
     public static final long TRAINING_DAY = 20 * 60 * 60_000L;
+
+    private static volatile DoubleSupplier buildFactor = () -> 1;
+    private static volatile DoubleSupplier craftFactor = () -> 1;
+    private static volatile DoubleSupplier tripFactor = () -> 1;
+    private static volatile DoubleSupplier fuelFactor = () -> 1;
+    private static volatile IntSupplier trainingHours = () -> 20;
+
+    /** The server's say on how long things take: factors on the data's times, and the hours between two days of training. */
+    public static void times(DoubleSupplier build, DoubleSupplier craft, DoubleSupplier trip, DoubleSupplier fuel, IntSupplier training) {
+        buildFactor = build;
+        craftFactor = craft;
+        tripFactor = trip;
+        fuelFactor = fuel;
+        trainingHours = training;
+    }
+
+    private static long trainingDay() {
+        return trainingHours.getAsInt() * 60 * 60_000L;
+    }
 
     public enum Answer {
         OK, NO_ROOM, NEEDS, BUSY, DONE, TIERS, TIER_TOO_LOW, FULL
@@ -113,7 +134,7 @@ public final class Home {
 
     /** How long until the gym can be used again; 0 when it can. */
     public long gymRest(long now) {
-        return Math.max(0, training.gym() + TRAINING_DAY - now);
+        return Math.max(0, training.gym() + trainingDay() - now);
     }
 
     public void workedOut(long now) {
@@ -121,7 +142,7 @@ public final class Home {
     }
 
     public double rangeToday(long now) {
-        return now - training.rangeFrom() < TRAINING_DAY ? training.range() : 0;
+        return now - training.rangeFrom() < trainingDay() ? training.range() : 0;
     }
 
     /** Takes experience out of the day's allowance on the range: as much of {@code xp} as is left of {@code daily}. */
@@ -248,7 +269,7 @@ public final class Home {
 
     /** The parts must have been paid. */
     public void build(Catalog catalog, String station, long now) {
-        building.put(station, now + catalog.stations().get(station).tier(tier(station) + 1).minutes() * MINUTE);
+        building.put(station, now + Math.round(catalog.stations().get(station).tier(tier(station) + 1).minutes() * MINUTE * buildFactor.getAsDouble()));
         tick(catalog, now);
     }
 
@@ -272,7 +293,7 @@ public final class Home {
     }
 
     public void openNext(Catalog catalog, long now) {
-        flatDone = now + catalog.flats().get(flats).minutes() * MINUTE;
+        flatDone = now + Math.max(1, Math.round(catalog.flats().get(flats).minutes() * MINUTE * buildFactor.getAsDouble()));
         tick(catalog, now);
     }
 
@@ -292,7 +313,7 @@ public final class Home {
     public long duration(Catalog catalog, String station, Catalog.Job job) {
         double speed = effect(catalog, "radio", "work_speed", 1) * (station.equals("ammo") ? new double[] {1, 1, 1.2, 1.5}[works(catalog, station)] : 1)
             * (station.equals("grow") ? effect(catalog, "grow", "growth", 1) : 1);
-        return Math.round(job.minutes() * MINUTE / speed);
+        return Math.round(job.minutes() * MINUTE * craftFactor.getAsDouble() / speed);
     }
 
     /** The parts must have been paid, water with {@link #drink}. */
@@ -337,7 +358,7 @@ public final class Home {
     }
 
     public long tripTime(Catalog catalog) {
-        return Math.round(effect(catalog, SCOUTS, "trip_minutes", 60) * MINUTE);
+        return Math.round(effect(catalog, SCOUTS, "trip_minutes", 60) * MINUTE * tripFactor.getAsDouble());
     }
 
     /** The trip must have been paid. */
@@ -373,7 +394,7 @@ public final class Home {
             return Answer.TIER_TOO_LOW;
         }
         Catalog.Tier t = catalog.stations().get(GENERATOR).tier(tier);
-        long can = (long) t.effect("hours_per_can", 4) * HOUR;
+        long can = (long) (t.effect("hours_per_can", 4) * HOUR * fuelFactor.getAsDouble());
         if (fuel > ((long) t.effect("cans", 1) - 1) * can) {
             return Answer.FULL;
         }
@@ -388,6 +409,7 @@ public final class Home {
             return Answer.TIER_TOO_LOW;
         }
         long sack = (long) catalog.stations().get(HEATING).tier(tier).effect("hours_per_sack", 6) * HOUR;
+        sack = (long) (sack * fuelFactor.getAsDouble());
         if (coal > sack) {
             return Answer.FULL;
         }

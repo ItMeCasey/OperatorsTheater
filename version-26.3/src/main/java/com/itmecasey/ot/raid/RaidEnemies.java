@@ -42,6 +42,8 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -162,7 +164,7 @@ final class RaidEnemies {
         for (Group group : ORDER) {
             Strength strength = found.get(group.id());
             if (strength != null && strength.most > 0) {
-                Crowd crowd = new Crowd(strength, random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1));
+                Crowd crowd = new Crowd(strength, (int) Math.round(random.nextInt(strength.least, Math.max(strength.least, strength.most) + 1) * OtConfig.enemyNumbers.get()));
                 crowds.put(group, crowd);
                 List<Vec3> places = places(strength);
                 Collections.shuffle(places, random);
@@ -231,7 +233,7 @@ final class RaidEnemies {
     }
 
     private double bosses() {
-        return OtConfig.bossChance.get() * (raid.dark() ? raid.night.bosses() : 1);
+        return OtConfig.bossChance.get() * (raid.dark() ? raid.night.bosses() * OtConfig.nightBosses.get() : 1);
     }
 
     /** Draws whether the boss of this map is at home. */
@@ -317,7 +319,7 @@ final class RaidEnemies {
         if (raid.ticksLeft == arrival) {
             arrive();
         }
-        List<Group> more = crowds.entrySet().stream().filter(e -> e.getValue().strength.respawn > 0 && e.getKey().ordinal() < Group.FOREMAN.ordinal() && raid.ticksLeft % (e.getValue().strength.respawn * 20) == 0).map(Map.Entry::getKey).toList();
+        List<Group> more = crowds.entrySet().stream().filter(e -> e.getValue().strength.respawn > 0 && e.getKey().ordinal() < Group.FOREMAN.ordinal() && raid.ticksLeft % (int) Math.max(20, e.getValue().strength.respawn * 20 * OtConfig.enemyRespawn.get()) == 0).map(Map.Entry::getKey).toList();
         if (more.isEmpty() && (raid.ticksLeft % 10 != 0 || waiting.isEmpty())) {
             return;
         }
@@ -358,7 +360,7 @@ final class RaidEnemies {
     /** One more band when there are too few around this player. */
     private void refill(Group group, ServerPlayer player, List<ServerPlayer> players) {
         Strength strength = crowds.get(group).strength;
-        int missing = strength.around - around(group, player);
+        int missing = (int) Math.round(strength.around * OtConfig.enemiesNear.get()) - around(group, player);
         if (missing <= 0) {
             return;
         }
@@ -412,7 +414,7 @@ final class RaidEnemies {
         double wide = (group == Group.CROWS ? LONG_ROUND : ROUND) * (raid.dark() ? raid.night.round() : 1);
         // every second squad of Wardens stands guard
         // the squad leaves together, somewhere past the middle of the raid
-        long stays = (long) (raid.settings.minutes() * 1200 * (.4 + level.getRandom().nextDouble() * .4));
+        long stays = (long) (raid.duration * (.4 + level.getRandom().nextDouble() * .4));
         List<BlockPos> round = group == Group.OPERATORS ? roam(at) : group == Group.BLACK_GUARD ? sweep(at) : group == Group.CROWS || group == Group.WARDENS && level.getRandom().nextDouble() < (raid.dark() ? raid.night.patrols() : .5) ? round(at, wide) : List.of();
         for (int came = 0; came < count; came++) {
             Vec3 place = stand(level, at);
@@ -430,6 +432,12 @@ final class RaidEnemies {
             }
             if (fighter instanceof Operator operator) {
                 leaving(operator, stays);
+            }
+            double health = group.ordinal() >= Group.FOREMAN.ordinal() ? OtConfig.bossHealth.get() : OtConfig.enemyHealth.get();
+            AttributeInstance most = fighter.getAttribute(Attributes.MAX_HEALTH);
+            if (health != 1 && most != null) {
+                most.setBaseValue(most.getBaseValue() * health);
+                fighter.setHealth(fighter.getMaxHealth());
             }
             level.addFreshEntity(fighter);
             crowds.get(group).alive.add(fighter.getUUID());

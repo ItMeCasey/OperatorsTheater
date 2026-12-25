@@ -180,6 +180,8 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Weather:** each raid has its own. It starts with what the terminal forecasts and is drawn again every four to nine minutes. The kinds are `data/<namespace>/raid_weather/`, how often each comes on a map is its `raid_mood` file. Arc Effects, when installed, gives the clouds and lightning. Fog, rain, snow and dust cut how far enemies see and their shouts carry, out of doors only; lightning lights everything for a moment. Enemies do not hear shots, so there is nothing for thunder to cover yet.
 
+**Settings:** `ot-common.toml`, also on a config screen in game. Besides faction, raid-count, insurance, scav and AI operator settings it has factors (1 keeps the data's numbers) on raids, enemies, night, weather, skills and Safehouse times. Tables stay datapack JSON.
+
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
 

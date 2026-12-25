@@ -2,6 +2,7 @@ package com.itmecasey.ot.client;
 
 import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.enemy.BlackGuard;
@@ -34,6 +35,7 @@ public final class OtClient {
 
     public static void init() {
         ProgressTabs.init();
+        BarelyCoreClient.configScreen(ModInfo.ID);
         Raids.onTerminal = TerminalScreen::show;
         Desk.onScreen = DeskScreen::show;
         Raids.onRaid = payload -> {

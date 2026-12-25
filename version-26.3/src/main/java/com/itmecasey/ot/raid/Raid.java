@@ -119,6 +119,8 @@ final class Raid {
     final Map<UUID, net.minecraft.world.entity.decoration.Mannequin> bodies = new HashMap<>();
     /** The places for loot this raid fills, drawn when it was opened. */
     final LootSpots loot;
+    /** How many ticks it lasts. */
+    final int duration;
     /** Those that are not handed over yet, because their chunk was not loaded so far. */
     final Map<ChunkPos, LootSpots> waiting;
     final List<Way> ways = new ArrayList<>();
@@ -153,7 +155,8 @@ final class Raid {
         MapFile file = MapStore.of(level.getServer()).get(map).orElseThrow();
         this.width = file.width() * 16;
         this.length = file.length() * 16;
-        this.ticksLeft = settings.minutes() * 60 * 20;
+        this.duration = (int) Math.max(1200, settings.minutes() * 1200 * OtConfig.raidLength.get());
+        this.ticksLeft = duration;
         List<MapSettings.Spawn> spawns = new ArrayList<>(settings.spawns());
         Collections.shuffle(spawns, new Random(level.getRandom().nextLong()));
         for (int squad = 0; squad < ticket.squads().size(); squad++) {
@@ -163,13 +166,13 @@ final class Raid {
             }
         }
         LootSpots spots = Markers.loot(level.getServer(), map);
-        this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()), RaidClock.night(started) ? night.loot() : 1);
+        this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()), OtConfig.lootAmount.get() * (RaidClock.night(started) ? night.loot() * OtConfig.nightLoot.get() : 1));
         this.waiting = loot.byChunk(cornerX, cornerZ);
         // a key lies where something loose could, anywhere on the map, whether or not this raid puts loot there
         // never behind a locked door, and each at a place of its own
         List<LootSpots.Loose> open = new ArrayList<>(spots == null ? List.of() : spots.loose().stream().filter(spot -> !spot.area().startsWith("locked_")).toList());
         for (MapSettings.Lock lock : settings.locks()) {
-            if (!open.isEmpty() && level.getRandom().nextFloat() < lock.chance()) {
+            if (!open.isEmpty() && level.getRandom().nextFloat() < lock.chance() * OtConfig.keyChance.get()) {
                 keys.put(world(open.remove(level.getRandom().nextInt(open.size())).pos()), lock.key());
             }
         }
@@ -181,7 +184,7 @@ final class Raid {
         this.quiet = mood.sounds().stream().mapToInt(sound -> sound.wait(random)).toArray();
         boolean any = false;
         for (Extract extract : settings.extracts()) {
-            boolean there = level.getRandom().nextFloat() < extract.chance();
+            boolean there = level.getRandom().nextFloat() < extract.chance() * OtConfig.extractChance.get();
             any |= there;
             ways.add(new Way(extract, there));
         }
@@ -254,7 +257,7 @@ final class Raid {
 
     /** The minute of the day it is in this raid. */
     int minute() {
-        return RaidClock.after(started, settings.minutes() * 1200L - ticksLeft, OtConfig.raidClockRate.get());
+        return RaidClock.after(started, (long) duration - ticksLeft, OtConfig.raidClockRate.get());
     }
 
     boolean dark() {
@@ -368,9 +371,10 @@ final class Raid {
         }
     }
 
-    /** Four to nine minutes. */
+    /** Between the least and the most minutes the server says. */
     private int nextChange() {
-        return 20 * (240 + level.getRandom().nextInt(300));
+        int least = OtConfig.weatherChangeMin.get();
+        return 1200 * least + level.getRandom().nextInt(1200 * Math.max(0, OtConfig.weatherChangeMax.get() - least) + 1);
     }
 
     /** A strike out of doors near one of them: seen, heard and lighting everything for a moment. */
@@ -378,10 +382,10 @@ final class Raid {
         if (flash > 0) {
             flash--;
         }
-        if (sky.lightning().size() < 2 || here.isEmpty() || --strike > 0) {
+        if (sky.lightning().size() < 2 || here.isEmpty() || OtConfig.lightningRate.get() <= 0 || --strike > 0) {
             return;
         }
-        strike = 20 * (sky.lightning().get(0) + random.nextInt(Math.max(1, sky.lightning().get(1) - sky.lightning().get(0) + 1)));
+        strike = (int) (20 * (sky.lightning().get(0) + random.nextInt(Math.max(1, sky.lightning().get(1) - sky.lightning().get(0) + 1))) / OtConfig.lightningRate.get());
         ServerPlayer near = here.get(random.nextInt(here.size()));
         double angle = random.nextDouble() * Math.PI * 2;
         double far = 24 + random.nextInt(48);
@@ -399,13 +403,13 @@ final class Raid {
                 ground.x, ground.y, ground.z, 16, .8F + random.nextFloat() * .3F, seed));
             if (level.canSeeSky(BlockPos.containing(player.getEyePosition()))) {
                 // night vision blooms
-                ArcFx.flash(player, NightKit.nightVision(player) ? .9F : .35F);
+                ArcFx.flash(player, (float) (OtConfig.lightningFlash.get() * (NightKit.nightVision(player) ? .9 : .35)));
             }
         }
     }
 
     void sendWeather(ServerPlayer player) {
-        BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), sky.fog(), sky.falls()));
+        BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), (float) (sky.fog() * OtConfig.fogDistance.get()), sky.falls()));
         sendClock(player);
         boolean rains = sky.rain() > 0;
         player.connection.send(new ClientboundGameEventPacket(rains ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
@@ -439,7 +443,7 @@ final class Raid {
 
     /** Ticks until the way out a member stands in takes them. */
     private int left(Member member, ServerPlayer player) {
-        return member.in.extract.price().isPresent() ? member.in.leaves : (int) (member.in.extract.seconds() * 20 * (1 - skill(player, "raid.extract_time"))) - member.stood;
+        return member.in.extract.price().isPresent() ? member.in.leaves : (int) (member.in.extract.seconds() * OtConfig.extractTime.get() * 20 * (1 - skill(player, "raid.extract_time"))) - member.stood;
     }
 
     private double skill(ServerPlayer player, String effect) {
@@ -448,7 +452,7 @@ final class Raid {
 
     /** A price after what a player's skill takes off it. */
     private int price(ServerPlayer player, int full) {
-        return Math.max(1, (int) Math.round(full * (1 - skill(player, "raid.extract_price"))));
+        return Math.max(1, (int) Math.round(full * OtConfig.extractPrice.get() * (1 - skill(player, "raid.extract_price"))));
     }
 
     private State state(Way way, ServerPlayer player) {
@@ -498,7 +502,7 @@ final class Raid {
                 if (!Scrip.is(held) || !Scrip.pay(player, price(player, price.scrip()))) {
                     continue;
                 }
-                way.leaves = Math.max(1, way.extract.seconds() * 20);
+                way.leaves = (int) Math.max(1, way.extract.seconds() * 20 * OtConfig.extractTime.get());
                 return true;
             }
             if (!held.is(price.item())) {
@@ -514,7 +518,7 @@ final class Raid {
                     owed -= inventory.removeItem(slot, owed).getCount();
                 }
             }
-            way.leaves = Math.max(1, way.extract.seconds() * 20);
+            way.leaves = (int) Math.max(1, way.extract.seconds() * 20 * OtConfig.extractTime.get());
             return true;
         }
         return false;
