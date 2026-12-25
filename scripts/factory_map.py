@@ -348,12 +348,8 @@ def boiler_house():
     for z in range(116, 149):
         w.set(48, G + 12, z, "rusted_pipe")
     # the chimney stands in the south-west corner of the yard beside it
-    for y in range(G, G + 48):
-        n = 4 if y < G + 6 else 3
-        for a in range(-n, n + 1):
-            for b in range(-n, n + 1):
-                if max(abs(a), abs(b)) == n and not (abs(a) == n and abs(b) == n):
-                    w.set(56 + a, y, 162 + b, "stained_concrete" if (y - G) % 12 == 11 else "cracked_factory_brick" if w.patch[56 + a, y - w.low, 162 + b] < .16 else "factory_brick")
+    ring(56, 162, G, G + 5, "round_brick_4", AIR)
+    ring(56, 162, G + 6, G + 47, "round_brick_3", AIR)
     w.fill(52, G - 1, 158, 60, G - 1, 166, "stained_concrete")
     opening(60, 161, 60, 162, 2)
     for z, a, facing in ((z0, z0, "north"), (z1, z1 - 1, "south")):
@@ -500,11 +496,7 @@ def tank_farm():
                 d = (a * a + b * b) ** .5
                 if d <= n + .4:
                     w.set(x + a, G - 1, z + b, "stained_concrete")
-                    if d > n - .75:
-                        w.fill(x + a, G, z + b, x + a, G + tall, z + b, [("steel_plate", 0), ("rusted_plate", .35)])
-                    w.set(x + a, G + tall, z + b, "rusted_plate" if w.patch[x + a, 50, z + b] < .3 else "steel_plate")
-                    if n - .75 < d and (a + b) % 3:
-                        w.set(x + a, G + tall + 1, z + b, "chain_link_fence")
+        ring(x, z, G, G + tall, lambda y: f"round_{'rusted' if chance(.3) else 'steel'}_{n}", "steel_plate")
         for y in range(G, G + tall + 1):
             w.set(x, y, z + n + 1, state("steel_ladder", facing="south", waterlogged=False))
         w.set(x, G + tall + 1, z + n, AIR)
@@ -571,12 +563,8 @@ def small_buildings():
         for z in (32, 40):
             w.fill(x, G, z, x, G + 20, z, state("steel_beam", axis="y"))
     w.fill(44, G + 21, 30, 56, G + 21, 42, "steel_plate")
-    for a in range(-5, 6):
-        for b in range(-5, 6):
-            if (a * a + b * b) ** .5 < 5.4:
-                w.fill(50 + a, G + 22, 36 + b, 50 + a, G + 30, 36 + b, [("rusted_plate", 0), ("steel_plate", .3)])
-            if (a * a + b * b) ** .5 < 3.5:
-                w.set(50 + a, G + 31, 36 + b, "rusted_plate")
+    ring(50, 36, G + 22, G + 30, lambda y: "round_steel_5" if chance(.3) else "round_rusted_5", "steel_plate")
+    ring(50, 36, G + 31, G + 31, "round_steel_3", "steel_plate")
     for y in range(G, G + 22):
         w.set(50, y, 36, "rusted_pipe")
     # pump house, transformer yard, sheds

@@ -206,13 +206,14 @@ def upper_side():
     for a in range(-6, 7):
         for b in range(-6, 7):
             d = (a * a + b * b) ** .5
-            if d < 6.4:
-                w.fill(70 + a, 70, 178 + b, 70 + a, UP + 7, 178 + b, CONCRETE if d > 4.6 else AIR)
-                w.set(70 + a, 103, 178 + b, FLOOR[0][0])
+            if d < 5.4:
                 w.fill(70 + a, 70, 178 + b, 70 + a, 102, 178 + b, "stained_concrete")
-                w.set(70 + a, UP + 7, 178 + b, "roof_felt")
+    ring(70, 178, 70, 102, "round_concrete_6", "stained_concrete")
+    ring(70, 178, 103, UP + 6, "round_concrete_6", AIR)
+    ring(70, 178, 103, 103, "round_concrete_6", FLOOR[0][0])
+    ring(70, 178, UP + 7, UP + 7, "round_concrete_6", "roof_felt")
     w.clear(70, UP, 182, 71, UP + 2, 185)
-    for a in (-5, 5):
+    for a in (-6, 6):
         w.fill(70 + a, UP + 1, 177, 70 + a, UP + 2, 179, WINDOW)
     w.fill(70, 103, 183, 71, 103, 200, "catwalk")
     for zz in range(185, 200):
@@ -261,11 +262,8 @@ def valley():
     # powerhouse
     hall(78, 241, 142, 276, 13, WHITE, [("north", 98, 102, True), ("south", 104, 109, True), ("west", 256, 261, False)], ["electrical_cabinet", "control_panel", "workbench", "gas_cylinders"], JUNK, 60, WHITE, ((3, 6),))
     for x in (90, 108, 126):
-        for a in range(-5, 6):
-            for b in range(-5, 6):
-                d = (a * a + b * b) ** .5
-                if d < 5.4:
-                    w.fill(x + a, G, 258 + b, x + a, G + (3 if d > 3 else 5), 258 + b, "blue_corrugated_metal" if d > 4.3 else "steel_plate")
+        ring(x, 258, G, G + 3, "round_blue_5", "steel_plate")
+        ring(x, 258, G + 4, G + 5, "round_steel_3", "steel_plate")
         w.fill(x, G + 6, 258, x, G + 9, 258, state("steel_beam", axis="y"))
     ROOMS.append(("powerhouse", 116, G, 268))
     lever = switch(134, G, 272, "north")

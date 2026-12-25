@@ -7,6 +7,7 @@ import com.itmecasey.ot.block.PlantBlock;
 import com.itmecasey.ot.block.PropBlock;
 import com.itmecasey.ot.block.RailingBlock;
 import com.itmecasey.ot.block.RollingDoorBlock;
+import com.itmecasey.ot.block.RoundBlock;
 import com.itmecasey.ot.block.TrackBlock;
 import com.itmecasey.ot.block.VehicleBlock;
 import java.util.LinkedHashMap;
@@ -228,6 +229,26 @@ public final class MapBlocks {
         vehicle("wardrobe", 2, 1, 2, new double[][] {{1, 0, 4, 31, 31, 16}});
         vehicle("dumpster", 3, 2, 2, new double[][] {{1, 0, 3, 47, 19, 29}, {1, 19, 12, 47, 24, 29}});
 
+        // how many blocks from the middle to the side and how thick the wall is; scripts/rounds.py has the same
+        round("round_steel_3", 3, 0, MapBlocks::metal);
+        round("round_steel_5", 5, 0, MapBlocks::metal);
+        round("round_steel_7", 7, 0, MapBlocks::metal);
+        round("round_steel_9", 9, 0, MapBlocks::metal);
+        round("round_rusted_5", 5, 0, MapBlocks::metal);
+        round("round_rusted_7", 7, 0, MapBlocks::metal);
+        round("round_rusted_9", 9, 0, MapBlocks::metal);
+        round("round_blue_5", 5, 0, MapBlocks::metal);
+        round("round_concrete_6", 6, 14, MapBlocks::stone);
+        round("round_white_brick_2", 2, 10, MapBlocks::stone);
+        round("round_white_brick_4", 4, 12, MapBlocks::stone);
+        round("round_white_brick_5", 5, 12, MapBlocks::stone);
+        round("round_painted_brick_4", 4, 12, MapBlocks::stone);
+        round("round_painted_brick_5", 5, 12, MapBlocks::stone);
+        round("round_brick_2", 2, 10, MapBlocks::stone);
+        round("round_brick_3", 3, 10, MapBlocks::stone);
+        round("round_brick_4", 4, 12, MapBlocks::stone);
+        round("round_stone_4", 4, 12, MapBlocks::stone);
+
         plant("nettles", 13, false);
         plant("thistles", 14, false);
         plant("ferns", 11, false);
@@ -248,6 +269,10 @@ public final class MapBlocks {
 
     private static void vehicle(String name, int width, int length, int height, double[][] boxes) {
         add(name, p -> new VehicleBlock(width, length, height, boxes, metal(p).noOcclusion().pushReaction(PushReaction.IMMOVEABLE)));
+    }
+
+    private static void round(String name, int radius, int thickness, Function<Properties, Properties> material) {
+        add(name, p -> new RoundBlock(radius, thickness, material.apply(p).noOcclusion().pushReaction(PushReaction.IMMOVEABLE)));
     }
 
     private static void plant(String name, double height, boolean thorns) {

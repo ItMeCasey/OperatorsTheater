@@ -8,6 +8,7 @@ import sys
 import numpy as np
 from scipy import ndimage
 
+import rounds
 from mapkit import AIR, CLUTTER, DIRS, GREEN, LAMPS, PANES, OPPOSITE, PLANTS, VEHICLES, state
 from models import ROOT
 
@@ -1066,6 +1067,23 @@ def scaffold(at, n, q0, step, top, axis):
     w.clear(*[v for v in (x, top + 1, z)], x, top + 2, z)
 
 
+def ring(x, z, y0, y1, kind, inner=None):
+    """A round wall, n blocks from the middle to its side: kind is the name without the size, or names with their shares. What is inside becomes {@code inner}, if given."""
+    pick_ = kind if callable(kind) else lambda y: kind
+    for y in range(y0, y1 + 1):
+        name = pick_(y)
+        n, thick = rounds.RINGS[name][:2]
+        there = set(rounds.ring_cells(n, thick))
+        for i, j in there:
+            part, facing = rounds.turned(i, j)
+            w.set(x + i, y, z + j, state(name, facing=facing, part=part))
+        if inner:
+            for i in range(-n, n + 1):
+                for j in range(-n, n + 1):
+                    if (i, j) not in there and rounds.inside(i * 16, j * 16, rounds.reach(n)):
+                        w.set(x + i, y, z + j, inner)
+
+
 def tank(x, z, n, tall):
     """A round tank with a ladder up its south side."""
     for a in range(-n, n + 1):
@@ -1073,7 +1091,7 @@ def tank(x, z, n, tall):
             d = (a * a + b * b) ** .5
             if d <= n + .4:
                 w.set(x + a, G - 1, z + b, "stained_concrete")
-                w.fill(x + a, G, z + b, x + a, G + tall, z + b, [("steel_plate", 0), ("rusted_plate", .35)] if d > n - 1.5 else "steel_plate")
+    ring(x, z, G, G + tall, lambda y: f"round_{'rusted' if chance(.3) else 'steel'}_{n}", "steel_plate")
     ladder(x, z + n + 1, G, G + tall, "south")
     prop(x + n + 1, G, z, "valve", "east")
 

@@ -94,7 +94,82 @@ def screen(d, w, h):
         d.rectangle([w * x - 1, h * y - 1, w * x, h * y], fill=mark)
 
 
+def side_patch(material, width, height, rng):
+    """One of the 16 sides of a round thing. No edges where it meets its neighbors, only along the rims."""
+    _, paint, look, across = material
+    base, grain = MATERIALS[paint][:2]
+    image = Image.new("RGBA", (width, height))
+    long, wide = (width, height) if across else (height, width)
+    for s in range(long):
+        tone = 0
+        if look != "hole" and long > 3:
+            tone = {0: 14, 1: 20, long - 2: -14, long - 1: -24}.get(s, 0) if look != "tread" else 0
+        if look == "hoops" and long > 20 and s % (long // 3) in (0, 1, 2) and s > 3:
+            tone = (26, 8, -24)[s % (long // 3)]
+        for t in range(wide):
+            c = shade(base, tone + rng.randint(-grain, grain) - (22 if look == "hole" else 0))
+            if look == "tread":
+                # two rows of slanted lugs and a groove between them
+                middle = abs(s - (long - 1) / 2)
+                c = shade(c, -20 if middle < 1 or (t + int(middle)) % max(3, wide // 2) == 0 else 10 if middle < long / 2 - 1.5 else 0)
+            if look in ("staves", "bark") and t in (0, wide // 2):
+                c = shade(c, -20)
+            if look == "cable" and s % 3 == 0:
+                c = shade(c, 22)
+            image.putpixel((s, t) if across else (t, s), c + (255,))
+    return image
+
+
+def disc_patch(material, width, height, rng):
+    """The end of a round thing: a 16-sided disc, nothing around it and nothing in its hole."""
+    _, paint, look, hole = material
+    base, grain = MATERIALS[paint][:2]
+    image = Image.new("RGBA", (width, height))
+    normals = [(math.cos(k * math.pi / 8), math.sin(k * math.pi / 8)) for k in range(16)]
+    for y in range(height):
+        for x in range(width):
+            px, pz = (x + .5) * 2 / width - 1, (y + .5) * 2 / height - 1
+            d = max(px * a + pz * b for a, b in normals)
+            if d > 1.0 or d < hole:
+                continue
+            # light from the upper left
+            light = -(px + pz) * 10
+            tone, coat = 0, base
+            edge = 2.4 / max(width, 3)
+            if look == "tire":
+                q = (d - hole) / max(1e-6, 1 - hole)
+                tone = 16 if .16 < q < .24 else -14 if q < .1 or .44 < q < .5 else 9 if q > .86 else 3
+                around = math.degrees(math.atan2(pz, px)) % 180
+                if .58 < q < .76 and 60 < around < 118 and int(around / 6) % 3:
+                    tone = 40
+            elif look == "hub":
+                tone = 16 if d > .86 else -18 if d > .74 else 6
+                if .42 < d < .66 and (math.degrees(math.atan2(pz, px)) % 45) < 22:
+                    tone, light = -46, 0
+                if d < .26:
+                    tone = 24 if d < .18 else -20
+            elif look == "lid":
+                tone = 24 if d > 1 - edge else -24 if d > 1 - 2.6 * edge else 4
+                for a, b, q in ((-.48, -.3, .17), (.5, .4, .1)):
+                    n = math.hypot(px - a, pz - b)
+                    if n < q:
+                        tone, coat = (18 if n < q * .6 else -26), MATERIALS["gunmetal"][0]
+            elif look == "rings":
+                tone = -26 if d > .9 else 14 * math.sin(d * max(width, 8) * .8) - 8 * (abs(px * .8 - pz) < .04)
+            elif look == "planks":
+                tone = -30 if int((x + .5) * 6 / width) != int((x + 1.5) * 6 / width) else int((x + .5) * 6 / width) * 7 % 12
+                tone = -24 if d > 1 - edge else tone
+            elif look == "open":
+                tone = 20 if d > 1 - edge * 1.6 else -52 + 20 * d
+            elif d > 1 - edge:
+                tone = 12
+            image.putpixel((x, y), shade(coat, tone + light + rng.randint(-grain, grain)) + (255,))
+    return image
+
+
 def patch(material, width, height, rng):
+    if isinstance(material, tuple):
+        return (side_patch if material[0] == "side" else disc_patch)(material, width, height, rng)
     base, grain, edge, rivets = MATERIALS[material]
     image = Image.new("RGBA", (width, height))
     for y in range(height):
@@ -147,16 +222,18 @@ def face_size(e, face):
 
 
 def bake(elements):
-    keys = sorted({(e["material"], *face_size(e, f)) for e in elements for f in FACES}, key=lambda k: (-k[2], -k[1], k[0]))
+    keys = sorted({(e["material"], *face_size(e, f)) for e in elements for f in e.get("only", FACES)}, key=lambda k: (-k[2], -k[1], str(k[0])))
+    # nothing beside a disc, or its corners show it
+    gap = lambda key: 4 if key[0][0] == "disc" else 0
     size = 64
     while True:
         spots, x, y, row = {}, 0, 0, 0
         for key in keys:
-            if x + key[1] > size:
+            if x + key[1] + 2 * gap(key) > size:
                 x, y, row = 0, y + row, 0
-            spots[key] = (x, y)
-            x, row = x + key[1], max(row, key[2])
-        if y + row <= size and max(k[1] for k in keys) <= size:
+            spots[key] = (x + gap(key), y + gap(key))
+            x, row = x + key[1] + 2 * gap(key), max(row, key[2] + 2 * gap(key))
+        if y + row <= size and max(k[1] + 2 * gap(k) for k in keys) <= size:
             break
         size *= 2
     atlas = Image.new("RGBA", (size, size))
@@ -165,13 +242,18 @@ def bake(elements):
     out = []
     for e in elements:
         faces = {}
-        for f in FACES:
+        for f in e.get("only", FACES):
             w, h = face_size(e, f)
             x, y = spots[(e["material"], w, h)]
             faces[f] = {"uv": [v * 16 / size for v in (x, y, x + w, y + h)], "texture": "#atlas"}
         element = {"from": [round(v, 3) for v in e["from"]], "to": [round(v, 3) for v in e["to"]], "faces": faces}
         if e["glows"]:
             element["light_emission"] = 15
+        if "turn" in e:
+            axis, angle, origin = e["turn"]
+            element["rotation"] = {"origin": [round(v, 3) for v in origin], "axis": axis, "angle": angle}
+        if "whole" in e:
+            element["whole"] = e["whole"]
         out.append(element)
     return atlas, out
 
@@ -236,10 +318,19 @@ def terminal():
     return b
 
 
+PLANES = {(0, "from"): "west", (0, "to"): "east", (1, "from"): "down", (1, "to"): "up", (2, "from"): "north", (2, "to"): "south"}
+
+
+def flush(a, b, axis, side):
+    """Whether both show a face there that could lie in one plane. Turned parts only ever share the planes of their own thing."""
+    face = PLANES[axis, side]
+    return "turn" not in a and "turn" not in b and all(face in e.get("only", FACES) for e in (a, b))
+
+
 def clash(a, b):
     for axis in range(3):
         for side in ("from", "to"):
-            if abs(a[side][axis] - b[side][axis]) < 1e-6 and all(
+            if flush(a, b, axis, side) and abs(a[side][axis] - b[side][axis]) < 1e-6 and all(
                     min(a["to"][o], b["to"][o]) - max(a["from"][o], b["from"][o]) > 1e-6 for o in range(3) if o != axis):
                 return f"{'xyz'[axis]} {side} {a[side][axis]}: {a['material']} {a['from']} and {b['material']} {b['from']}"
     return None

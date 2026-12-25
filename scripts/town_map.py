@@ -207,7 +207,8 @@ def church():
             d = (a * a + b * b) ** .5
             if d < 4.5:
                 w.set(160 + a, G - 1, 99 + b, "town_stone")
-                w.set(160 + a, G, 99 + b, "town_stone" if d > 3.3 or d < 1 else "water[level=0]")
+    ring(160, 99, G, G, "round_stone_4", "water[level=0]")
+    w.set(160, G, 99, "town_stone")
     w.fill(160, G + 1, 99, 160, G + 3, 99, "town_stone")
     cover(98, 96, 150, 109, 6)
 

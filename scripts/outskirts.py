@@ -168,12 +168,8 @@ def chimney(x, z, y):
     w = parts.w
     tall = int(parts.r.integers(36, 54))
     for k in range(tall):
-        n = 3 if k < tall // 3 else 2
         band = k > tall - 12 and (k // 3) % 2
-        for a in range(-n, n + 1):
-            for b in range(-n, n + 1):
-                if n - .9 < (a * a + b * b) ** .5 <= n + .4:
-                    w.set(x + a, y + k, z + b, "whitewashed_brick" if band else "factory_brick" if parts.chance(.85) else "cracked_factory_brick")
+        parts.ring(x, z, y + k, y + k, "round_brick_3" if k < tall // 3 else "round_white_brick_2" if band else "round_brick_2")
     w.set(x, y + tall, z - 3, state("emergency_light", facing="north"))
 
 
@@ -184,11 +180,8 @@ def water_tower(x, z, y):
             w.fill(x + a, y, z + b, x + a, y + 18, z + b, state("steel_beam", axis="y"))
     for h in (6, 12):
         w.walls(x - 3, y + h, z - 3, x + 3, y + h, z + 3, "steel_plate")
-    for a in range(-5, 6):
-        for b in range(-5, 6):
-            d = (a * a + b * b) ** .5
-            if d <= 5.3:
-                w.fill(x + a, y + 18, z + b, x + a, y + 26 + int((5.3 - d) / 1.7), z + b, [("steel_plate", 0), ("rusted_plate", .4)])
+    parts.ring(x, z, y + 18, y + 26, lambda k: "round_rusted_5" if parts.chance(.35) else "round_steel_5", "steel_plate")
+    parts.ring(x, z, y + 27, y + 27, "round_steel_3", "steel_plate")
 
 
 def pylons(line, along_x, h, wet):

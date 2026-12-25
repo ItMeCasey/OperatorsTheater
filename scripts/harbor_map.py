@@ -282,18 +282,17 @@ def east():
     for a in range(-5, 6):
         for b in range(-5, 6):
             d = (a * a + b * b) ** .5
-            for y in range(G, G + 34):
-                n = 5.4 - (y - G) * .05
-                if d <= n:
-                    w.set(392 + a, y, 220 + b, AIR if d <= n - 1.5 else ("whitewashed_brick" if (y - G) // 6 % 2 == 0 else "painted_brick"))
             if d < 4:
                 w.set(392 + a, G - 1, 220 + b, "stained_concrete")
-            if d < 5.4:
-                w.set(392 + a, G + 27, 220 + b, "steel_plate")
-                w.set(392 + a, G + 34, 220 + b, "rusted_plate")
-            if 2.4 < d < 3.9:
-                for y in range(G + 28, G + 33):
-                    w.set(392 + a, y, 220 + b, "industrial_window")
+    ring(392, 220, G, G + 26, lambda y: f"round_{'painted' if (y - G) // 6 % 2 else 'white'}_brick_{5 if y < G + 12 else 4}", AIR)
+    # the gallery and the room of the light
+    ring(392, 220, G + 27, G + 27, "round_steel_5", "steel_plate")
+    w.walls(390, G + 28, 218, 394, G + 32, 222, "industrial_window")
+    for a in (390, 394):
+        for b in (218, 222):
+            w.fill(a, G + 28, b, a, G + 32, b, "steel_plate")
+    w.clear(392, G + 28, 218, 392, G + 29, 218)
+    ring(392, 220, G + 33, G + 33, "round_steel_3", "steel_plate")
     w.fill(392, G + 28, 220, 392, G + 29, 220, state("work_light", facing="east"))
     w.fill(392, G, 217, 392, G + 27, 217, "whitewashed_brick")
     ladder(392, 218, G, G + 27, "south")
