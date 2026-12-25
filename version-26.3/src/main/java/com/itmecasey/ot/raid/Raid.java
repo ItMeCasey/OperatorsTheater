@@ -55,6 +55,8 @@ final class Raid {
         final int squad;
         final Vec3 start;
         String name = "";
+        /** The kit a scav run started with. */
+        java.util.List<net.minecraft.world.ItemStackWithSlot> kit = java.util.List.of();
         /** Whether they are on the map. Before that their start is being loaded, and they are still where they were. */
         boolean there;
         /** The clock when they arrived, and whom they have killed since. */
@@ -96,6 +98,8 @@ final class Raid {
     }
 
     final UUID id;
+    /** A free run with a drawn kit instead of the player's own gear. */
+    final boolean scav;
     /** The minute of the day it started at. */
     final int started;
     /** What the night changes on this map. */
@@ -129,6 +133,7 @@ final class Raid {
 
     Raid(Ticket ticket, ServerLevel level, MapSettings settings, int plot) {
         this.id = ticket.raid();
+        this.scav = ticket.scav();
         this.level = level;
         this.map = MapGenerator.mapOf(level);
         this.night = Night.of(map);
@@ -499,7 +504,12 @@ final class Raid {
                 // what is on the cursor or in a crafting grid goes back into the inventory first
                 player.closeContainer();
                 player.stopRiding();
-                if (Vault.of(level.getServer()).deposit(player, id)) {
+                if (Vault.of(level.getServer()).deposit(player, id, scav)) {
+                    if (scav) {
+                        ScavRuns.equip(player);
+                        member.kit = Vault.carried(player);
+                        ScavRuns.of(level.getServer()).went(member.id);
+                    }
                     arrive(member, player);
                 } else {
                     members.remove(member.id);

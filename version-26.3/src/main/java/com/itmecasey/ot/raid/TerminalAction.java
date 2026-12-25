@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
 // core-bypass: the payload type BarelyCorePayloads takes
 public record TerminalAction(Kind kind, String map, UUID other) implements CustomPacketPayload {
     public enum Kind {
-        PICK, READY, NOT_READY, INVITE, ACCEPT, LEAVE, CLOSE, INSURE, CLAIM
+        PICK, READY, NOT_READY, INVITE, ACCEPT, LEAVE, CLOSE, INSURE, CLAIM, SCAV
     }
 
     private static final UUID NOBODY = new UUID(0, 0);

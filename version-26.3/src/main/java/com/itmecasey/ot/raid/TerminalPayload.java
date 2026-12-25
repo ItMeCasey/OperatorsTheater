@@ -11,7 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
 
 /** Everything the terminal's screen shows. {@code open} is true for the one that opens it, {@code time} is the day time a raid can start at now. */
 // core-bypass: the payload type BarelyCorePayloads takes
-public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, List<Person> squad, List<Person> others, int countdown, int time, Cover cover) implements CustomPacketPayload {
+public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, List<Person> squad, List<Person> others, int countdown, int time, Cover cover, int scavWait) implements CustomPacketPayload {
     public record MapInfo(String id, int minutes, int players, int squadSize, boolean pvp, int running, int waiting) {
         static final StreamCodec<RegistryFriendlyByteBuf, MapInfo> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, MapInfo::id, ByteBufCodecs.VAR_INT, MapInfo::minutes,
             ByteBufCodecs.VAR_INT, MapInfo::players, ByteBufCodecs.VAR_INT, MapInfo::squadSize, ByteBufCodecs.BOOL, MapInfo::pvp, ByteBufCodecs.VAR_INT, MapInfo::running,
@@ -35,7 +35,7 @@ public record TerminalPayload(boolean open, List<MapInfo> maps, String picked, L
     public static final Type<TerminalPayload> TYPE = new Type<>(Ids.id("terminal"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalPayload> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, TerminalPayload::open,
         MapInfo.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::maps, ByteBufCodecs.STRING_UTF8, TerminalPayload::picked, Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::squad,
-        Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::others, ByteBufCodecs.INT, TerminalPayload::countdown, ByteBufCodecs.VAR_INT, TerminalPayload::time, Cover.CODEC, TerminalPayload::cover, TerminalPayload::new);
+        Person.CODEC.apply(ByteBufCodecs.list()), TerminalPayload::others, ByteBufCodecs.INT, TerminalPayload::countdown, ByteBufCodecs.VAR_INT, TerminalPayload::time, Cover.CODEC, TerminalPayload::cover, ByteBufCodecs.VAR_INT, TerminalPayload::scavWait, TerminalPayload::new);
 
     @Override
     public Type<TerminalPayload> type() {

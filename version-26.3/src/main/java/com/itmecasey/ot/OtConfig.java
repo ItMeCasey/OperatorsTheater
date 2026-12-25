@@ -18,6 +18,8 @@ public final class OtConfig {
     public static Supplier<Integer> insureEmeralds = () -> 2;
     public static Supplier<Integer> insuranceMinutes = () -> 10;
 
+    public static Supplier<Integer> scavCooldownMinutes = () -> 20;
+
     private OtConfig() {
     }
 
@@ -32,6 +34,7 @@ public final class OtConfig {
         insureScrip = b.comment("What insuring one item costs with Operator's Exchange, in scrip.").define("insureItemScrip", 200, 0, 1_000_000);
         insureEmeralds = b.comment("What it costs without, in emeralds.").define("insureItemEmeralds", 2, 0, 2304);
         insuranceMinutes = b.comment("Real minutes after a raid before insured gear can be claimed.").define("insuranceReturnMinutes", 10, 0, 10080);
+        scavCooldownMinutes = b.comment("Real minutes between a player's scav runs.").define("scavRunCooldownMinutes", 20, 0, 10080);
         b.register();
     }
 }

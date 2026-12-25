@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.ItemStackWithSlot;
@@ -221,7 +222,13 @@ public final class RaidHost {
         Vault vault = Vault.of(raid.level.getServer());
         after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty());
         InsuranceBook.clear(player);
-        Vault.sendHome(player, vault.get(member.id).home());
+        Vault.Entry entry = vault.get(member.id);
+        List<ItemStackWithSlot> found = entry.scav() ? Vault.carried(player) : List.of();
+        if (entry.scav()) {
+            Vault.equip(player, entry.gear());
+        }
+        Vault.sendHome(player, entry.home());
+        found.forEach(item -> player.getInventory().placeItemBackInInventory(item.stack(), Prediction.SERVER_ONLY));
         vault.close(player);
         BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
         player.sendSystemMessage(Component.translatable("ot.raid.extracted", Raid.name(raid.map)));
@@ -299,7 +306,11 @@ public final class RaidHost {
         if (raid != null && raid.members.get(player.getUUID()).there && player.level() != raid.level) {
             raid.members.get(player.getUUID()).done = true;
             Vault vault = Vault.of(raid.level.getServer());
-            player.setGameMode(vault.get(player.getUUID()).home().mode());
+            Vault.Entry entry = vault.get(player.getUUID());
+            if (entry.scav()) {
+                Vault.equip(player, entry.gear());
+            }
+            player.setGameMode(entry.home().mode());
             vault.close(player);
             BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
         }
@@ -321,10 +332,11 @@ public final class RaidHost {
         double value = -1;
         if (outcome == AfterPayload.Outcome.EXTRACTED) {
             List<ItemStackWithSlot> now = Vault.carried(player);
-            items = Worth.gained(server.registryAccess(), entry.gear(), now);
+            List<ItemStackWithSlot> before = raid.scav ? member.kit : entry.gear();
+            items = Worth.gained(server.registryAccess(), before, now);
             value = Worth.of(server, now);
             if (value >= 0) {
-                value = Math.max(0, value - Worth.of(server, entry.gear()));
+                value = Math.max(0, value - Worth.of(server, before));
             }
         }
         com.itmecasey.ot.progress.Tracker.raidOver(member.id, outcome.name().toLowerCase(java.util.Locale.ROOT), raid.map, (member.arrived - raid.ticksLeft) / 20, items, value);

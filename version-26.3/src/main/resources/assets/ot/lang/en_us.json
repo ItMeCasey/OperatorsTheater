@@ -1,4 +1,6 @@
 {
+  "gui.ot.terminal.scav": "Scav Run",
+  "gui.ot.terminal.scav_wait": "Scav Run: %s",
   "gui.ot.terminal.insure_scrip": "Insure: %s Scrip",
   "gui.ot.terminal.insure_emeralds": "Insure: %s Emeralds",
   "gui.ot.terminal.claim": "Claim: %s",

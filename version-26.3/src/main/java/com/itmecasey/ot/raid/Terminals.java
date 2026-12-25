@@ -60,7 +60,7 @@ public final class Terminals {
 
     /** Where a raid runs is decided here. For now that is always this server. */
     private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT)))) {
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT), false))) {
             squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
                 .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
         }
@@ -100,6 +100,7 @@ public final class Terminals {
             case LEAVE -> lobby.leave(id);
             case ACCEPT -> lobby.accept(id, action.other());
             case INSURE -> insure(player);
+            case SCAV -> scav(player);
             case CLAIM -> {
                 if (!Insurance.provided()) {
                     InsuranceBook.give(player);
@@ -112,6 +113,24 @@ public final class Terminals {
             }
             default -> {
             }
+        }
+    }
+
+    /** A run alone on the picked map, at once, when the player is free for one. */
+    private static void scav(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        UUID id = player.getUUID();
+        Squad squad = lobby.squad(id);
+        ScavRuns runs = ScavRuns.of(server);
+        if (squad.members().size() > 1 || limits(squad.map()) == null || runs.wait(id) > 0 || Vault.of(server).get(id) != null
+            || RaidHost.players() >= OtConfig.maxRaidPlayers.get()) {
+            return;
+        }
+        lobby.ready(id, false);
+        VIEWERS.remove(id);
+        Identifier map = Identifier.parse(Ticket.map(squad.map()));
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), squad.map().endsWith(Ticket.NIGHT), true))) {
+            player.sendSystemMessage(Component.translatable("ot.raid.cannot_start"));
         }
     }
 
@@ -186,7 +205,7 @@ public final class Terminals {
         // whole seconds, so that a countdown does not send every time
         int countdown = lobby.countdown(me);
         return new TerminalPayload(open, maps, squad.map(), members, others, lobby.full(me) ? TerminalPayload.FULL : countdown < 0 ? -1 : (countdown + 19) / 20,
-            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false), cover(player));
+            RaidClock.offered(server.overworld().getGameTime(), OtConfig.raidClockRate.get(), false), cover(player), ScavRuns.of(server).wait(me));
     }
 
     private static String name(MinecraftServer server, UUID id) {

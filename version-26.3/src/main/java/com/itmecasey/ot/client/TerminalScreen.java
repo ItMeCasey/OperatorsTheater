@@ -38,6 +38,7 @@ public final class TerminalScreen extends CoreScreen {
     private TextButton night;
     private TextButton insure;
     private TextButton claim;
+    private TextButton scav;
     private static final String NIGHT = "@night";
 
     public TerminalScreen(TerminalPayload now) {
@@ -113,6 +114,7 @@ public final class TerminalScreen extends CoreScreen {
         night = addRenderableWidget(new TextButton(x + INFO + half + 4, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), true)));
         insure = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 2 * TextButton.HEIGHT - 4, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.INSURE))));
         claim = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.CLAIM))));
+        scav = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 3 * TextButton.HEIGHT - 8, MAPS_WIDTH, text("scav"), () -> send(TerminalAction.of(Kind.SCAV))));
         leave = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - 2 * TextButton.HEIGHT - 4, INFO_WIDTH, text("leave"), () -> send(TerminalAction.of(Kind.LEAVE))));
     }
 
@@ -136,6 +138,10 @@ public final class TerminalScreen extends CoreScreen {
         claim.setMessage(text("claim", cover.ready()));
         claim.visible = cover.ready() > 0;
         claim.active = claim.visible;
+        int wait = now.scavWait();
+        scav.setMessage(wait > 0 ? text("scav_wait", String.format(java.util.Locale.ROOT, "%d:%02d", wait / 60, wait % 60)) : text("scav"));
+        scav.visible = map != null && now.squad().size() == 1;
+        scav.active = scav.visible && wait == 0;
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
     }
