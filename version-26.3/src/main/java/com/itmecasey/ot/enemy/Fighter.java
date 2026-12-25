@@ -6,6 +6,8 @@ import com.itmecasey.ot.raid.RaidHost;
 import java.util.ArrayList;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -144,6 +146,31 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         return isAlive() && (entityData.get(GEAR) & FLASHLIGHT) != 0;
     }
 
+    /** Goes to look where something was heard, and takes its own nearby along. */
+    void investigate(Vec3 at) {
+        if (getTarget() != null || !follows(at, false) || search != null && search.distanceToSqr(at) < 16) {
+            return;
+        }
+        search = at;
+        for (Fighter friend : friends(OtConfig.alertOthers.get())) {
+            if (friend.getTarget() == null && friend.search == null && friend.follows(at, false)) {
+                friend.search = at;
+            }
+        }
+    }
+
+    /** A flare burning somewhere in sight is worth a look: an infrared one only to night vision. */
+    private void watchForFlares() {
+        double far = OtConfig.flareNotice.get();
+        if (far <= 0 || getTarget() != null || search != null) {
+            return;
+        }
+        boolean goggles = NightKit.nightVision(this);
+        level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(far, far / 2, far), thrown -> thrown instanceof ItemSupplier supplier && flare(supplier.getItem())
+            && (goggles || !BuiltInRegistries.ITEM.getKey(supplier.getItem().getItem()).getPath().contains("ir_flare")) && !friend(thrown.getOwner())).stream()
+            .filter(thrown -> NightKit.flareLit(level(), thrown.position(), goggles) && hasLineOfSight(thrown)).findFirst().ifPresent(thrown -> investigate(thrown.position()));
+    }
+
     /** At night some have a flashlight, some a laser; which ones is always the same for one of them. */
     private void equipNight() {
         Night night = RaidHost.night(level(), position());
@@ -211,6 +238,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         if (!level().isClientSide()) {
             if ((tickCount + getId()) % 10 == 0) {
                 equipNight();
+                watchForFlares();
             }
             return;
         }

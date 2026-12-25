@@ -1,0 +1,72 @@
+{
+ "values": [
+  {
+   "id": "ot:stray",
+   "required": false
+  },
+  {
+   "id": "ot:warden",
+   "required": false
+  },
+  {
+   "id": "ot:crow",
+   "required": false
+  },
+  {
+   "id": "ot:black_guard",
+   "required": false
+  },
+  {
+   "id": "ot:foreman",
+   "required": false
+  },
+  {
+   "id": "ot:foreman_guard",
+   "required": false
+  },
+  {
+   "id": "ot:hunter",
+   "required": false
+  },
+  {
+   "id": "ot:operator",
+   "required": false
+  },
+  {
+   "id": "ot:jack",
+   "required": false
+  },
+  {
+   "id": "ot:ruth",
+   "required": false
+  },
+  {
+   "id": "ot:dean",
+   "required": false
+  },
+  {
+   "id": "ot:varga",
+   "required": false
+  },
+  {
+   "id": "ot:varga_guard",
+   "required": false
+  },
+  {
+   "id": "ot:sexton",
+   "required": false
+  },
+  {
+   "id": "ot:widow",
+   "required": false
+  },
+  {
+   "id": "ot:powderman",
+   "required": false
+  },
+  {
+   "id": "ot:conductor",
+   "required": false
+  }
+ ]
+}

@@ -2,12 +2,15 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OperatorsTheater;
+import com.itmecasey.ot.enemy.Hearing;
 import com.itmecasey.ot.raid.RaidHost;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus; // core-bypass: Core registers keys but not their category
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.event.VanillaGameEvent; // core-bypass: Core has no hook for game events
 import net.neoforged.neoforge.common.NeoForge; // core-bypass: Core has no hook that stops damage
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent; // core-bypass: Core has no hook that stops damage
 
 @Mod(ModInfo.ID)
@@ -18,6 +21,13 @@ public final class NeoForgeEntry {
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, event -> {
             if (!event.getEntity().level().isClientSide() && !RaidHost.mayHurt(event.getSource().getEntity(), event.getEntity())) {
                 event.setCanceled(true);
+            }
+        });
+        // what enemies hear
+        // core-bypass: Core has no hook for game events
+        NeoForge.EVENT_BUS.addListener(VanillaGameEvent.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                Hearing.gameEvent(level, event.getVanillaEvent(), event.getEventPosition(), event.getCause(), event.getContext().affectedState());
             }
         });
         boolean client = FMLEnvironment.getDist() == Dist.CLIENT;

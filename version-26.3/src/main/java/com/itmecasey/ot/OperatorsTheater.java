@@ -36,6 +36,7 @@ public final class OperatorsTheater {
         ScriptGame.init();
         // before the maps, which let go of their plots when the server stops
         Raids.init();
+        com.itmecasey.ot.enemy.Hearing.init();
         Safehouse.init();
         RaidWorld.init();
         RaidStart.init();

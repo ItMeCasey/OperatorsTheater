@@ -61,6 +61,18 @@ public final class OtConfig {
     public static Supplier<Integer> weatherChangeMax = () -> 9;
     public static Supplier<Integer> trainingDayHours = () -> 20;
 
+    public static Supplier<Boolean> hearing = () -> true;
+    public static Supplier<Integer> footstepNoise = () -> 8;
+    public static Supplier<Integer> doorNoise = () -> 16;
+    public static Supplier<Integer> glassNoise = () -> 24;
+    public static Supplier<Integer> gunshotNoise = () -> 64;
+    public static Supplier<Integer> explosionNoise = () -> 96;
+    public static Supplier<Integer> flareNotice = () -> 32;
+    public static Supplier<Integer> alertOthers = () -> 16;
+    public static Supplier<Double> sprintNoise = () -> 2.0;
+    public static Supplier<Double> wallMuffle = () -> 0.5;
+    public static Supplier<Double> thunderCover = () -> 0.25;
+
     private OtConfig() {
     }
 
@@ -96,6 +108,19 @@ public final class OtConfig {
         enemySight = factor(b, "enemySight", 0.1, 4.0);
         enemyHealth = factor(b, "enemyHealth", 0.1, 10.0);
         bossHealth = factor(b, "bossHealth", 0.1, 10.0);
+        b.pop();
+        b.push("hearing");
+        hearing = b.define("hearing", true);
+        footstepNoise = b.define("footstepNoiseBlocks", 8, 0, 256);
+        doorNoise = b.define("doorNoiseBlocks", 16, 0, 256);
+        glassNoise = b.define("glassNoiseBlocks", 24, 0, 256);
+        gunshotNoise = b.define("gunshotNoiseBlocks", 64, 0, 256);
+        explosionNoise = b.define("explosionNoiseBlocks", 96, 0, 256);
+        flareNotice = b.define("flareNoticeBlocks", 32, 0, 256);
+        alertOthers = b.define("alertOthersBlocks", 16, 0, 256);
+        sprintNoise = b.define("sprintNoise", 2.0, 1.0, 10.0);
+        wallMuffle = b.define("wallMuffle", 0.5, 0.0, 1.0);
+        thunderCover = b.define("thunderCover", 0.25, 0.0, 1.0);
         b.pop();
         b.push("night");
         nightSight = factor(b, "nightSight", 0.1, 4.0);

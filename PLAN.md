@@ -178,7 +178,9 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Raid time:** raids have their own clock (`ot:raid`), not the world's day. A map is entered at one of two times shown on the terminal: one loops 06:00 to 18:00, the other is twelve hours later. It passes at `raidClockMinutesPerMinute` (7). Each raid's sky is sent to its own players. Night is 18:00 to 06:00; what it changes is in `data/<namespace>/raid_night/`. Some then wear Operator's Armory goggles, by faction: Strays rarely, the Black Guard and bosses most often (`loot_table/gear/night/`), which drop with their gear. Other mods ask `com.itmecasey.ot.api.Theater.raidNight(player)` and `raidTime(player)`.
 
-**Weather:** each raid has its own. It starts with what the terminal forecasts and is drawn again every four to nine minutes. The kinds are `data/<namespace>/raid_weather/`, how often each comes on a map is its `raid_mood` file. Arc Effects, when installed, gives the clouds and lightning. Fog, rain, snow and dust cut how far enemies see and their shouts carry, out of doors only; lightning lights everything for a moment. Enemies do not hear shots, so there is nothing for thunder to cover yet.
+**Weather:** each raid has its own. It starts with what the terminal forecasts and is drawn again every four to nine minutes. The kinds are `data/<namespace>/raid_weather/`, how often each comes on a map is its `raid_mood` file. Arc Effects, when installed, gives the clouds and lightning. Fog, rain, snow and dust cut how far enemies see and their shouts carry, out of doors only; lightning lights everything for a moment. Rain and thunder also cover noise.
+
+**Hearing:** shots, blasts, steps (by surface, louder sprinting, none crouched), doors, glass and flares send enemies to look; walls muffle. Radii are in the config.
 
 **Settings:** `ot-common.toml`, also on a config screen in game. Besides faction, raid-count, insurance, scav and AI operator settings it has factors (1 keeps the data's numbers) on raids, enemies, night, weather, skills and Safehouse times. Tables stay datapack JSON.
 
