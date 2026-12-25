@@ -148,12 +148,12 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     /** Goes to look where something was heard, and takes its own nearby along. */
     void investigate(Vec3 at) {
-        if (getTarget() != null || !follows(at, false) || search != null && search.distanceToSqr(at) < 16) {
+        if (!moves() || getTarget() != null || !follows(at, false) || search != null && search.distanceToSqr(at) < 16) {
             return;
         }
         search = at;
         for (Fighter friend : friends(OtConfig.alertOthers.get())) {
-            if (friend.getTarget() == null && friend.search == null && friend.follows(at, false)) {
+            if (friend.moves() && friend.getTarget() == null && friend.search == null && friend.follows(at, false)) {
                 friend.search = at;
             }
         }
@@ -162,7 +162,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     /** A flare burning somewhere in sight is worth a look: an infrared one only to night vision. */
     private void watchForFlares() {
         double far = OtConfig.flareNotice.get();
-        if (far <= 0 || getTarget() != null || search != null) {
+        if (far <= 0 || !moves() || getTarget() != null || search != null) {
             return;
         }
         boolean goggles = NightKit.nightVision(this);
