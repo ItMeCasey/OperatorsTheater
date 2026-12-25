@@ -173,7 +173,7 @@ public final class OtConfig {
         skillExperience = factor(b, "skillExperience", 0.0, 100.0);
         skillBonus = factor(b, "skillBonus", 0.0, 10.0);
         b.pop();
-        b.push("safehouse");
+        b.push("safehouseTimes");
         buildTime = factor(b, "buildTime", 0.0, 10.0);
         craftTime = factor(b, "craftTime", 0.0, 10.0);
         tripTime = factor(b, "scoutTripTime", 0.0, 10.0);
