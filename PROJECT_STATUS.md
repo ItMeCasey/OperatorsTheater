@@ -53,7 +53,13 @@ Spend: ElevenLabs credits (voice lines)
 
 ## Later
 - [ ] Cross-server raids for networks: shared raid finder, shared vault, signed tickets, transfers (w:5)
-- [ ] Private hideout (w:4)
+
+## Safehouse
+- [x] Station models of all tiers, parts, rare finds, station data and floor layout exported by `scripts/safehouse_assets.py`, not yet seen in game (w:3)
+- [ ] Each player's own floor, built once and kept, with flats that open and rooms that change state (w:5)
+- [ ] Stations: tiers with costs, times, power and jobs, and storage (w:5)
+- [ ] Links: rare finds in safes, parts in raid loot, workbench, terminal and telephone, rest, gym and range effects, Kitchen hidden without Infirmary (w:4)
+- [ ] A Raid world starts every player in their Safehouse (w:2)
 
 ## Branding and listing
 - [ ] Icon picked, banners, description and listing (w:2)
