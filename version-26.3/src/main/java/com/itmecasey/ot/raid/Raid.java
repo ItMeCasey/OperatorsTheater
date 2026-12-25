@@ -9,6 +9,7 @@ import com.itmecasey.ot.raid.MapSettings.Extract;
 import com.itmecasey.ot.raid.RaidPayload.State;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -79,7 +81,9 @@ final class Raid {
     final int length;
     final Map<UUID, Member> members = new LinkedHashMap<>();
     /** The places for loot this raid fills, drawn when it was opened. */
-    public final LootSpots loot;
+    final LootSpots loot;
+    /** Those that are not handed over yet, because their chunk was not loaded so far. */
+    final Map<ChunkPos, LootSpots> waiting;
     final List<Way> ways = new ArrayList<>();
     int ticksLeft;
 
@@ -104,6 +108,7 @@ final class Raid {
         }
         LootSpots spots = LootSpots.all().get(map);
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
+        this.waiting = RaidLoot.wanted() ? loot.byChunk(cornerX, cornerZ) : new HashMap<>();
         boolean any = false;
         for (Extract extract : settings.extracts()) {
             boolean there = level.getRandom().nextFloat() < extract.chance();
@@ -134,8 +139,21 @@ final class Raid {
         return player != null && player.level() == level && player.isAlive() ? player : null;
     }
 
+    /** Gives the loot mod the places in chunks that are loaded by now. */
+    void placeLoot() {
+        for (ChunkPos at : List.copyOf(waiting.keySet())) {
+            if (level.getChunkSource().getChunkNow(at.x(), at.z()) != null) {
+                LootSpots here = waiting.remove(at);
+                RaidLoot.place(level, id, map, List.copyOf(here.containers()), List.copyOf(here.loose()));
+            }
+        }
+    }
+
     void tick() {
         ticksLeft--;
+        if (ticksLeft % 5 == 0 && !waiting.isEmpty()) {
+            placeLoot();
+        }
         for (Way way : ways) {
             if (way.leaves > 0) {
                 way.leaves--;

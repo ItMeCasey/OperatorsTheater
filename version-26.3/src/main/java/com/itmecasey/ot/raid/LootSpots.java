@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -23,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -62,6 +64,22 @@ public record LootSpots(Map<String, Area> areas, List<Container> containers, Lis
             out.addAll(found.subList(0, Math.min(found.size(), random.nextInt(range.least(), range.most() + 1))));
         });
         return List.copyOf(out);
+    }
+
+    /** The same places in the level, for a copy of the map with this corner, by chunk. */
+    Map<ChunkPos, LootSpots> byChunk(int cornerX, int cornerZ) {
+        Map<ChunkPos, LootSpots> out = new HashMap<>();
+        for (Container spot : containers) {
+            BlockPos at = spot.pos.offset(cornerX, 0, cornerZ);
+            out.computeIfAbsent(ChunkPos.containing(at), c -> new LootSpots(areas, new ArrayList<>(), new ArrayList<>())).containers
+                .add(new Container(spot.kind, spot.place, spot.area, at, spot.facing, spot.block));
+        }
+        for (Loose spot : loose) {
+            Vec3 at = spot.pos.add(cornerX, 0, cornerZ);
+            out.computeIfAbsent(ChunkPos.containing(BlockPos.containing(at)), c -> new LootSpots(areas, new ArrayList<>(), new ArrayList<>())).loose
+                .add(new Loose(spot.place, spot.area, at));
+        }
+        return out;
     }
 
     /** How many containers and loose things a raid puts into one area. */

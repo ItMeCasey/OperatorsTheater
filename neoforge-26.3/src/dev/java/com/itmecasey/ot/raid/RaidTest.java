@@ -6,6 +6,7 @@ import com.itmecasey.ot.block.VehicleBlock;
 import com.itmecasey.ot.map.RaidPlots;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -124,6 +125,7 @@ public final class RaidTest {
     private static void shipped(String map) {
         then(map + " begins", after(1), () -> {
             place = RaidHost.level(server, Ids.id(map));
+            handed.clear();
             raid = beginOn(map, "Bob", "Cal");
             check("a raid on " + map + " starts", raid != null && who("Bob").level() == place && who("Bob").distanceTo(who("Cal")) > 15);
         });
@@ -148,6 +150,12 @@ public final class RaidTest {
                 && within(area.getValue().loose(), lying.getOrDefault(area.getKey(), 0))) && raid.loot.containers().size() < loot.containers().size()
                 && loot.containers().stream().allMatch(spot -> loot.areas().containsKey(spot.area())) && loot.loose().stream().allMatch(spot -> loot.areas().containsKey(spot.area())));
             check(map + " fills other spots in another raid", !loot.pick(new Random(1)).containers().equals(loot.pick(new Random(2)).containers()));
+            LootSpots.Container far = raid.loot.containers().getLast();
+            place.getChunk(far.pos().offset(corner));
+            raid.placeLoot();
+            List<BlockPos> drawn = raid.loot.containers().stream().map(spot -> spot.pos().offset(corner)).toList();
+            check(map + " hands over " + handed.size() + " containers in loaded chunks, each once", handed.contains(far.pos().offset(corner)) && drawn.containsAll(handed)
+                && handed.stream().distinct().count() == handed.size() && handed.size() + raid.waiting.values().stream().mapToInt(spots -> spots.containers().size()).sum() == drawn.size());
             List<LootSpots.Container> shut = loot.containers().stream().filter(spot -> free(spot.pos().offset(corner)) == spot.block()).limit(5).toList();
             check(map + " has its containers where there is furniture or room " + shut, shut.isEmpty());
             List<Vec3> buried = loot.loose().stream().map(LootSpots.Loose::pos).filter(pos -> {
@@ -210,6 +218,13 @@ public final class RaidTest {
             at = at.above();
         }
         who(name).teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
+    /** What the loot mod was given in this raid. */
+    private static final List<BlockPos> handed = new ArrayList<>();
+
+    static {
+        RaidLoot.onPlace((level, id, map, containers, loose) -> containers.forEach(spot -> handed.add(spot.pos())));
     }
 
     private static boolean within(LootSpots.Range range, int n) {

@@ -21,7 +21,7 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 - **First map: the abandoned factory**, 320 x 320, 30 minutes, 1 to 10 players, about 20 scavs, one boss. Several buildings, a rail yard, a boiler house, basement tunnels, a fenced yard.
 - **Factory blocks:** stained and cracked concrete, brick, corrugated metal, rusted plate, catwalk, grating, ladder, railing, pipes, ducts, broken and whole industrial windows, metal and rolling doors, chain-link fence and barbed wire, pallets, barrels, shelving, machinery, work lights, signs, rails, rubble.
 - **Plants:** dead grass, weeds through concrete, ivy, brambles, bare shrubs, dead trees.
-- **Loot containers:** crate, weapon crate, toolbox, locker, filing cabinet, jacket, medical case, safe. Opening one takes a moment, then items are searched one by one.
+- **Loot containers:** made in Operator's Exchange; Theater marks where they can be.
 - **Loose loot:** items lying on shelves and floors.
 - **Enemies:** scav, raider (better gear and aim), factory boss with two guards.
 - **Secure containers:** Operator's Armory's Secure Pouch, Case and Container (2, 4 and 6 slots), kept on death with their contents. Theater does not make its own. The worn rig, backpack and secure container are player attachments of `oa` (`com.itmecasey.oa.item.Carry`), not part of the vanilla inventory, so the gear vault and the death rule must handle them too: rig and backpack are lost with what is in them, the secure container stays. Names: `Carry.all(body)`, `Carry.get(body, place)`, `Carry.set(body, place, stack)` with `Carry.RIG`, `Carry.BACK`, `Carry.SECURE`; a stack holds its contents, and a changed one is put back with `set`. Armory drops rig and backpack through `LivingDropsEvent`. Clothing is separate, in `Wardrobe`. This waits until the Armory version with them is on the Maven.
@@ -141,13 +141,14 @@ A map is only written when its script finds that:
 - the two sides of every divide meet only at the listed crossings, even for somebody who swims, climbs over railings or drops 22 blocks, and each crossing alone is enough.
 
 ## Where loot can be
-Asked for by Casey, 2026-12-24: the loot itself is made in its own mod (Operator's Exchange), so Theater only has places for it. `scripts/loot.py` finds them on the finished map and writes `raid_loot/<map>.json`; the game reads it as `LootSpots.all()`, and the self test checks every spot in a raid.
+Asked for by Casey, 2026-12-24: the loot itself is made in its own mod (Operator's Exchange), so Theater only has places for it. The container blocks, their contents and searching them are made there too. `scripts/loot.py` finds them on the finished map and writes `raid_loot/<map>.json`; the game reads it as `LootSpots.all()`, and the self test checks every spot in a raid.
 
 - **Containers** have a kind, a place, a position and a direction. On free ground: toolbox, supply crate, weapon crate, ammo box, medical case, safe, duffel bag, suitcase, briefcase, cash register, jacket (hangs on a wall) and stash (under leaves beside a bush or a tree). With `"block": true` it is furniture or a wreck that is already there: filing cabinet, locker, drawers, wardrobe, fridge, electrical cabinet, trash, trunk of a car.
 - **Loose loot** has a place and a position on a floor, table, desk, shelf, crate or counter.
 - **Places** are named as in Operator's Exchange: house, shop, office, barracks, bank, bunker, server_room, manor, checkpoint. Theater adds industrial and outdoors. No map has a crash site.
 - A spot can always be reached, and a container on the floor never shuts a way. What is in them is up to the loot tables.
 - Not all are filled (Casey, 2026-12-24). Spots belong to areas: a house, one floor of a larger building, or a square of open ground 48 blocks wide. `"areas"` in the file has a least and a most for each, at most 8 containers and 10 loose things (3 and 4 in a single house or small shop) and never more than half of its spots. Each raid draws a number between the two and that many spots by chance (`LootSpots.pick`, kept in `Raid.loot`).
+- The loot mod gets them through `RaidLoot.onPlace(placer)`, registered while mods load. The placer is called with the level, the raid's UUID, the map, and the drawn containers and loose places of one chunk, in level positions, as soon as that chunk is loaded and once per raid. Nothing has to be cleaned up: the copy of the map is thrown away when the raid ends.
 
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
