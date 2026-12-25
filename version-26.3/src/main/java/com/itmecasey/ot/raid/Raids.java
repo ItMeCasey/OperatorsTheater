@@ -59,6 +59,7 @@ public final class Raids {
         BarelyCorePayloads.playToClient(SquadPayload.TYPE, SquadPayload.CODEC, (payload, player) -> onSquad.accept(payload));
         BarelyCorePayloads.playToClient(WatchPayload.TYPE, WatchPayload.CODEC, (payload, player) -> onWatch.accept(payload));
         BarelyCorePayloads.playToServer(WatchAction.TYPE, WatchAction.CODEC, RaidHost::watchAction);
+        BarelyCorePayloads.playToServer(LeaveRaid.TYPE, LeaveRaid.CODEC, RaidHost::abandon);
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
         BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);

@@ -1,5 +1,6 @@
 package com.itmecasey.ot.progress;
 
+import com.itmecasey.ot.raid.Bodies;
 import com.itmecasey.ot.raid.RaidHost;
 import com.itmecasey.ot.safehouse.Safehouse;
 import com.mojang.logging.LogUtils;
@@ -77,13 +78,13 @@ public final class ArmoryHooks {
      * Puts the bullet that is killing this player into their report, since Armory tells of it only afterwards. False when no bullet
      * is.
      */
-    public static boolean killing(ServerPlayer victim) {
+    public static boolean killing(UUID owner, LivingEntity victim) {
         try {
             Object hit = current == null ? null : current.invoke(null);
             if (hit == null || read(hit, "target") != victim) {
                 return false;
             }
-            struck(victim, hit);
+            struck(owner, victim, hit);
             return true;
         } catch (ReflectiveOperationException e) {
             LOG.warn("Operator's Armory would not say what hit", e);
@@ -92,8 +93,8 @@ public final class ArmoryHooks {
         }
     }
 
-    private static void struck(ServerPlayer victim, Object hit) throws ReflectiveOperationException {
-        RaidHost.struck(victim, (LivingEntity) read(hit, "shooter"), (String) read(hit, "zone"), (Double) read(hit, "damage"), (Boolean) read(hit, "through"),
+    private static void struck(UUID owner, LivingEntity victim, Object hit) throws ReflectiveOperationException {
+        RaidHost.struck(owner, victim, (LivingEntity) read(hit, "shooter"), (String) read(hit, "zone"), (Double) read(hit, "damage"), (Boolean) read(hit, "through"),
             String.valueOf(read(hit, "gun")), String.valueOf(read(hit, "round")));
     }
 
@@ -113,9 +114,12 @@ public final class ArmoryHooks {
                 HEADS.put(target.getUUID(), now);
             }
             if (target instanceof ServerPlayer victim) {
-                struck(victim, hit);
+                struck(victim.getUUID(), victim, hit);
                 Tracker.add(victim.getUUID(), "hits.taken", 1);
                 Tracker.add(victim.getUUID(), "hits.taken." + zone, 1);
+            }
+            if (Bodies.of(target) instanceof Bodies.Body body && body.alive()) {
+                struck(body.owner(), target, hit);
             }
             if (!(shooter instanceof ServerPlayer player) || shooter == target) {
                 return;

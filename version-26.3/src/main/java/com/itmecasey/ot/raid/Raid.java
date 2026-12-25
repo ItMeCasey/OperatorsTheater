@@ -59,6 +59,8 @@ final class Raid {
         final Vec3 start;
         String name = "";
         final RaidLog log = new RaidLog();
+        /** What their report listed when they lost their connection. */
+        java.util.List<AfterPayload.Line> lines = java.util.List.of();
         /** Fallen and watching their squad, or about to once they are back; and whether it has begun. */
         boolean watching;
         boolean watches;
@@ -290,6 +292,7 @@ final class Raid {
             placeLoot();
         }
         bring();
+        keepStandIns();
         enemies.tick();
         atmosphere();
         if (ticksLeft % 10 == 0) {
@@ -321,6 +324,16 @@ final class Raid {
             if (way.leaves == 0) {
                 way.leaves = -1;
                 way.gone = true;
+            }
+        }
+    }
+
+    /** A stand-in stays alive to the world with nobody near: it bleeds on, and leaving is no way to stop that. */
+    private void keepStandIns() {
+        for (Member member : members.values()) {
+            net.minecraft.world.entity.decoration.Mannequin standIn = member.done || member.standIn == null ? null : bodies.get(member.id);
+            if (standIn != null) {
+                level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, standIn.chunkPosition(), 2);
             }
         }
     }

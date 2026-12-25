@@ -42,7 +42,7 @@ final class RaidLog {
         counted.merge(key, amount, Double::sum);
     }
 
-    void struck(ServerPlayer victim, @Nullable LivingEntity shooter, String zone, double damage, boolean through, String gun, String round) {
+    void struck(LivingEntity victim, @Nullable LivingEntity shooter, String zone, double damage, boolean through, String gun, String round) {
         if (hits.size() >= HITS) {
             hits.removeFirst();
         }

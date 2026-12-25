@@ -46,7 +46,9 @@ Mod id `ot`, repository `OperatorsTheater`, public, MIT.
 - Leaving takes a few seconds in the zone; taking damage does not reset it, stepping out does.
 - Death: everything, the worn rig and backpack included, stays on a lootable body; only the secure container goes home with the player.
 - Timer at zero: missing in action, the same as death.
-- Disconnect: the body stays and can be killed. The player may rejoin until the raid ends, then is missing in action.
+- Disconnect: the body stays with its gear, health and, with Infirmary, limbs and bleeding, and can be killed and then looted. Its chunk is kept running so that leaving stops no bleeding. The player may rejoin until the raid ends and keeps what the body took; after the body was killed they get the death report; after the raid ended they are missing in action. The report of one who was away is kept only while the server runs.
+- In one's own world (singleplayer, or the host of a LAN game) quitting, closing or crashing in a raid is missing in action when the world is opened again, since no raid can go on without the game. On a dedicated server a stop or crash still gives the gear back.
+- Escape in a raid offers only Return to Raid and Leave Raid, which is missing in action at once, with no body left. The raid does not pause.
 - A server stop or crash during a raid ends it and gives players back what they carried in. Gear is saved on deploy for this. Known limit: gear that was handed to somebody who extracted before the stop is then there twice, because its owner gets back all they came with.
 - A raid ends when nobody is left in it or the timer runs out.
 - Nothing can be placed or mined in a raid. Blocks in `oa:fragile` break.

@@ -29,6 +29,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
@@ -227,10 +229,10 @@ public final class RaidHost {
     }
 
     /** A bullet struck a player, for their report. */
-    public static void struck(ServerPlayer victim, @Nullable LivingEntity shooter, String zone, double damage, boolean through, String gun, String round) {
-        Raid raid = raidOf(victim.getUUID());
+    public static void struck(UUID owner, LivingEntity victim, @Nullable LivingEntity shooter, String zone, double damage, boolean through, String gun, String round) {
+        Raid raid = raidOf(owner);
         if (raid != null && victim.level() == raid.level) {
-            raid.members.get(victim.getUUID()).log.struck(victim, shooter, zone, damage, through, gun, round);
+            raid.members.get(owner).log.struck(victim, shooter, zone, damage, through, gun, round);
         }
     }
 
@@ -249,29 +251,7 @@ public final class RaidHost {
             if (member.done) {
                 continue;
             }
-            ServerPlayer missing = member.there ? server.getPlayerList().getPlayer(member.id) : null;
-            if (missing != null) {
-                // no body is left of them: nobody can take anything
-                raid.bodies.remove(member.id);
-                claim(raid, member.id, Vault.lootable(missing));
-            }
-            member.done = true;
-            member.fate = SquadPayload.State.DOWN;
-            if (!member.there) {
-                continue;
-            }
-            ServerPlayer player = server.getPlayerList().getPlayer(member.id);
-            if (player != null) {
-                BarelyCorePayloads.sendToPlayer(player, after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty(), Component.empty()));
-            } else {
-                gone(raid, member, "missing");
-            }
-            Vault.of(server).lose(server, member.id);
-            RaidEvents.died(member.id, raid.map);
-            if (player != null) {
-                player.closeContainer();
-                UNSETTLED.add(member.id);
-            }
+            missing(raid, member);
         }
         insurance(raid);
         RAIDS.remove(raid.id);
@@ -280,6 +260,47 @@ public final class RaidHost {
         }
         RaidPlots.of(raid.level).close(raid.level, raid.id);
         RaidEvents.ended(raid.id, raid.map);
+    }
+
+    /** Missing in action: all they carried is gone, and no body is left to take it from. */
+    private static void missing(Raid raid, Member member) {
+        MinecraftServer server = raid.level.getServer();
+        ServerPlayer player = member.there ? server.getPlayerList().getPlayer(member.id) : null;
+        if (player != null) {
+            raid.bodies.remove(member.id);
+            claim(raid, member.id, Vault.lootable(player));
+        }
+        member.done = true;
+        member.fate = SquadPayload.State.DOWN;
+        if (!member.there) {
+            return;
+        }
+        if (player != null) {
+            BarelyCorePayloads.sendToPlayer(player, after(raid, member, player, AfterPayload.Outcome.MISSING, Component.empty(), Component.empty()));
+        } else {
+            gone(raid, member, "missing");
+            REPORTS.put(member.id, away(raid, member, AfterPayload.Outcome.MISSING, Component.empty(), Component.empty()));
+        }
+        Vault.of(server).lose(server, member.id);
+        RaidEvents.died(member.id, raid.map);
+        if (player != null) {
+            player.closeContainer();
+            UNSETTLED.add(member.id);
+        }
+    }
+
+    /** The report of somebody who is not connected, from what they had done when they were last there. */
+    private static AfterPayload away(Raid raid, Member member, AfterPayload.Outcome outcome, Component killer, Component cause) {
+        return new AfterPayload(raid.map.toString(), outcome, (member.arrived - raid.ticksLeft) / 20, member.kills, 0, -1, killer, cause, List.copyOf(member.log.hits), member.lines);
+    }
+
+    /** A player gave the raid up from its menu. */
+    static void abandon(LeaveRaid action, ServerPlayer player) {
+        Raid raid = raidOf(player.getUUID());
+        if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
+            missing(raid, raid.members.get(player.getUUID()));
+            BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
+        }
     }
 
     /** What was insured and still lies on its owner's body goes back to them. */
@@ -350,6 +371,13 @@ public final class RaidHost {
             rejoin(raid, member, player);
             return;
         }
+        // in one's own world, closing the game is how one would get out of dying: it counts as never coming back
+        if (raid == null && entry.fate() == Vault.Fate.AWAY && !entry.scav() && owner(player)) {
+            InsuranceBook.of(server).claim(player.getUUID(), Vault.lootable(player).stream().map(ItemStackWithSlot::stack).toList(),
+                System.currentTimeMillis() + OtConfig.insuranceMinutes.get() * 60_000L);
+            vault.lose(server, player.getUUID());
+            entry = vault.get(player.getUUID());
+        }
         String message;
         if (entry.fate() == Vault.Fate.LOST) {
             player.getInventory().clearContent();
@@ -365,17 +393,24 @@ public final class RaidHost {
         player.sendSystemMessage(Component.translatable(message));
     }
 
+    /** Whether this world is this player's own, run by their game. */
+    private static boolean owner(ServerPlayer player) {
+        return player.level().getServer().isSingleplayerOwner(player.nameAndId());
+    }
+
     private static void rejoin(Raid raid, Member member, ServerPlayer player) {
-        Entity body = member.standIn == null ? null : raid.level.getEntity(member.standIn);
+        // held by the raid, so that it is known also when its chunk is away
+        Mannequin body = member.standIn == null ? null : raid.bodies.get(member.id);
         member.standIn = null;
         raid.bodies.remove(member.id);
         member.sent = RaidPayload.OVER;
         raid.sendMap(player);
         // when its chunk is not loaded nobody moved it, and it goes as soon as it is
-        if (body instanceof Mannequin standIn) {
-            player.setHealth(standIn.getHealth());
-            player.teleportTo(raid.level, standIn.getX(), standIn.getY(), standIn.getZ(), Set.of(), player.getYRot(), player.getXRot(), true);
-            standIn.discard();
+        if (body != null) {
+            Limbs.copy(body, player);
+            player.setHealth(body.getHealth());
+            player.teleportTo(raid.level, body.getX(), body.getY(), body.getZ(), Set.of(), player.getYRot(), player.getXRot(), true);
+            body.discard();
         }
     }
 
@@ -397,7 +432,15 @@ public final class RaidHost {
             Member member = raid.members.get(player.getUUID());
             member.in = null;
             leaving = player.getUUID();
+            member.lines = member.log.lines(player);
             var standIn = Bodies.leave(raid.level, player, player.getGameProfile(), player.getHealth(), true, Vault.lootable(player));
+            var max = standIn.getAttribute(Attributes.MAX_HEALTH);
+            if (max != null) {
+                max.setBaseValue(player.getMaxHealth());
+                standIn.setHealth(player.getHealth());
+            }
+            standIn.setItemSlot(EquipmentSlot.MAINHAND, player.getMainHandItem().copy());
+            Limbs.copy(player, standIn);
             member.standIn = standIn.getUUID();
             raid.bodies.put(member.id, standIn);
             leaving = new UUID(0, 0);
@@ -471,7 +514,7 @@ public final class RaidHost {
                 Worn.strip(player);
                 Member member = raid.members.get(player.getUUID());
                 // the bullet that killed is only told about after the death, so it is asked for now
-                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player) ? member.log.hits.getLast().weapon() : null;
+                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player.getUUID(), player) ? member.log.hits.getLast().weapon() : null;
                 AfterPayload report = after(raid, member, player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName(),
                     cause != null ? cause : source.getLocalizedDeathMessage(player));
                 lost(raid, player.getUUID());
@@ -486,6 +529,9 @@ public final class RaidHost {
         } else if (entity instanceof Mannequin standIn && Bodies.of(standIn) instanceof Bodies.Body body && body.alive()) {
             Raid raid = raidOf(body.owner());
             if (raid != null && standIn.getUUID().equals(raid.members.get(body.owner()).standIn)) {
+                Member member = raid.members.get(body.owner());
+                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(body.owner(), standIn) ? member.log.hits.getLast().weapon() : source.getLocalizedDeathMessage(standIn);
+                REPORTS.put(body.owner(), away(raid, member, AfterPayload.Outcome.KILLED, attacker == null ? Component.empty() : attacker.getDisplayName(), cause));
                 raid.bodies.put(body.owner(), Bodies.leave(raid.level, standIn, standIn.getProfile().partialProfile(), 20, false, body.gear()));
                 Bodies.undress(standIn);
                 standIn.discard();
@@ -497,7 +543,7 @@ public final class RaidHost {
     /** Stand-ins of players who are back, or whose raid is over. */
     static void appeared(Entity entity) {
         // a body whose chunk was away is a new object when it comes back
-        if (entity instanceof Mannequin mannequin && Bodies.of(mannequin) instanceof Bodies.Body found && !found.alive()) {
+        if (entity instanceof Mannequin mannequin && Bodies.of(mannequin) instanceof Bodies.Body found) {
             RAIDS.values().stream().filter(raid -> raid.level == entity.level()).forEach(raid -> raid.bodies.computeIfPresent(found.owner(), (owner, old) -> mannequin));
         }
         if (Bodies.of(entity) instanceof Bodies.Body body && body.alive()) {
@@ -562,7 +608,8 @@ public final class RaidHost {
             insurance(raid);
             for (Member member : raid.members.values()) {
                 ServerPlayer player = member.done ? null : server.getPlayerList().getPlayer(member.id);
-                if (player != null && player.isAlive()) {
+                // the owner of their own world stays in the raid on disk, and is missing when they open it again
+                if (player != null && player.isAlive() && !owner(player)) {
                     player.closeContainer();
                     settle(player);
                 }

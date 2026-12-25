@@ -1,4 +1,7 @@
 {
+  "gui.ot.menu": "Raid",
+  "gui.ot.menu.return": "Return to Raid",
+  "gui.ot.menu.leave": "Leave Raid",
   "gui.ot.watching": "Watching: %s (%s/%s)",
   "key.ot.watch_next": "Watch Next Squad Mate",
   "key.ot.watch_previous": "Watch Previous Squad Mate",

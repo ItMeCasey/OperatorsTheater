@@ -2,6 +2,9 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.client.OtClient;
+import com.itmecasey.ot.client.RaidMenu;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent; // core-bypass: Core has nothing that replaces the game's own screens
 import com.itmecasey.ot.client.RaidView;
 import com.itmecasey.ot.client.WatchView;
 import com.itmecasey.ot.client.SkyView;
@@ -35,6 +38,13 @@ final class NeoForgeClient {
             if (sees > 0 && sees < event.getFarPlaneDistance()) {
                 event.setFarPlaneDistance(sees);
                 event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), sees * .15F));
+            }
+        });
+        // Escape offers only to go back or to give the raid up
+        // core-bypass: Core has nothing that replaces the game's own screens
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, event -> {
+            if (RaidView.inRaid() && event.getNewScreen() instanceof PauseScreen) {
+                event.setNewScreen(new RaidMenu());
             }
         });
         // in a raid nobody shows their name: the squad is marked by the mod and everybody else is a stranger
