@@ -11,9 +11,11 @@ import com.itmecasey.ot.faction.Group;
 import com.itmecasey.ot.progress.Progress;
 import com.itmecasey.ot.progress.ProgressAsk;
 import com.itmecasey.ot.progress.ProgressPayload;
+import com.itmecasey.ot.progress.QuestLog;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,7 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
-/** The Skills and Stats tabs on Operator's Armory's gear screen, added by name: this mod does not compile against it. */
+/** The Tasks, Skills and Stats tabs on Operator's Armory's gear screen, added by name: this mod does not compile against it. */
 final class ProgressTabs {
     private static final int LINE = 11;
     private static final int BAR = 40;
@@ -31,7 +33,7 @@ final class ProgressTabs {
     private record Row(Component name, @Nullable Component value, float next) {
     }
 
-    private static ProgressPayload latest = new ProgressPayload(Map.of(), List.of());
+    private static ProgressPayload latest = new ProgressPayload(Map.of(), List.of(), List.of());
     private static long asked;
 
     private ProgressTabs() {
@@ -40,6 +42,9 @@ final class ProgressTabs {
     static void init() {
         Progress.onProgress = payload -> latest = payload;
         if (BarelyCoreMods.isLoaded("oa")) {
+            if (BarelyCoreMods.isLoaded("barelyquesting")) {
+                add("tasks", Glyph.LIST, 10, ProgressTabs::tasks);
+            }
             add("skills", Glyph.STAR, 20, ProgressTabs::skills);
             add("stats", Glyph.GRAPH, 30, ProgressTabs::stats);
         }
@@ -121,6 +126,21 @@ final class ProgressTabs {
             at += LINE;
         }
         canvas.disableScissor();
+    }
+
+    /** By trader, what is being done first. */
+    private static List<Row> tasks() {
+        List<Row> rows = new ArrayList<>();
+        for (String trader : latest.quests().stream().map(QuestLog.Quest::trader).distinct().toList()) {
+            rows.add(new Row(Component.literal(trader), null, -1));
+            latest.quests().stream().filter(quest -> quest.trader().equals(trader)).sorted(Comparator.comparing(QuestLog.Quest::state)).forEach(quest -> {
+                rows.add(new Row(Component.literal(quest.title()), Component.translatable("gui.ot.task.state." + quest.state().name().toLowerCase(Locale.ROOT)), -1));
+                for (QuestLog.Goal goal : quest.goals()) {
+                    rows.add(new Row(Component.literal("  ").append(goal.text()), Component.literal(Math.min(goal.have(), goal.need()) + "/" + goal.need()), -1));
+                }
+            });
+        }
+        return rows;
     }
 
     private static List<Row> skills() {

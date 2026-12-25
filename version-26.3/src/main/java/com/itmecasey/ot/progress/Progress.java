@@ -85,7 +85,7 @@ public final class Progress {
             double next = level >= skill.max() ? 1 : (records.xp(id, entry.getKey()) - from) / (Levels.total(level + 1, skill.base()) - from);
             return new ProgressPayload.Line(entry.getKey(), skill.group(), level, skill.max(), (float) next);
         }).toList();
-        BarelyCorePayloads.sendToPlayer(player, new ProgressPayload(records.stats(id), lines));
+        BarelyCorePayloads.sendToPlayer(player, new ProgressPayload(records.stats(id), lines, QuestLog.of(id)));
     }
 
     static @Nullable MinecraftServer server() {

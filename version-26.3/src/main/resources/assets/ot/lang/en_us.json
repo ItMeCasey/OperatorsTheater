@@ -973,5 +973,15 @@
   "gui.ot.stat.medicine.used": "Medicine used",
   "gui.ot.tab.skills": "Skills",
   "gui.ot.tab.stats": "Stats",
-  "gui.ot.stat.weapon": "%s: kills / shots"
+  "gui.ot.stat.weapon": "%s: kills / shots",
+  "gui.ot.tab.tasks": "Tasks",
+  "gui.ot.task.any_map": "any map",
+  "gui.ot.task.extract": "Extract from %s",
+  "gui.ot.task.extract_kills": "Extract from %s with %s kills: %s",
+  "gui.ot.task.any": "anybody",
+  "gui.ot.task.boss": "bosses",
+  "gui.ot.task.state.active": "Active",
+  "gui.ot.task.state.available": "Available",
+  "gui.ot.task.state.unclaimed": "Unclaimed",
+  "gui.ot.task.state.done": "Done"
 }
