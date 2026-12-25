@@ -41,6 +41,7 @@ public final class OtClient {
         });
         BarelyCoreClient.clientLeave(() -> map = null);
         Raids.onAfter = AfterScreen::show;
+        Raids.onMarkers = payload -> MarkerScreen.show(payload.mode());
         BarelyCoreClient.tick(AfterScreen::tick);
         BarelyCoreClient.clientLeave(AfterScreen::clear);
         BarelyCoreClient.entityRenderer(() -> OtContent.STRAY, context -> new FighterRenderer<>(context, "stray", Stray.LOOKS));

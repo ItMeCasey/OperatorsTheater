@@ -1,5 +1,6 @@
 package com.itmecasey.ot.map;
 
+import com.itmecasey.ot.raid.Markers;
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.faction.Faction;
 import com.itmecasey.ot.faction.Factions;
@@ -58,7 +59,8 @@ public final class MapCommands {
                         .then(Commands.argument("length", IntegerArgumentType.integer(1, Plots.LARGEST_MAP)).executes(MapCommands::create)))))
                 .then(Commands.literal("go").then(map().executes(MapCommands::go)))
                 .then(Commands.literal("save").then(map().executes(MapCommands::save)))
-                .then(Commands.literal("reset").then(map().executes(MapCommands::reset))))
+                .then(Commands.literal("reset").then(map().executes(MapCommands::reset)))
+                .then(Commands.literal("unmark").then(map().executes(MapCommands::unmark))))
             .then(Commands.literal("raid")
                 .then(Commands.literal("open").then(map().executes(MapCommands::open)))
                 .then(Commands.literal("close").then(map().then(Commands.argument("raid", UuidArgument.uuid()).executes(MapCommands::close))))
@@ -150,6 +152,14 @@ public final class MapCommands {
         RaidPlots.of(level).resetWorkshop(level);
         context.getSource().sendSuccess(() -> text("reset", MapGenerator.mapOf(level).toString()), true);
         return 1;
+    }
+
+    private static int unmark(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerLevel level = level(context);
+        Identifier map = MapGenerator.mapOf(level);
+        boolean had = Markers.discard(level.getServer(), map);
+        context.getSource().sendSuccess(() -> text(had ? "unmarked" : "not_marked", map.toString()), true);
+        return had ? 1 : 0;
     }
 
     private static int open(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

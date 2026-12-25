@@ -944,6 +944,59 @@ def roadblock(at, lo, hi, y, along="x", flip=False, deep=6, car=None, traps=True
 SCENES = {"small_crash": (13, 14, small_crash), "checkpoint": (16, 13, checkpoint), "camp": (18, 15, camp), "battery": (15, 11, battery), "armor": (15, 16, armor), "carrier": (13, 13, carrier), "crash": (21, 25, crash)}
 ARMY = ["scout_car_wreck", "truck_wreck", "troop_carrier_wreck"]
 
+# the locked rooms: what stands where
+STRONG = []
+# where bosses stand, which no locked room may cover
+BOSS_GROUND = {"factory": [(72, 131)], "harbor": [(144, 56)], "dam": [(128, 208)], "old_town": [(105, 86), (133, 160)], "quarry": [(150, 188)], "metro": [(180, 43)]}
+KEEP = []
+
+
+def strongroom(p, kind):
+    """A small concrete room with a steel roof and one locked door. A vault holds safes, a store gear."""
+    wide, deep = 7, 6
+    inside = {}
+    for u in range(wide):
+        for v in range(deep):
+            x, z = p.at(u, v + 2)
+            w.set(x, G - 1, z, "floor_tiles")
+            w.set(x, G + 3, z, "steel_plate")
+            for h in range(3):
+                wall = u in (0, wide - 1) or v in (0, deep - 1)
+                w.set(x, G + h, z, ("cracked_concrete" if chance(.2) else "stained_concrete") if wall else AIR)
+                if not wall:
+                    inside[(x, G + h, z)] = AIR
+    x, z = p.at(3, 2)
+    w.door(x, G, z, p.way("south"), "locked_door")
+    x, z = p.at(3, 5)
+    inside[(x, G + 2, z)] = state("hanging_lamp", facing="north")
+    x, z = p.at(1, 6)
+    inside[(x, G, z)] = state("metal_shelf", facing=p.way("north"))
+    loose = [(*p.at(1, 6), G + 1.0), (*p.at(4, 5), float(G))]
+    boxes = [("safe", 2, 6), ("safe", 4, 6), ("briefcase", 5, 4)] if kind == "vault" else [("weapon_crate", 2, 6), ("medical_case", 4, 6), ("safe", 5, 4)]
+    spots = []
+    for what, u, v in boxes:
+        x, z = p.at(u, v)
+        # facing into the room, toward whoever opens it
+        spots.append((what, (x, G, z), p.way("west" if u == 5 else "north")))
+    for cell, block in inside.items():
+        w.set(*cell, block)
+    front = [p.at(u, v) for u in (2, 3, 4) for v in (0, 1)]
+    x, z = p.at(3, 4)
+    ROOMS.append((f"the {kind}", x, G, z))
+    door = p.at(3, 2)
+    STRONG.append({"kind": kind, "door": (door[0], G, door[1]), "inside": inside, "front": [(x, G + h, z) for x, z in front for h in (0, 1)], "spots": spots, "loose": loose})
+
+
+SCENES["vault"] = (7, 8, lambda p: strongroom(p, "vault"))
+SCENES["store"] = (7, 8, lambda p: strongroom(p, "store"))
+
+
+def locked(name, x0, z0, x1, z1, kind, open_sky=True):
+    """One locked room on open ground in the rectangle."""
+    KEEP[:] = BOSS_GROUND[name]
+    army(x0, z0, x1, z1, [kind], open_sky)
+    KEEP.clear()
+
 
 def army(x0, z0, x1, z1, scenes, open_sky=True):
     """What is left of the soldiers: each scene on open level ground somewhere in the rectangle, all of it with free ground around."""
@@ -951,7 +1004,7 @@ def army(x0, z0, x1, z1, scenes, open_sky=True):
     firm = ~np.isin(w.a[:, G - 1 - w.low], [i for i, s in enumerate(w.states) if s.partition("[")[0] in ("air", "water", "ballast", "railway_track", *PLANTS)])
     good = firm & (bare[:, G - w.low:] if open_sky else bare[:, G - w.low:G - w.low + 5]).all(1)
     keep = [(s_["pos"][0], s_["pos"][2], s_["pos"][0], s_["pos"][2], 7) for s_ in SPAWNS] + [(min(e["from"][0], e["to"][0]), min(e["from"][2], e["to"][2]), max(e["from"][0], e["to"][0]), max(e["from"][2], e["to"][2]), 5) for e in EXTRACTS] \
-        + [(e["lever"][0], e["lever"][2], e["lever"][0], e["lever"][2], 5) for e in EXTRACTS if "lever" in e]
+        + [(e["lever"][0], e["lever"][2], e["lever"][0], e["lever"][2], 5) for e in EXTRACTS if "lever" in e] + [(x, z, x, z, 10) for x, z in KEEP]
     for a, b, c, d, far in keep:
         good[max(0, int(a) - far):int(c) + far + 1, max(0, int(b) - far):int(d) + far + 1] = False
     total = np.pad(np.cumsum(np.cumsum(good, 0), 1), ((1, 0), (1, 0)))
@@ -1667,6 +1720,12 @@ def finish(name, settings, cuts, chokes=()):
     chokes = [(c, risen(p), risen(q), [(way, *(risen_box(*box) for box in found)) for way, *found in over]) for c, p, q, over in chokes]
     mess()
     put_out()
+    # what was strewn about since does not get into a locked room, or before its door
+    for room in STRONG:
+        for cell, block in room["inside"].items():
+            w.set(*risen(cell), block)
+        for cell in room["front"]:
+            w.set(*risen(cell), AIR)
     # nobody starts a raid in a bush or behind a crate
     for spawn_ in SPAWNS:
         sx, sy, sz = (int(v // 1) for v in spawn_["pos"])
@@ -1727,13 +1786,25 @@ def finish(name, settings, cuts, chokes=()):
         return 1
     import loot
     found = loot.spots(w, name, seen, ZONES, risen)
+    inside = {risen(cell) for room in STRONG for cell in room["inside"]}
+    for part in ("containers", "loose"):
+        found[part] = [s for s in found[part] if tuple(int(v // 1) for v in s["pos"]) not in inside]
+    locks = []
+    for room in STRONG:
+        # an area with no limits: every raid fills all of it
+        area = f"locked_{room['kind']}"
+        found["containers"] += [{"kind": kind, "place": "bunker", "area": area, "pos": list(risen(at)), "facing": facing} for kind, at, facing in room["spots"]]
+        for x, z, y in room["loose"]:
+            at = risen((x, int(y), z))
+            found["loose"].append({"place": "bunker", "area": area, "pos": [at[0] + .5, at[1] + y % 1, at[2] + .5]})
+        locks.append({"at": list(risen(room["door"])), "key": f"ot:key_{name}_{room['kind']}", "chance": 0.5})
     (DATA / "raid_loot").mkdir(parents=True, exist_ok=True)
     areas = found.pop("areas")
     (DATA / f"raid_loot/{name}.json").write_text('{\n  "areas": {\n    ' + ",\n    ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in areas.items()) + "\n  }," + ",".join(f'\n  "{k}": [\n    ' + ",\n    ".join(json.dumps(v) for v in part) + "\n  ]" for k, part in found.items()) + "\n}\n", encoding="utf-8", newline="\n")
     (DATA / "raid_map").mkdir(parents=True, exist_ok=True)
     w.save(DATA / f"raid_map/{name}.zip")
     (DATA / "raid_settings").mkdir(exist_ok=True)
-    (DATA / f"raid_settings/{name}.json").write_text(json.dumps({**settings, "spawns": SPAWNS, "extracts": EXTRACTS}, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (DATA / f"raid_settings/{name}.json").write_text(json.dumps({**settings, "spawns": SPAWNS, "extracts": EXTRACTS, "locks": locks}, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{name}.zip", (DATA / f"raid_map/{name}.zip").stat().st_size, "bytes")
     return 0
 

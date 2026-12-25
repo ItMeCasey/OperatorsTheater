@@ -76,7 +76,8 @@ public final class RaidView {
     }
 
     static Component wayName(String map, String way) {
-        return Component.translatableWithFallback(Identifier.parse(map).toLanguageKey("raid_map") + ".way." + way, way);
+        return way.startsWith("marked_") ? Component.translatable("gui.ot.way.marked", way.substring(7))
+            : Component.translatableWithFallback(Identifier.parse(map).toLanguageKey("raid_map") + ".way." + way, way);
     }
 
     static void draw(Canvas canvas, float partialTick) {

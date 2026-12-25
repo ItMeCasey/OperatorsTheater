@@ -1,5 +1,6 @@
 package com.itmecasey.ot;
 
+import com.itmecasey.ot.block.LockedDoorBlock;
 import com.itmecasey.ot.block.BarbedWireBlock;
 import com.itmecasey.ot.block.CatwalkBlock;
 import com.itmecasey.ot.block.ConnectingBlock;
@@ -109,6 +110,7 @@ public final class MapBlocks {
         // copper's set: a metal door that opens by hand
         add("steel_door", p -> new DoorBlock(BlockSetType.COPPER, metal(p).noOcclusion()));
         add("office_door", p -> new DoorBlock(BlockSetType.OAK, wood(p).noOcclusion()));
+        add("locked_door", p -> new LockedDoorBlock(metal(p).noOcclusion().strength(-1, 3600000)));
         add("rolling_door", p -> new RollingDoorBlock(metal(p).noOcclusion()));
 
         prop("pallet", Block.box(0, 0, 0, 16, 4, 16), MapBlocks::wood);

@@ -1,5 +1,9 @@
 package com.itmecasey.ot.raid;
 
+import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.util.Mth;
+import java.util.HashSet;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.map.MapFile;
 import com.itmecasey.ot.map.MapGenerator;
@@ -95,6 +99,10 @@ final class Raid {
     /** Those that are not handed over yet, because their chunk was not loaded so far. */
     final Map<ChunkPos, LootSpots> waiting;
     final List<Way> ways = new ArrayList<>();
+    /** The doors someone has unlocked. */
+    private final Set<BlockPos> unlocked = new HashSet<>();
+    /** Keys that are still to be laid down, by where. */
+    private final Map<Vec3, Item> keys = new HashMap<>();
     final RaidEnemies enemies;
     int ticksLeft;
     private final Random random = new Random();
@@ -122,9 +130,15 @@ final class Raid {
                 members.put(player, new Member(player, squad, start));
             }
         }
-        LootSpots spots = LootSpots.all().get(map);
+        LootSpots spots = Markers.loot(level.getServer(), map);
         this.loot = spots == null ? new LootSpots(Map.of(), List.of(), List.of()) : spots.pick(new Random(level.getRandom().nextLong()));
         this.waiting = loot.byChunk(cornerX, cornerZ);
+        // a key lies where something loose could, anywhere on the map, whether or not this raid puts loot there
+        for (MapSettings.Lock lock : settings.locks()) {
+            if (spots != null && !spots.loose().isEmpty() && level.getRandom().nextFloat() < lock.chance()) {
+                keys.put(world(spots.loose().get(level.getRandom().nextInt(spots.loose().size())).pos()), lock.key());
+            }
+        }
         this.enemies = new RaidEnemies(this);
         this.mood = Mood.Loader.all.getOrDefault(map, Mood.NONE);
         this.weather = mood.draw(random);
@@ -161,6 +175,16 @@ final class Raid {
 
     /** Gives the loot mod the places in chunks that are loaded by now, or fills them without one. */
     void placeLoot() {
+        keys.entrySet().removeIf(key -> {
+            Vec3 at = key.getKey();
+            if (level.getChunkSource().getChunkNow(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4) == null) {
+                return false;
+            }
+            ItemEntity lying = new ItemEntity(level, at.x, at.y + 0.1, at.z, new ItemStack(key.getValue()), 0, 0, 0);
+            lying.setUnlimitedLifetime();
+            level.addFreshEntity(lying);
+            return true;
+        });
         for (ChunkPos at : List.copyOf(waiting.keySet())) {
             if (level.getChunkSource().getChunkNow(at.x(), at.z()) != null) {
                 LootSpots here = waiting.remove(at);
@@ -173,9 +197,26 @@ final class Raid {
         }
     }
 
+    /** Whether this player may move the locked door at this place in the level: it is unlocked, or they carry its key and unlock it now. */
+    boolean opens(ServerPlayer player, BlockPos pos) {
+        if (unlocked.contains(pos)) {
+            return true;
+        }
+        MapSettings.Lock lock = settings.locks().stream().filter(l -> l.at().offset(cornerX, 0, cornerZ).equals(pos)).findFirst().orElse(null);
+        if (lock == null) {
+            return false;
+        }
+        if (!player.getInventory().hasAnyMatching(stack -> stack.is(lock.key()))) {
+            player.sendOverlayMessage(Component.translatable("ot.raid.locked", new ItemStack(lock.key()).getHoverName()));
+            return false;
+        }
+        unlocked.add(pos);
+        return true;
+    }
+
     void tick() {
         ticksLeft--;
-        if (ticksLeft % 5 == 0 && !waiting.isEmpty()) {
+        if (ticksLeft % 5 == 0 && !(waiting.isEmpty() && keys.isEmpty())) {
             placeLoot();
         }
         bring();

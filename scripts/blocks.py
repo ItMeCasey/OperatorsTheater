@@ -1015,7 +1015,7 @@ def door_boxes(paint, window):
 
 
 def doors():
-    for name, paint in (("steel_door", "gray"), ("office_door", "old_wood")):
+    for name, paint in (("steel_door", "gray"), ("office_door", "old_wood"), ("locked_door", "gunmetal")):
         low, top = door_boxes(paint, name == "office_door")
         low = [box([0.3, 0, 0], [2.7, 16, 16], paint), *[box([0, y, z], [3, y + h, z + w], "gunmetal" if name == "steel_door" else paint) for y, h, z, w in ((0, 1.6, 0, 16), (1.6, 14.4, 0, 1.4), (1.6, 14.4, 14.6, 1.4))],
                box([0.1, 4, 4], [2.9, 9, 12], "vent" if name == "steel_door" else "wood"), box([-0.0, 13, 12], [3, 14, 14], "steel")]
@@ -1105,7 +1105,7 @@ def main():
         tag("slabs", {n for n in states if n.endswith("_slab")})
         tag("stairs", {n for n in states if n.endswith("_stairs") and n != "catwalk_stairs"})
         tag("climbable", {"steel_ladder"})
-        tag("doors", {"steel_door", "office_door"})
+        tag("doors", {"steel_door", "office_door", "locked_door"})
         lang = ASSETS / "lang/en_us.json"
         words = json.loads(lang.read_text(encoding="utf-8"))
         words.update({f"block.ot.{n}": NAMES.get(n, n.replace("_", " ").title()) for n in states})

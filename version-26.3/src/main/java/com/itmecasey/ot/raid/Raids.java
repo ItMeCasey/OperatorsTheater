@@ -1,5 +1,6 @@
 package com.itmecasey.ot.raid;
 
+import net.minecraft.core.BlockPos;
 import com.itmecasey.barelycore.api.entity.BarelyCoreEntities;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
@@ -22,7 +23,19 @@ public final class Raids {
     public static Consumer<AfterPayload> onAfter = payload -> {
     };
 
+    public static Consumer<MarkerPayload> onMarkers = payload -> {
+    };
+
     private Raids() {
+    }
+
+    /** Whether the player may open or shut the locked door whose lower half is here. */
+    public static boolean opens(ServerPlayer player, BlockPos lower) {
+        Raid raid = RaidHost.raidOf(player.getUUID());
+        if (raid != null && raid.level == player.level()) {
+            return raid.opens(player, lower);
+        }
+        return player.isCreative();
     }
 
     public static void init() {
@@ -32,6 +45,9 @@ public final class Raids {
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
         BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);
+        BarelyCorePayloads.playToClient(MarkerPayload.TYPE, MarkerPayload.CODEC, (payload, player) -> onMarkers.accept(payload));
+        BarelyCorePayloads.playToServer(MarkerAction.TYPE, MarkerAction.CODEC, Markers::chosen);
+        BarelyCoreEvents.serverTick(Markers::tick);
         BarelyCoreEvents.reloadListener(Ids.id("raid_settings"), new SettingsLoader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_loot"), new LootSpots.Loader());
         BarelyCoreEvents.reloadListener(Ids.id("raid_enemies"), new RaidEnemies.Loader());

@@ -186,5 +186,25 @@
       "seconds": 7,
       "chance": 0.5
     }
+  ],
+  "locks": [
+    {
+      "at": [
+        197,
+        64,
+        168
+      ],
+      "key": "ot:key_harbor_vault",
+      "chance": 0.5
+    },
+    {
+      "at": [
+        470,
+        67,
+        66
+      ],
+      "key": "ot:key_harbor_store",
+      "chance": 0.5
+    }
   ]
 }

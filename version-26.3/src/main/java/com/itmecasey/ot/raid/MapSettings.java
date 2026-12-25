@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * How raids on a map work, from {@code data/<namespace>/raid_settings/<map>.json}. Positions count from the lowest corner of the map; the
  * height is the real one.
  */
-public record MapSettings(int minutes, int squads, int squadSize, int players, int countdown, boolean pvp, boolean friendlyFire, List<Spawn> spawns, List<Extract> extracts) {
+public record MapSettings(int minutes, int squads, int squadSize, int players, int countdown, boolean pvp, boolean friendlyFire, List<Spawn> spawns, List<Extract> extracts, List<Lock> locks) {
     public static final Codec<MapSettings> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.intRange(1, 1440).fieldOf("minutes").forGetter(MapSettings::minutes),
         Codec.intRange(1, 100).optionalFieldOf("squads", 1).forGetter(MapSettings::squads),
@@ -23,8 +23,18 @@ public record MapSettings(int minutes, int squads, int squadSize, int players, i
         Codec.BOOL.optionalFieldOf("pvp", true).forGetter(MapSettings::pvp),
         Codec.BOOL.optionalFieldOf("friendly_fire", true).forGetter(MapSettings::friendlyFire),
         Spawn.CODEC.listOf(1, 1000).fieldOf("spawns").forGetter(MapSettings::spawns),
-        Extract.CODEC.listOf(1, 100).fieldOf("extracts").forGetter(MapSettings::extracts)
+        Extract.CODEC.listOf(1, 100).fieldOf("extracts").forGetter(MapSettings::extracts),
+        Lock.CODEC.listOf().optionalFieldOf("locks", List.of()).forGetter(MapSettings::locks)
     ).apply(i, MapSettings::new));
+
+    /** A locked door, the lower of its two blocks, and the key that opens it. {@code chance} is that the key lies somewhere in a raid. */
+    public record Lock(BlockPos at, Item key, float chance) {
+        static final Codec<Lock> CODEC = RecordCodecBuilder.create(i -> i.group(
+            BlockPos.CODEC.fieldOf("at").forGetter(Lock::at),
+            BuiltInRegistries.ITEM.byNameCodec().fieldOf("key").forGetter(Lock::key),
+            Codec.floatRange(0, 1).optionalFieldOf("chance", 0.5f).forGetter(Lock::chance)
+        ).apply(i, Lock::new));
+    }
 
     /** Where a squad starts. */
     public record Spawn(Vec3 pos, float yaw) {

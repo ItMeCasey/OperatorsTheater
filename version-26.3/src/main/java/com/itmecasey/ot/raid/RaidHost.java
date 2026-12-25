@@ -81,7 +81,7 @@ public final class RaidHost {
     /** False when the raid cannot run here. Players who cannot come along are left out. */
     public static boolean start(MinecraftServer server, Ticket ticket) {
         ServerLevel level = level(server, ticket.map());
-        MapSettings settings = SettingsLoader.all().get(ticket.map());
+        MapSettings settings = Markers.settings(server, ticket.map());
         OptionalInt plot = level == null || settings == null ? OptionalInt.empty() : RaidPlots.of(level).open(level, ticket.raid());
         if (plot.isEmpty()) {
             LOG.warn("A raid on {} could not start", ticket.map());

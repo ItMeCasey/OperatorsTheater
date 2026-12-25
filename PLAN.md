@@ -168,6 +168,10 @@ A player deploys once their start chunk has loaded, a few ticks after the raid o
 
 **Load test:** `OT_LOAD=12 python scripts/server_check.py` runs that many full raids and prints the tick times. Not run yet.
 
+**Locked rooms:** each map has a vault (safes) and a store (gear), a small strongroom with a `locked_door` that only its key opens; once opened it stays unlocked for the raid. Each key lies somewhere on the map in half the raids. Their loot spots are in areas without limits, so every raid fills them.
+
+**Marker Tool** (creative, operators, in a map's workshop): use on air to choose what it places, on a block to place it, sneaking to remove it. The changes are kept in the world folder, `ot/markers/<namespace>/<map>.json`, and replace the datapack's for that map; `/ot map unmark <map>` discards them.
+
 ## Room for many servers
 Asked for by Casey, 2026-12-24: leave space for cross-server joins, so that a network can handle thousands of players. One server can never hold that many, so it grows by adding servers. The first version runs everything on one server; the parts below are kept apart from the start so the network version adds to the code instead of rewriting it.
 

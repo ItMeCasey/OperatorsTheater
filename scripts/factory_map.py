@@ -754,6 +754,8 @@ def main():
         mast(x, z, facing, chance(.7))
     x, z = grids()
     army(30, 30, 290, 290, ["crash", "checkpoint", "checkpoint", "armor", "carrier", "battery", "camp"])
+    locked("factory", 30, 30, 290, 290, "vault")
+    locked("factory", 30, 30, 290, 290, "store")
     park(36, 88, 282, 273, 2, ARMY)
     yards(30, 80, 290, 290, 7)
     relief(9, (x > 29) & (x < S - 30) & (z > 29) & (z < S - 30))

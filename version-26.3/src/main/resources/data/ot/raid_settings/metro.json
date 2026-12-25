@@ -154,5 +154,25 @@
       ],
       "seconds": 10
     }
+  ],
+  "locks": [
+    {
+      "at": [
+        74,
+        64,
+        83
+      ],
+      "key": "ot:key_metro_vault",
+      "chance": 0.5
+    },
+    {
+      "at": [
+        254,
+        64,
+        42
+      ],
+      "key": "ot:key_metro_store",
+      "chance": 0.5
+    }
   ]
 }

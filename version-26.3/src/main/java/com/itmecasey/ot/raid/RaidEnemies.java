@@ -209,7 +209,7 @@ final class RaidEnemies {
     List<Vec3> places(Strength strength) {
         boolean anywhere = strength.places.isEmpty();
         List<Vec3> places = new ArrayList<>(anywhere ? raid.settings.spawns().stream().map(MapSettings.Spawn::pos).toList() : List.of());
-        LootSpots spots = LootSpots.all().get(raid.map);
+        LootSpots spots = Markers.loot(raid.level.getServer(), raid.map);
         if (spots != null) {
             spots.containers().stream().filter(spot -> !spot.block() && (anywhere || strength.places.contains(spot.place()) || strength.places.contains(spot.kind()))).forEach(spot -> places.add(Vec3.atBottomCenterOf(spot.pos())));
             spots.loose().stream().filter(spot -> anywhere || strength.places.contains(spot.place())).forEach(spot -> places.add(spot.pos()));
@@ -357,7 +357,7 @@ final class RaidEnemies {
     /** Some places around a post on about the same height, in the order of a walk around it. Empty when there are not enough. */
     private List<BlockPos> round(Vec3 post, double wide) {
         List<Vec3> near = new ArrayList<>(raid.settings.spawns().stream().map(MapSettings.Spawn::pos).toList());
-        LootSpots spots = LootSpots.all().get(raid.map);
+        LootSpots spots = Markers.loot(raid.level.getServer(), raid.map);
         if (spots != null) {
             spots.containers().stream().filter(spot -> !spot.block()).forEach(spot -> near.add(Vec3.atBottomCenterOf(spot.pos())));
         }
