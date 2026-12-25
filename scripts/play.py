@@ -15,6 +15,8 @@ FOLDER = ROOT / "neoforge-26.3"
 TOOLS = Path.home() / ".claude" / "tools"
 BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
 PROJECTS = Path(os.environ.get("OT_PROJECTS", "H:/Minecraft Projects"))
+# bash started from PowerShell has none of its own tools on the path; both ways of running inherit this one
+os.environ["PATH"] = str(Path(BASH).parent) + os.pathsep + os.environ["PATH"]
 
 
 def newest(folder, pattern):
