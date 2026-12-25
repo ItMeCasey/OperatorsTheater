@@ -54,6 +54,7 @@ final class Raid {
         final UUID id;
         final int squad;
         final Vec3 start;
+        String name = "";
         /** Whether they are on the map. Before that their start is being loaded, and they are still where they were. */
         boolean there;
         /** The clock when they arrived, and whom they have killed since. */
@@ -65,12 +66,16 @@ final class Raid {
         @Nullable UUID standIn;
         @Nullable Way in;
         int stood;
+        /** How it ended for them, or null while it has not, and where they were last seen. */
+        SquadPayload.@Nullable State fate;
+        Vec3 seen;
         RaidPayload sent = RaidPayload.OVER;
 
         Member(UUID id, int squad, Vec3 start) {
             this.id = id;
             this.squad = squad;
             this.start = start;
+            this.seen = start;
         }
     }
 
@@ -252,6 +257,9 @@ final class Raid {
         bring();
         enemies.tick();
         atmosphere();
+        if (ticksLeft % 10 == 0) {
+            tellSquads();
+        }
         for (Way way : ways) {
             if (way.leaves > 0) {
                 way.leaves--;
@@ -280,6 +288,34 @@ final class Raid {
                 way.gone = true;
             }
         }
+    }
+
+    /** Everybody is told how the rest of their squad is, also those who fell or got out. */
+    private void tellSquads() {
+        for (Member member : members.values()) {
+            ServerPlayer player = member.done || !member.there ? null : player(member);
+            if (player == null) {
+                continue;
+            }
+            List<SquadPayload.Mate> mates = members.values().stream().filter(other -> other != member && other.squad == member.squad && other.there).map(this::mate).toList();
+            if (!mates.isEmpty()) {
+                BarelyCorePayloads.sendToPlayer(player, new SquadPayload(mates));
+            }
+        }
+    }
+
+    private SquadPayload.Mate mate(Member member) {
+        ServerPlayer player = member.done ? null : player(member);
+        net.minecraft.world.entity.LivingEntity body = player;
+        if (body == null && member.standIn != null && level.getEntity(member.standIn) instanceof net.minecraft.world.entity.LivingEntity standIn) {
+            body = standIn;
+        }
+        if (body != null) {
+            member.seen = body.position();
+        }
+        SquadPayload.State state = member.done ? member.fate == null ? SquadPayload.State.OUT : member.fate : player == null ? SquadPayload.State.AWAY : SquadPayload.State.HERE;
+        BlockPos at = BlockPos.containing(member.seen);
+        return new SquadPayload.Mate(member.id, member.name, state, body == null ? 0 : Math.clamp(body.getHealth() / body.getMaxHealth(), 0, 1), at.getX(), at.getY(), at.getZ());
     }
 
     /** The raid's weather is told to each player alone, again and again because the server's own would take its place. */
@@ -472,6 +508,7 @@ final class Raid {
 
     private void arrive(Member member, ServerPlayer player) {
         member.there = true;
+        member.name = player.getGameProfile().name();
         member.arrived = ticksLeft;
         member.sent = RaidPayload.OVER;
         player.setGameMode(GameType.ADVENTURE);

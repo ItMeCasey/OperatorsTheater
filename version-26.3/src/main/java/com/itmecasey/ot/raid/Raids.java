@@ -17,6 +17,9 @@ public final class Raids {
     public static Consumer<RaidPayload> onRaid = payload -> {
     };
 
+    public static Consumer<SquadPayload> onSquad = payload -> {
+    };
+
     public static Consumer<MapPayload> onMap = payload -> {
     };
 
@@ -42,6 +45,7 @@ public final class Raids {
         Bodies.init();
         BarelyCorePayloads.playToClient(TerminalPayload.TYPE, TerminalPayload.CODEC, (payload, player) -> onTerminal.accept(payload));
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
+        BarelyCorePayloads.playToClient(SquadPayload.TYPE, SquadPayload.CODEC, (payload, player) -> onSquad.accept(payload));
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
         BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);

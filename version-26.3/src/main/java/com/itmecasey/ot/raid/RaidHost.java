@@ -155,6 +155,7 @@ public final class RaidHost {
                 continue;
             }
             member.done = true;
+            member.fate = SquadPayload.State.DOWN;
             if (!member.there) {
                 continue;
             }
@@ -190,6 +191,7 @@ public final class RaidHost {
             LEFT_AT_NIGHT.remove(member.id);
         }
         member.done = true;
+        member.fate = SquadPayload.State.OUT;
         player.closeContainer();
         Vault vault = Vault.of(raid.level.getServer());
         after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty());
@@ -317,6 +319,7 @@ public final class RaidHost {
         } else if (entity instanceof ServerPlayer player) {
             Raid raid = raidOf(player.getUUID());
             if (raid != null && player.level() == raid.level && raid.members.get(player.getUUID()).there) {
+                raid.members.get(player.getUUID()).seen = player.position();
                 player.closeContainer();
                 Bodies.leave(raid.level, player, player.getGameProfile(), 20, false, Vault.lootable(player));
                 player.getInventory().clearContent();
@@ -354,6 +357,7 @@ public final class RaidHost {
             gone(raid, raid.members.get(player), "killed");
         }
         raid.members.get(player).done = true;
+        raid.members.get(player).fate = SquadPayload.State.DOWN;
         raid.members.get(player).standIn = null;
         Vault.of(raid.level.getServer()).lose(raid.level.getServer(), player);
         RaidEvents.died(player, raid.map);

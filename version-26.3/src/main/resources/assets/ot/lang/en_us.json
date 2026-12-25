@@ -1,4 +1,7 @@
 {
+  "gui.ot.squad.away": "Away",
+  "gui.ot.squad.down": "Down",
+  "gui.ot.squad.out": "Out",
   "block.ot.abandoned_car": "Abandoned Car",
   "block.ot.air_duct": "Air Duct",
   "block.ot.ammo_crates": "Ammo Crates",
