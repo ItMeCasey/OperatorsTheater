@@ -4860,5 +4860,97 @@
         "stream": true
       }
     ]
+  },
+  "music.safehouse": {
+    "sounds": [
+      {
+        "name": "ot:music/safehouse_1",
+        "stream": true
+      },
+      {
+        "name": "ot:music/safehouse_2",
+        "stream": true
+      },
+      {
+        "name": "ot:music/safehouse_4",
+        "stream": true
+      },
+      {
+        "name": "ot:music/safehouse_5",
+        "stream": true
+      }
+    ]
+  },
+  "music.safehouse.1": {
+    "sounds": [
+      {
+        "name": "ot:music/safehouse_1",
+        "stream": true
+      }
+    ]
+  },
+  "music.safehouse.2": {
+    "sounds": [
+      {
+        "name": "ot:music/safehouse_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.safehouse.4": {
+    "sounds": [
+      {
+        "name": "ot:music/safehouse_4",
+        "stream": true
+      }
+    ]
+  },
+  "music.safehouse.5": {
+    "sounds": [
+      {
+        "name": "ot:music/safehouse_5",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.factory": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_factory",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.harbor": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_harbor",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.metro": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_metro",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.old_town": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_old_town",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.quarry": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_quarry",
+        "stream": true
+      }
+    ]
   }
 }
