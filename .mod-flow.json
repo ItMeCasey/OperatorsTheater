@@ -1,5 +1,5 @@
 {
-  "stage": "tested",
+  "stage": "played",
   "id": "ot",
   "name": "Operator's Theater",
   "repo": "ItMeCasey/OperatorsTheater",
@@ -8,5 +8,9 @@
   "module": "neoforge-26.3",
   "core": true,
   "tested_commit": "0960045a25ecbdce267714b077f426d42ce44fba",
-  "smoked_commit": "0960045a25ecbdce267714b077f426d42ce44fba"
+  "smoked_commit": "0960045a25ecbdce267714b077f426d42ce44fba",
+  "played": {
+    "date": "2026-12-26",
+    "quote": "signed off"
+  }
 }
