@@ -14,6 +14,7 @@ import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -83,6 +84,13 @@ public final class TerminalScreen extends CoreScreen {
     private TextButton scav;
     private TextButton safehouse;
     private Boolean mapTextureExists;
+    private int lastClockSecond = -1;
+    private String lastClockMapId;
+    private RaidTime lastClockSlot;
+    private boolean lastReady;
+    private boolean lastClockLeader;
+    private MapInfo lastInfoMap;
+    private List<Component[]> cachedInfoLines = List.of();
 
     public TerminalScreen(TerminalPayload now) {
         super(Component.translatable("block.ot.raid_terminal"), WIDTH, HEIGHT);
@@ -203,6 +211,9 @@ public final class TerminalScreen extends CoreScreen {
             }));
         leave = addRenderableWidget(new TextButton(x + RIGHT_X, y + DEPLOY_Y, RIGHT_W, text("leave"),
             () -> send(TerminalAction.of(Kind.LEAVE))));
+        lastClockSecond = -1;
+        lastClockMapId = null;
+        lastClockSlot = null;
     }
 
     @Override
@@ -241,6 +252,23 @@ public final class TerminalScreen extends CoreScreen {
 
     private void updateLiveClocks(MapInfo map, long epochMs) {
         RaidTime chosen = selectedTime();
+        String mapId = map != null ? map.id() : null;
+        boolean readyState = isReady();
+        boolean isLeader = leader();
+        int secKey = chosen.secondOfDay(epochMs);
+        if (secKey == lastClockSecond
+            && Objects.equals(mapId, lastClockMapId)
+            && chosen == lastClockSlot
+            && readyState == lastReady
+            && isLeader == lastClockLeader) {
+            return;
+        }
+        lastClockSecond = secKey;
+        lastClockMapId = mapId;
+        lastClockSlot = chosen;
+        lastReady = readyState;
+        lastClockLeader = isLeader;
+
         RaidTime[] slots = RaidTime.values();
         for (int i = 0; i < slots.length; i++) {
             RaidTime slot = slots[i];
@@ -257,10 +285,10 @@ public final class TerminalScreen extends CoreScreen {
             }
             timeButtons[i].setMessage(label);
             timeButtons[i].visible = map != null;
-            timeButtons[i].active = map != null && leader();
+            timeButtons[i].active = map != null && isLeader;
         }
         if (map != null) {
-            if (isReady()) {
+            if (readyState) {
                 ready.setMessage(text("not_ready"));
             } else {
                 String clock = RaidTime.formatClock(chosen.minuteOfDay(epochMs));
@@ -420,14 +448,18 @@ public final class TerminalScreen extends CoreScreen {
             return;
         }
         canvas.text(RaidView.mapName(map.id()), x, y, AMBER);
-        List<Component[]> lines = List.of(
-            line("time", text("minutes", map.minutes())),
-            line("weather", Component.translatable("ot.weather." + map.weather())),
-            line("max_players", Component.literal(Integer.toString(map.players()))),
-            line("squad_size", Component.literal(Integer.toString(map.squadSize()))),
-            line("pvp", text(map.pvp() ? "on" : "off")),
-            line("running", Component.literal(Integer.toString(map.running()))),
-            line("waiting", Component.literal(Integer.toString(map.waiting()))));
+        if (!map.equals(lastInfoMap)) {
+            lastInfoMap = map;
+            cachedInfoLines = List.of(
+                line("time", text("minutes", map.minutes())),
+                line("weather", Component.translatable("ot.weather." + map.weather())),
+                line("max_players", Component.literal(Integer.toString(map.players()))),
+                line("squad_size", Component.literal(Integer.toString(map.squadSize()))),
+                line("pvp", text(map.pvp() ? "on" : "off")),
+                line("running", Component.literal(Integer.toString(map.running()))),
+                line("waiting", Component.literal(Integer.toString(map.waiting()))));
+        }
+        List<Component[]> lines = cachedInfoLines;
         for (int i = 0; i < lines.size(); i++) {
             int lineY = y + 12 + i * 11;
             canvas.text(lines.get(i)[0], x, lineY, muted);

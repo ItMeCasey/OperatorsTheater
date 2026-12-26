@@ -50,6 +50,7 @@ public final class Landmarks {
     );
 
     private static final Map<String, Entry> BY_ID;
+    private static final Map<String, List<LandmarkView>> VISIBLE_FROM;
 
     static {
         Map<String, Entry> map = new LinkedHashMap<>();
@@ -57,6 +58,25 @@ public final class Landmarks {
             map.put(entry.id(), entry);
         }
         BY_ID = Map.copyOf(map);
+
+        Map<String, List<LandmarkView>> visible = new LinkedHashMap<>();
+        for (Entry origin : ALL) {
+            List<LandmarkView> views = new ArrayList<>(ALL.size() - 1);
+            for (Entry target : ALL) {
+                if (target.id().equals(origin.id())) {
+                    continue;
+                }
+                double dx = target.u() - origin.u();
+                double dz = target.v() - origin.v();
+                double distance = Math.hypot(dx, dz);
+                double bearing = Math.atan2(dx, dz);
+                double heightScale = target.baseHeight() / Math.max(0.28, distance + 0.18);
+                views.add(new LandmarkView(target.id(), bearing, distance, heightScale, target.kind()));
+            }
+            views.sort(Comparator.comparingDouble(LandmarkView::distance).reversed());
+            visible.put(origin.id(), List.copyOf(views));
+        }
+        VISIBLE_FROM = Map.copyOf(visible);
     }
 
     private Landmarks() {
@@ -75,24 +95,7 @@ public final class Landmarks {
      * silhouettes draw cleanly behind nearer ones. Returns an empty list for unknown maps.
      */
     public static List<LandmarkView> visibleFrom(String mapId) {
-        Entry origin = byId(mapId);
-        if (origin == null) {
-            return List.of();
-        }
-        List<LandmarkView> views = new ArrayList<>(ALL.size() - 1);
-        for (Entry target : ALL) {
-            if (target.id().equals(origin.id())) {
-                continue;
-            }
-            double dx = target.u() - origin.u();
-            double dz = target.v() - origin.v();
-            double distance = Math.hypot(dx, dz);
-            double bearing = Math.atan2(dx, dz);
-            double heightScale = target.baseHeight() / Math.max(0.28, distance + 0.18);
-            views.add(new LandmarkView(target.id(), bearing, distance, heightScale, target.kind()));
-        }
-        views.sort(Comparator.comparingDouble(LandmarkView::distance).reversed());
-        return List.copyOf(views);
+        return VISIBLE_FROM.getOrDefault(normalize(mapId), List.of());
     }
 
     private static String normalize(String mapId) {

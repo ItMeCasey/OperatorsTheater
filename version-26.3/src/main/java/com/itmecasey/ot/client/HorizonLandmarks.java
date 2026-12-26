@@ -9,7 +9,10 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -32,6 +35,35 @@ public final class HorizonLandmarks {
     private static final float BASE_Y = -12.0F;
     /** Deep downward skirt relative to BASE_Y so rooftops never reveal floating skyline bases. */
     private static final float SKIRT_Y = -64.0F;
+
+    private static final Identifier RAID_CLOCK_ID = Ids.id("raid");
+    private static final float[] DAM_BUTTRESS_OFFSETS = {-1.15F, -0.60F, 0.60F, 1.15F};
+    private static final Map<String, AmbientRing> AMBIENT_RINGS = new HashMap<>();
+
+    private record AmbientBox(
+        float cx, float cz, float rx, float rz, float fx, float fz,
+        float u0, float u1, float y0, float y1, float halfDepth,
+        int dr, int dg, int db, int da
+    ) {
+    }
+
+    private record AmbientPyramid(
+        float cx, float cz, float rx, float rz,
+        float u0, float u1, float y0, float y1,
+        int dr, int dg, int db, int da
+    ) {
+    }
+
+    private record AmbientBeacon(
+        float cx, float cz, float rx, float rz,
+        float u, float y, float halfSize,
+        int r, int g, int b, int baseAlpha, float pulseBase, float pulseScale
+    ) {
+    }
+
+    private record AmbientRing(AmbientBox[] boxes, AmbientPyramid[] pyramids, AmbientBeacon[] beacons) {
+        static final AmbientRing EMPTY = new AmbientRing(new AmbientBox[0], new AmbientPyramid[0], new AmbientBeacon[0]);
+    }
 
     /** Opaque, depth-tested, depth-writing quad pipeline so distant silhouettes occlude cleanly with zero X-ray seams. */
     private static final RenderPipeline SILHOUETTE_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -123,13 +155,41 @@ public final class HorizonLandmarks {
 
     private static void drawAmbientRing(Matrix4f m, VertexConsumer vc, String mapId, boolean night, float nightFactor, float pulse) {
         String id = mapId.contains(":") ? mapId.substring(mapId.indexOf(':') + 1) : mapId;
-        Random rng = new Random(id.hashCode() * 31L + 0x5EEDL);
+        AmbientRing ring = AMBIENT_RINGS.computeIfAbsent(id, HorizonLandmarks::buildAmbientRing);
+        if (ring == AmbientRing.EMPTY) {
+            return;
+        }
 
         // Softer, slightly hazier opaque tint than the iconic landmarks so the 6 landmarks stand out unmistakably
         int baseR = lerpInt(118, 11, nightFactor);
         int baseG = lerpInt(116, 13, nightFactor);
         int baseB = lerpInt(120, 19, nightFactor);
         int baseA = 255;
+
+        for (AmbientBox b : ring.boxes()) {
+            box(m, vc, b.cx(), BASE_Y, b.cz(), b.rx(), b.rz(), b.fx(), b.fz(),
+                b.u0(), b.u1(), b.y0(), b.y1(), b.halfDepth(),
+                clampByte(baseR + b.dr()), clampByte(baseG + b.dg()), clampByte(baseB + b.db()), clampByte(baseA + b.da()));
+        }
+        for (AmbientPyramid p : ring.pyramids()) {
+            pyramid(m, vc, p.cx(), BASE_Y, p.cz(), p.rx(), p.rz(),
+                p.u0(), p.u1(), p.y0(), p.y1(),
+                clampByte(baseR + p.dr()), clampByte(baseG + p.dg()), clampByte(baseB + p.db()), clampByte(baseA + p.da()));
+        }
+        if (night) {
+            for (AmbientBeacon bc : ring.beacons()) {
+                int a = (int) (bc.baseAlpha() * (bc.pulseBase() + bc.pulseScale() * pulse));
+                beacon(m, vc, bc.cx(), BASE_Y, bc.cz(), bc.rx(), bc.rz(),
+                    bc.u(), bc.y(), bc.halfSize(), bc.r(), bc.g(), bc.b(), a);
+            }
+        }
+    }
+
+    private static AmbientRing buildAmbientRing(String id) {
+        Random rng = new Random(id.hashCode() * 31L + 0x5EEDL);
+        List<AmbientBox> boxes = new ArrayList<>();
+        List<AmbientPyramid> pyramids = new ArrayList<>();
+        List<AmbientBeacon> beacons = new ArrayList<>();
 
         switch (id) {
             case "downtown", "old_town", "metro" -> {
@@ -151,28 +211,25 @@ public final class HorizonLandmarks {
                         ? 10.0F + rng.nextFloat() * 20.0F
                         : (pitched ? 6.5F + rng.nextFloat() * 10.0F : 8.0F + rng.nextFloat() * 14.0F);
                     int shade = rng.nextInt(14) - 7;
-                    int r = clampByte(baseR + shade);
-                    int g = clampByte(baseG + shade);
-                    int b = clampByte(baseB + shade);
-                    int a = clampByte(baseA + rng.nextInt(26) - 10);
+                    int da = rng.nextInt(26) - 10;
 
-                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -halfW, halfW, SKIRT_Y, h, 2.0F, r, g, b, a);
+                    boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -halfW, halfW, SKIRT_Y, h, 2.0F, shade, shade, shade, da));
                     if (pitched && rng.nextFloat() < 0.72F) {
-                        pyramid(m, vc, cx, BASE_Y, cz, rx, rz, -halfW * 1.03F, halfW * 1.03F, h, h + 3.2F + rng.nextFloat() * 2.5F,
-                            clampByte(r + 6), clampByte(g + 4), clampByte(b + 4), a);
+                        pyramids.add(new AmbientPyramid(cx, cz, rx, rz, -halfW * 1.03F, halfW * 1.03F, h, h + 3.2F + rng.nextFloat() * 2.5F,
+                            shade + 6, shade + 4, shade + 4, da));
                     } else if (rng.nextFloat() < 0.45F) {
                         float stepW = halfW * (0.45F + rng.nextFloat() * 0.35F);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -stepW, stepW, h, h + 2.5F + rng.nextFloat() * 4.5F, 1.8F,
-                            clampByte(r + 8), clampByte(g + 8), clampByte(b + 9), a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -stepW, stepW, h, h + 2.5F + rng.nextFloat() * 4.5F, 1.8F,
+                            shade + 8, shade + 8, shade + 9, da));
                     }
                     // Subtle warm amber lit window specks at dusk/night
-                    if (night && rng.nextFloat() < 0.65F) {
+                    if (rng.nextFloat() < 0.65F) {
                         int specks = 1 + rng.nextInt(3);
                         for (int s = 0; s < specks; s++) {
                             float u = (rng.nextFloat() * 2.0F - 1.0F) * (halfW * 0.68F);
                             float wy = 2.5F + rng.nextFloat() * Math.max(2.0F, h - 4.0F);
-                            int wa = (int) ((110 + rng.nextInt(80)) * (0.85F + 0.15F * pulse));
-                            beacon(m, vc, cx, BASE_Y, cz, rx, rz, u, wy, 0.42F, 244, 194, 114, wa);
+                            int waBase = 110 + rng.nextInt(80);
+                            beacons.add(new AmbientBeacon(cx, cz, rx, rz, u, wy, 0.42F, 244, 194, 114, waBase, 0.85F, 0.15F));
                         }
                     }
                 }
@@ -189,38 +246,38 @@ public final class HorizonLandmarks {
                     float rx = fz;
                     float rz = -fx;
                     int shade = rng.nextInt(14) - 7;
-                    int r = clampByte(baseR + shade);
-                    int g = clampByte(baseG + shade - 2);
-                    int b = clampByte(baseB + shade - 4);
-                    int a = clampByte(baseA + 8);
+                    int dr = shade;
+                    int dg = shade - 2;
+                    int db = shade - 4;
+                    int da = 8;
 
                     int kind = rng.nextInt(4);
                     if (kind == 0 || kind == 1) {
                         // Wide low industrial warehouse hall
                         float hw = 8.0F + rng.nextFloat() * 6.5F;
                         float h = 6.5F + rng.nextFloat() * 5.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.2F, r, g, b, a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.2F, dr, dg, db, da));
                         // Optional pipe bridge or low vent stack
                         if (rng.nextFloat() < 0.55F) {
                             float sx = (rng.nextFloat() - 0.5F) * hw;
-                            box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, sx - 0.9F, sx + 0.9F, h, h + 6.0F + rng.nextFloat() * 7.0F, 1.0F,
-                                clampByte(r - 4), clampByte(g - 4), clampByte(b - 4), a);
+                            boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, sx - 0.9F, sx + 0.9F, h, h + 6.0F + rng.nextFloat() * 7.0F, 1.0F,
+                                dr - 4, dg - 4, db - 4, da));
                         }
                     } else if (kind == 2) {
                         // Fuel tank silhouette
                         float hw = 4.0F + rng.nextFloat() * 3.0F;
                         float h = 7.0F + rng.nextFloat() * 6.0F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, clampByte(r + 6), clampByte(g + 4), clampByte(b + 2), a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw * 0.88F, hw * 0.88F, h, h + 1.0F, 1.8F, clampByte(r + 10), clampByte(g + 8), clampByte(b + 6), a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, dr + 6, dg + 4, db + 2, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw * 0.88F, hw * 0.88F, h, h + 1.0F, 1.8F, dr + 10, dg + 8, db + 6, da));
                     } else {
                         // Elevated pipe bridge connecting two piers
                         float hw = 7.0F + rng.nextFloat() * 4.0F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.8F, SKIRT_Y, 9.0F, 1.6F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.8F, hw, SKIRT_Y, 9.0F, 1.6F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 7.2F, 8.8F, 1.2F, clampByte(r + 8), clampByte(g + 6), clampByte(b + 5), a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, -hw + 1.8F, SKIRT_Y, 9.0F, 1.6F, dr, dg, db, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, hw - 1.8F, hw, SKIRT_Y, 9.0F, 1.6F, dr, dg, db, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, hw, 7.2F, 8.8F, 1.2F, dr + 8, dg + 6, db + 5, da));
                     }
-                    if (night && rng.nextFloat() < 0.35F) {
-                        beacon(m, vc, cx, BASE_Y, cz, rx, rz, 0.0F, 4.5F, 0.40F, 240, 172, 92, (int) (125 * pulse));
+                    if (rng.nextFloat() < 0.35F) {
+                        beacons.add(new AmbientBeacon(cx, cz, rx, rz, 0.0F, 4.5F, 0.40F, 240, 172, 92, 125, 0.0F, 1.0F));
                     }
                 }
             }
@@ -240,32 +297,32 @@ public final class HorizonLandmarks {
                     float rx = fz;
                     float rz = -fx;
                     int shade = rng.nextInt(14) - 7;
-                    int r = clampByte(baseR + shade);
-                    int g = clampByte(baseG + shade);
-                    int b = clampByte(baseB + shade + 4);
-                    int a = clampByte(baseA + 6);
+                    int dr = shade;
+                    int dg = shade;
+                    int db = shade + 4;
+                    int da = 6;
 
                     int kind = rng.nextInt(3);
                     if (kind == 0) {
                         // Port shed
                         float hw = 8.0F + rng.nextFloat() * 5.0F;
                         float h = 6.0F + rng.nextFloat() * 4.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, r, g, b, a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, dr, dg, db, da));
                     } else if (kind == 1) {
                         // Stepped container stack
                         float hw = 4.5F + rng.nextFloat() * 3.5F;
                         int tiers = 2 + rng.nextInt(3);
                         for (int t = 0; t < tiers; t++) {
                             float tw = hw * (1.0F - t * 0.14F);
-                            box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -tw, tw, t == 0 ? SKIRT_Y : t * 2.4F, (t + 1) * 2.4F, 1.8F,
-                                clampByte(r + (t % 2) * 8), clampByte(g + (t % 2) * 5), clampByte(b + 2), a);
+                            boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -tw, tw, t == 0 ? SKIRT_Y : t * 2.4F, (t + 1) * 2.4F, 1.8F,
+                                dr + (t % 2) * 8, dg + (t % 2) * 5, db + 2, da));
                         }
                     } else {
                         // Distant gantry frame
                         float hw = 5.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.2F, SKIRT_Y, 15.0F, 1.2F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.2F, hw, SKIRT_Y, 15.0F, 1.2F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw - 3.0F, hw + 4.5F, 12.2F, 13.6F, 1.2F, clampByte(r + 8), clampByte(g + 8), clampByte(b + 8), a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, -hw + 1.2F, SKIRT_Y, 15.0F, 1.2F, dr, dg, db, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, hw - 1.2F, hw, SKIRT_Y, 15.0F, 1.2F, dr, dg, db, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw - 3.0F, hw + 4.5F, 12.2F, 13.6F, 1.2F, dr + 8, dg + 8, db + 8, da));
                     }
                 }
             }
@@ -281,31 +338,36 @@ public final class HorizonLandmarks {
                     float rx = fz;
                     float rz = -fx;
                     int shade = rng.nextInt(14) - 7;
-                    int r = clampByte(baseR + shade);
-                    int g = clampByte(baseG + shade + 2);
-                    int b = clampByte(baseB + shade);
-                    int a = clampByte(baseA - 6);
+                    int dr = shade;
+                    int dg = shade + 2;
+                    int db = shade;
+                    int da = -6;
 
                     // Low rocky ridge / mountain silhouette
                     float hw = 14.0F + rng.nextFloat() * 10.0F;
                     float h = 8.0F + rng.nextFloat() * 11.0F;
-                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h * 0.45F, 2.5F, r, g, b, a);
-                    pyramid(m, vc, cx, BASE_Y, cz, rx, rz, -hw * 0.92F, hw * 0.92F, h * 0.45F, h, clampByte(r + 5), clampByte(g + 5), clampByte(b + 5), a);
+                    boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h * 0.45F, 2.5F, dr, dg, db, da));
+                    pyramids.add(new AmbientPyramid(cx, cz, rx, rz, -hw * 0.92F, hw * 0.92F, h * 0.45F, h, dr + 5, dg + 5, db + 5, da));
 
                     // Sparse utility / transmission tower along the ridge
                     if (rng.nextFloat() < 0.24F) {
                         float u = (rng.nextFloat() - 0.5F) * hw * 0.8F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, u - 0.5F, u + 0.5F, h * 0.5F, h + 6.5F, 0.6F,
-                            clampByte(r - 4), clampByte(g - 4), clampByte(b - 4), a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, u - 2.6F, u + 2.6F, h + 4.8F, h + 5.5F, 0.5F,
-                            clampByte(r - 4), clampByte(g - 4), clampByte(b - 4), a);
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, u - 0.5F, u + 0.5F, h * 0.5F, h + 6.5F, 0.6F,
+                            dr - 4, dg - 4, db - 4, da));
+                        boxes.add(new AmbientBox(cx, cz, rx, rz, fx, fz, u - 2.6F, u + 2.6F, h + 4.8F, h + 5.5F, 0.5F,
+                            dr - 4, dg - 4, db - 4, da));
                     }
                 }
             }
             default -> {
-                // Unknown map ID: no ambient ring
+                return AmbientRing.EMPTY;
             }
         }
+        return new AmbientRing(
+            boxes.toArray(new AmbientBox[0]),
+            pyramids.toArray(new AmbientPyramid[0]),
+            beacons.toArray(new AmbientBeacon[0])
+        );
     }
 
     private static int clampByte(int value) {
@@ -353,7 +415,7 @@ public final class HorizonLandmarks {
                 // Wide concrete dam crest (deep base skirt)
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.55F * s, 1.55F * s, SKIRT_Y, 1.18F * s, 0.28F * s, r, g, b, a);
                 // Spillway notch accent & side buttresses
-                for (float o : new float[]{-1.15F, -0.60F, 0.60F, 1.15F}) {
+                for (float o : DAM_BUTTRESS_OFFSETS) {
                     box(m, vc, cx, by, cz, rx, rz, fx, fz, (o - 0.10F) * s, (o + 0.10F) * s, SKIRT_Y, 1.12F * s, 0.34F * s, ar, ag, ab, a);
                 }
                 // Intake tower silhouette on crest
@@ -424,7 +486,7 @@ public final class HorizonLandmarks {
         float u0, float u1, float y0, float y1, float halfDepth,
         int r, int g, int b, int a
     ) {
-        // Front face facing the camera (-fx, -fz offset)
+        // Front face facing the camera (-fx, -fz offset); pipeline uses .withCull(false)
         float dx = -fx * halfDepth;
         float dz = -fz * halfDepth;
         quad(m, vc,
@@ -432,13 +494,6 @@ public final class HorizonLandmarks {
             cx + rx * u1 + dx, by + y0, cz + rz * u1 + dz,
             cx + rx * u1 + dx, by + y1, cz + rz * u1 + dz,
             cx + rx * u0 + dx, by + y1, cz + rz * u0 + dz,
-            r, g, b, a);
-        // Back face (keeps silhouette solid from any matrix handness)
-        quad(m, vc,
-            cx + rx * u1 + dx, by + y0, cz + rz * u1 + dz,
-            cx + rx * u0 + dx, by + y0, cz + rz * u0 + dz,
-            cx + rx * u0 + dx, by + y1, cz + rz * u0 + dz,
-            cx + rx * u1 + dx, by + y1, cz + rz * u1 + dz,
             r, g, b, a);
     }
 
@@ -451,12 +506,6 @@ public final class HorizonLandmarks {
         quad(m, vc,
             cx + rx * u0, by + y0, cz + rz * u0,
             cx + rx * u1, by + y0, cz + rz * u1,
-            cx + rx * mid, by + y1, cz + rz * mid,
-            cx + rx * mid, by + y1, cz + rz * mid,
-            r, g, b, a);
-        quad(m, vc,
-            cx + rx * u1, by + y0, cz + rz * u1,
-            cx + rx * u0, by + y0, cz + rz * u0,
             cx + rx * mid, by + y1, cz + rz * mid,
             cx + rx * mid, by + y1, cz + rz * mid,
             r, g, b, a);
@@ -473,12 +522,6 @@ public final class HorizonLandmarks {
             cx + rx * (u1 + thick), by + y1, cz + rz * (u1 + thick),
             cx + rx * u1, by + y1, cz + rz * u1,
             r, g, b, a);
-        quad(m, vc,
-            cx + rx * (u0 + thick), by + y0, cz + rz * (u0 + thick),
-            cx + rx * u0, by + y0, cz + rz * u0,
-            cx + rx * u1, by + y1, cz + rz * u1,
-            cx + rx * (u1 + thick), by + y1, cz + rz * (u1 + thick),
-            r, g, b, a);
     }
 
     private static void beacon(
@@ -491,12 +534,6 @@ public final class HorizonLandmarks {
             cx + rx * (u + halfSize), by + y - halfSize, cz + rz * (u + halfSize),
             cx + rx * (u + halfSize), by + y + halfSize, cz + rz * (u + halfSize),
             cx + rx * (u - halfSize), by + y + halfSize, cz + rz * (u - halfSize),
-            r, g, b, a);
-        quad(m, vc,
-            cx + rx * (u + halfSize), by + y - halfSize, cz + rz * (u + halfSize),
-            cx + rx * (u - halfSize), by + y - halfSize, cz + rz * (u - halfSize),
-            cx + rx * (u - halfSize), by + y + halfSize, cz + rz * (u - halfSize),
-            cx + rx * (u + halfSize), by + y + halfSize, cz + rz * (u + halfSize),
             r, g, b, a);
     }
 
@@ -516,7 +553,7 @@ public final class HorizonLandmarks {
 
     private static long raidDayTime(Minecraft minecraft) {
         return minecraft.level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK)
-            .get(Ids.id("raid"))
+            .get(RAID_CLOCK_ID)
             .map(clock -> Math.floorMod(minecraft.level.clockManager().getInstance(clock).totalTicks(), 24000L))
             .orElseGet(() -> Math.floorMod(minecraft.level.getOverworldClockTime(), 24000L));
     }
