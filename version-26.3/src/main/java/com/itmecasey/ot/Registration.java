@@ -28,7 +28,7 @@ final class Registration {
     static void init() {
         BarelyCoreRegistrations.registerAll(Registries.BLOCK, NAMES.stream().map(name -> new Entry<Block>(ModInfo.ID, name, key -> block(name))).toList());
         BarelyCoreRegistrations.registerAll(Registries.ITEM, NAMES.stream().map(name -> new Entry<Item>(ModInfo.ID, name,
-            key -> new BlockItem(block(name), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(name))).useBlockDescriptionPrefix()))).toList());
+            key -> new BlockItem(block(name), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(name))).useBlockDescriptionPrefix().stacksTo(1)))).toList());
         Map<String, Item> keys = new LinkedHashMap<>();
         BarelyCoreRegistrations.registerAll(Registries.ITEM, Keys.NAMES.stream().map(name -> new Entry<Item>(ModInfo.ID, name,
             key -> keys.computeIfAbsent(name, n -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(n))).stacksTo(1))))).toList());

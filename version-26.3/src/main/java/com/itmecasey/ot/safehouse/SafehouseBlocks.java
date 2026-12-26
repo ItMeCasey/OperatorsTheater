@@ -53,6 +53,6 @@ public final class SafehouseBlocks {
         List<String> blocks = Stream.concat(ROOM_BLOCKS.stream(), Plan.models().stream().map(Plan.Model::name)).toList();
         BarelyCoreRegistrations.registerAll(Registries.BLOCK, blocks.stream().map(name -> new Entry<Block>(ModInfo.ID, name, key -> get(name))).toList());
         BarelyCoreRegistrations.registerAll(Registries.ITEM, parts().stream().map(name -> new Entry<Item>(ModInfo.ID, name,
-            key -> ITEMS.computeIfAbsent(name, n -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(n))).stacksTo(SafehouseData.stack(n)))))).toList());
+            key -> ITEMS.computeIfAbsent(name, n -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Ids.id(n))).stacksTo(1))))).toList());
     }
 }
