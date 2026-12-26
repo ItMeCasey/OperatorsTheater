@@ -40,7 +40,10 @@ final class ProgressTabs {
     }
 
     static void init() {
-        Progress.onProgress = payload -> latest = payload;
+        Progress.onProgress = payload -> {
+            latest = payload;
+            TaskRadar.update(payload);
+        };
         if (BarelyCoreMods.isLoaded("oa")) {
             if (BarelyCoreMods.isLoaded("oe")) {
                 add("tasks", Glyph.LIST, 40, ProgressTabs::tasks);

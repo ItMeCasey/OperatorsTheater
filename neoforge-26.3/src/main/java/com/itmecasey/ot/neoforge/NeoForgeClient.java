@@ -2,9 +2,13 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.client.OtClient;
+import com.itmecasey.ot.client.RaidInteract;
 import com.itmecasey.ot.client.RaidMenu;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.neoforged.neoforge.client.event.InputEvent; // core-bypass: Core cannot intercept the mouse wheel for the raid interact menu
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent; // core-bypass: Core cannot hide vanilla HUD layers
 import net.neoforged.neoforge.client.event.ScreenEvent; // core-bypass: Core has nothing that replaces the game's own screens
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers; // core-bypass: Core cannot hide vanilla HUD layers
 import com.itmecasey.ot.client.RaidView;
 import com.itmecasey.ot.client.WatchView;
 import com.itmecasey.ot.client.SkyView;
@@ -52,6 +56,31 @@ final class NeoForgeClient {
         NeoForge.EVENT_BUS.addListener(RenderNameTagEvent.DoRender.class, event -> {
             var type = event.getEntityRenderState().entityType;
             if ((RaidView.inRaid() || WatchView.watching()) && (type == EntityTypes.PLAYER || type == EntityTypes.MANNEQUIN)) {
+                event.setCanceled(true);
+            }
+        });
+        // hide vanilla HUD chrome inside Raid worlds only (replaced by RaidHotbar + contextual RaidInteract/TaskRadar)
+        // core-bypass: Core cannot hide vanilla HUD layers
+        NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, event -> {
+            if (!RaidWorld.current()) {
+                return;
+            }
+            var layer = event.getName();
+            if (layer.equals(VanillaGuiLayers.PLAYER_HEALTH)
+                || layer.equals(VanillaGuiLayers.FOOD_LEVEL)
+                || layer.equals(VanillaGuiLayers.ARMOR_LEVEL)
+                || layer.equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR_BACKGROUND)
+                || layer.equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR)
+                || layer.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
+                || layer.equals(VanillaGuiLayers.HOTBAR)
+                || layer.equals(VanillaGuiLayers.CROSSHAIR)) {
+                event.setCanceled(true);
+            }
+        });
+        // scroll wheel cycles contextual interaction menu options without swapping the hotbar slot
+        // core-bypass: Core cannot intercept the mouse wheel for the raid interact menu
+        NeoForge.EVENT_BUS.addListener(InputEvent.MouseScrollingEvent.class, event -> {
+            if (RaidWorld.current() && RaidInteract.onScroll(event.getScrollDeltaY())) {
                 event.setCanceled(true);
             }
         });

@@ -1,0 +1,397 @@
+package com.itmecasey.ot.client;
+
+import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import com.itmecasey.ot.RaidWorld;
+import com.itmecasey.ot.block.LockedDoorBlock;
+import com.itmecasey.ot.raid.TakeLootPayload;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DropperBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Contextual reticle and Tarkov-style floating interaction menu for Raid worlds.
+ * Replaces the vanilla crosshair: shows nothing when looking at nothing interactable.
+ */
+public final class RaidInteract {
+    private static final double REACH = 4.0;
+    private static final int BACK = 0xCC101210;
+    private static final int BORDER = 0xFF3A3E3A;
+    private static final int AMBER = 0xFFE8B45A;
+    private static final int WHITE = 0xFFF2F2EE;
+    private static final int MUTED = 0xFF7B8078;
+    private static final int ROW_H = 13;
+    private static final int PAD_X = 6;
+    private static final int MIN_W = 68;
+
+    private record Action(Component label, boolean enabled, Runnable execute) {
+    }
+
+    private static Component targetTitle = Component.empty();
+    private static List<Action> actions = List.of();
+    private static int selected;
+    private static String lastTargetKey = "";
+
+    private RaidInteract() {
+    }
+
+    public static boolean hasTarget() {
+        return !actions.isEmpty();
+    }
+
+    static void clear() {
+        actions = List.of();
+        targetTitle = Component.empty();
+        selected = 0;
+        lastTargetKey = "";
+    }
+
+    static void tick(Minecraft mc) {
+        if (!RaidWorld.current() || mc.player == null || mc.level == null || mc.gui.screen() != null || mc.gui.hud.isHidden()) {
+            clear();
+            return;
+        }
+        LocalPlayer player = mc.player;
+        Level level = mc.level;
+
+        Vec3 eye = player.getEyePosition(1.0f);
+        Vec3 look = player.getViewVector(1.0f);
+        Vec3 end = eye.add(look.scale(REACH));
+
+        // 1. Check nearby loose-loot ItemEntity along the look ray (closest hit wins vs block)
+        ItemEntity hitItem = pickItemEntity(level, player, eye, end);
+        HitResult blockHit = player.pick(REACH, 1.0f, false);
+        double blockDistSqr = blockHit.getType() == HitResult.Type.BLOCK
+            ? blockHit.getLocation().distanceToSqr(eye)
+            : Double.MAX_VALUE;
+
+        if (hitItem != null) {
+            double itemDistSqr = hitItem.getBoundingBox().getCenter().distanceToSqr(eye);
+            if (itemDistSqr <= blockDistSqr) {
+                String key = "item:" + hitItem.getId();
+                if (!key.equals(lastTargetKey)) {
+                    selected = 0;
+                    lastTargetKey = key;
+                }
+                int id = hitItem.getId();
+                ItemStack stack = hitItem.getItem();
+                Component name = stack.getHoverName();
+                targetTitle = stack.getCount() > 1
+                    ? name.copy().append(" x" + stack.getCount())
+                    : name;
+                actions = List.of(new Action(
+                    Component.translatable("gui.ot.interact.take"),
+                    true,
+                    () -> BarelyCorePayloads.sendToServer(new TakeLootPayload(id))
+                ));
+                clampSelection();
+                return;
+            }
+        }
+
+        // 2. Check looked-at block
+        if (blockHit instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = bhr.getBlockPos();
+            BlockState state = level.getBlockState(pos);
+            List<Action> found = new ArrayList<>();
+            Component title = buildBlockActions(mc, player, level, pos, state, bhr, found);
+            if (!found.isEmpty()) {
+                String key = "block:" + pos.asLong() + ":" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                if (!key.equals(lastTargetKey)) {
+                    selected = 0;
+                    lastTargetKey = key;
+                }
+                targetTitle = title;
+                actions = found;
+                clampSelection();
+                return;
+            }
+        }
+
+        clear();
+    }
+
+    private static ItemEntity pickItemEntity(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
+        AABB search = new AABB(eye, end).inflate(0.6);
+        ItemEntity best = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        for (Entity entity : level.getEntities(player, search, e -> e instanceof ItemEntity && e.isAlive())) {
+            AABB box = entity.getBoundingBox().inflate(0.28);
+            var clip = box.clip(eye, end);
+            if (clip.isPresent()) {
+                double d = clip.get().distanceToSqr(eye);
+                if (d < bestDistSqr) {
+                    bestDistSqr = d;
+                    best = (ItemEntity) entity;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static Component buildBlockActions(Minecraft mc, LocalPlayer player, Level level, BlockPos pos,
+                                               BlockState state, BlockHitResult hit, List<Action> out) {
+        Block block = state.getBlock();
+        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        String ns = id.getNamespace();
+        String path = id.getPath().toLowerCase(Locale.ROOT);
+        Runnable useBlock = () -> {
+            if (mc.gameMode != null && mc.player != null) {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+                mc.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            }
+        };
+
+        // OT Locked door
+        if (block instanceof LockedDoorBlock) {
+            boolean open = state.getValue(DoorBlock.OPEN);
+            if (open) {
+                out.add(new Action(Component.translatable("gui.ot.interact.close"), true, useBlock));
+            } else {
+                ItemStack matchingKey = findKey(player.getInventory(), RaidView.currentMap());
+                if (!matchingKey.isEmpty()) {
+                    out.add(new Action(Component.translatable("gui.ot.interact.unlock"), true, useBlock));
+                } else {
+                    Component label = Component.translatable("gui.ot.interact.locked", expectedKeyLabel(RaidView.currentMap()));
+                    out.add(new Action(label, false, () -> {}));
+                }
+            }
+            return block.getName();
+        }
+
+        // Standard doors, trapdoors, fence gates
+        if (block instanceof DoorBlock) {
+            boolean open = state.getValue(DoorBlock.OPEN);
+            out.add(new Action(Component.translatable(open ? "gui.ot.interact.close" : "gui.ot.interact.open"), true, useBlock));
+            return block.getName();
+        }
+        if (block instanceof TrapDoorBlock) {
+            boolean open = state.getValue(TrapDoorBlock.OPEN);
+            out.add(new Action(Component.translatable(open ? "gui.ot.interact.close" : "gui.ot.interact.open"), true, useBlock));
+            return block.getName();
+        }
+        if (block instanceof FenceGateBlock) {
+            boolean open = state.getValue(FenceGateBlock.OPEN);
+            out.add(new Action(Component.translatable(open ? "gui.ot.interact.close" : "gui.ot.interact.open"), true, useBlock));
+            return block.getName();
+        }
+
+        // Levers
+        if (block instanceof LeverBlock) {
+            boolean powered = state.getValue(LeverBlock.POWERED);
+            out.add(new Action(Component.translatable(powered ? "gui.ot.interact.flip" : "gui.ot.interact.pull"), true, useBlock));
+            return block.getName();
+        }
+
+        // OE searchable containers
+        if (isOeContainer(ns, path, level, pos)) {
+            out.add(new Action(Component.translatable("gui.ot.interact.search"), true, useBlock));
+            return block.getName();
+        }
+
+        // Vanilla / generic containers
+        if (isContainer(block, level.getBlockEntity(pos))) {
+            out.add(new Action(Component.translatable("gui.ot.interact.open"), true, useBlock));
+            return block.getName();
+        }
+
+        // Raid Terminal / Trader Radio / Telephone / Gunsmith Workbench / Safehouse stations
+        if (isStation(ns, path)) {
+            out.add(new Action(Component.translatable("gui.ot.interact.use"), true, useBlock));
+            return block.getName();
+        }
+
+        return Component.empty();
+    }
+
+    private static boolean isOeContainer(String ns, String path, Level level, BlockPos pos) {
+        if (ns.equals("oe")) {
+            return path.contains("crate") || path.contains("shelf") || path.contains("find")
+                || path.contains("cache") || path.contains("box") || path.contains("locker")
+                || path.contains("bag") || path.contains("safe") || path.contains("case")
+                || path.contains("stash") || path.contains("trunk");
+        }
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be != null) {
+            Identifier beId = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
+            if (beId != null && beId.getNamespace().equals("oe")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isContainer(Block block, BlockEntity be) {
+        if (block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof ShulkerBoxBlock
+            || block instanceof AbstractFurnaceBlock || block instanceof DispenserBlock
+            || block instanceof DropperBlock || block instanceof HopperBlock) {
+            return true;
+        }
+        return be instanceof Container;
+    }
+
+    private static boolean isStation(String ns, String path) {
+        if (ns.equals("ot") && (path.equals("raid_terminal") || path.startsWith("safehouse_"))) {
+            return true;
+        }
+        if (ns.equals("oe") && (path.contains("radio") || path.contains("desk") || path.contains("telephone"))) {
+            return true;
+        }
+        if (ns.equals("oa") && path.contains("workbench")) {
+            return true;
+        }
+        return path.equals("raid_terminal") || path.contains("trader_radio") || path.contains("telephone")
+            || path.contains("gunsmith_workbench");
+    }
+
+    private static ItemStack findKey(Inventory inv, String currentMap) {
+        String mapPath = "";
+        if (!currentMap.isEmpty()) {
+            int colon = currentMap.indexOf(':');
+            mapPath = colon >= 0 ? currentMap.substring(colon + 1) : currentMap;
+        }
+        ItemStack fallback = ItemStack.EMPTY;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (id.getNamespace().equals("ot") && id.getPath().startsWith("key_")) {
+                if (!mapPath.isEmpty() && id.getPath().startsWith("key_" + mapPath + "_")) {
+                    return stack;
+                }
+                if (fallback.isEmpty()) {
+                    fallback = stack;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private static Component expectedKeyLabel(String currentMap) {
+        if (!currentMap.isEmpty()) {
+            int colon = currentMap.indexOf(':');
+            String path = colon >= 0 ? currentMap.substring(colon + 1) : currentMap;
+            String pretty = path.replace('_', ' ');
+            if (!pretty.isEmpty()) {
+                return Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1) + " Key");
+            }
+        }
+        return Component.translatable("gui.ot.way.needs_key");
+    }
+
+    private static void clampSelection() {
+        if (actions.isEmpty()) {
+            selected = 0;
+        } else {
+            selected = Math.clamp(selected, 0, actions.size() - 1);
+        }
+    }
+
+    /** Cycles the interact menu selection when 2+ options are available. Returns true if consumed. */
+    public static boolean onScroll(double deltaY) {
+        if (!RaidWorld.current() || actions.size() < 2 || deltaY == 0.0) {
+            return false;
+        }
+        int step = deltaY > 0 ? -1 : 1;
+        selected = Math.floorMod(selected + step, actions.size());
+        return true;
+    }
+
+    static void press(Minecraft mc) {
+        if (!RaidWorld.current() || mc.gui.screen() != null || actions.isEmpty()) {
+            return;
+        }
+        clampSelection();
+        Action action = actions.get(selected);
+        if (action.enabled()) {
+            action.execute().run();
+        }
+    }
+
+    static void draw(Canvas canvas, float partialTick) {
+        if (!RaidWorld.current() || actions.isEmpty()) {
+            return;
+        }
+        int cx = canvas.raw().guiWidth() / 2;
+        int cy = canvas.raw().guiHeight() / 2;
+
+        // Crisp center dot + subtle corner brackets
+        canvas.fill(cx - 1, cy - 1, cx + 1, cy + 1, AMBER);
+        int b = 6;
+        int t = 3;
+        canvas.fill(cx - b, cy - b, cx - b + t, cy - b + 1, BORDER);
+        canvas.fill(cx - b, cy - b, cx - b + 1, cy - b + t, BORDER);
+        canvas.fill(cx + b - t, cy - b, cx + b, cy - b + 1, BORDER);
+        canvas.fill(cx + b - 1, cy - b, cx + b, cy - b + t, BORDER);
+        canvas.fill(cx - b, cy + b - 1, cx - b + t, cy + b, BORDER);
+        canvas.fill(cx - b, cy + b - t, cx - b + 1, cy + b, BORDER);
+        canvas.fill(cx + b - t, cy + b - 1, cx + b, cy + b, BORDER);
+        canvas.fill(cx + b - 1, cy + b - t, cx + b, cy + b, BORDER);
+
+        // Compute compact floating menu dimensions
+        int width = Math.max(MIN_W, canvas.textWidth(targetTitle) + PAD_X * 2);
+        for (Action action : actions) {
+            width = Math.max(width, canvas.textWidth(action.label()) + PAD_X * 2 + 4);
+        }
+        int headerH = 12;
+        int totalH = headerH + actions.size() * ROW_H + 2;
+        int mx = cx + 12;
+        int my = cy - totalH / 2;
+
+        // Backing + border
+        canvas.fill(mx, my, mx + width, my + totalH, BACK);
+        canvas.outline(mx, my, width, totalH, BORDER);
+
+        // Target title header
+        canvas.text(targetTitle, mx + PAD_X, my + 2, MUTED);
+        canvas.fill(mx + 1, my + headerH - 1, mx + width - 1, my + headerH, 0xFF282C28);
+
+        // Action rows
+        int ry = my + headerH + 1;
+        for (int i = 0; i < actions.size(); i++) {
+            Action action = actions.get(i);
+            boolean isSelected = i == selected;
+            if (isSelected) {
+                canvas.fill(mx + 1, ry, mx + width - 1, ry + ROW_H, 0x44E8B45A);
+                canvas.fill(mx + 1, ry, mx + 3, ry + ROW_H, AMBER);
+            }
+            int color = !action.enabled() ? MUTED : isSelected ? AMBER : WHITE;
+            canvas.text(action.label(), mx + PAD_X + (isSelected ? 2 : 0), ry + 3, color);
+            ry += ROW_H;
+        }
+    }
+}

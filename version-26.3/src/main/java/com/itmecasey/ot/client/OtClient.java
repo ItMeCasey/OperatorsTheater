@@ -95,6 +95,15 @@ public final class OtClient {
         BarelyCoreClient.tick(RaidView::tick);
         BarelyCoreClient.clientLeave(RaidView::clear);
         BarelyCoreClient.hudLayer(Ids.id("raid"), RaidView::draw);
+        // core-bypass: the key that BarelyCoreClient.keyMapping takes
+        BarelyCoreClient.keyMapping(new KeyMapping("key.ot.interact", InputConstants.KEY_F, KEYS), RaidInteract::press);
+        BarelyCoreClient.tick(RaidInteract::tick);
+        BarelyCoreClient.clientLeave(RaidInteract::clear);
+        BarelyCoreClient.hudLayer(Ids.id("interact"), RaidInteract::draw);
+        BarelyCoreClient.hudLayer(Ids.id("hotbar"), RaidHotbar::draw);
+        BarelyCoreClient.tick(TaskRadar::tick);
+        BarelyCoreClient.clientLeave(TaskRadar::clear);
+        BarelyCoreClient.hudLayer(Ids.id("radar"), TaskRadar::draw);
         BarelyCoreClient.clientLeave(SquadView::clear);
         BarelyCoreClient.hudLayer(Ids.id("squad"), SquadView::draw);
     }

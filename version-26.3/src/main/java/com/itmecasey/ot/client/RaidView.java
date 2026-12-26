@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.ot.raid.RaidPayload;
 import com.itmecasey.ot.raid.RaidPayload.State;
 import com.itmecasey.ot.raid.RaidPayload.Way;
+import com.itmecasey.ot.raid.RaidTap;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,27 +13,27 @@ import net.minecraft.resources.Identifier;
 
 /** Time left and the ways out, for a few seconds after the raid key; and how long until the player is out, always. */
 public final class RaidView {
-    private static final int SHOWN = 100;
     private static final int WIDTH = 170;
     private static final int WHITE = 0xFFF2F2EE;
     private static final int MUTED = 0xFFB4B8B0;
     private static final int GREEN = 0xFF9BD17A;
     private static final int AMBER = 0xFFE8B45A;
     private static final int RED = 0xFFE0634A;
-    private static final int BACK = 0xB4101210;
+    private static final int BACK = 0xCC101210;
+    private static final int BORDER = 0xFF3A3E3A;
 
     private static RaidPayload now = RaidPayload.OVER;
     private static int ticksLeft;
     private static int leaveTicks;
     private static int leaveTotal;
-    private static int show;
+    private static final RaidTap tap = new RaidTap();
 
     private RaidView() {
     }
 
     static void update(RaidPayload payload) {
         if (now.ticksLeft() < 0 && payload.ticksLeft() >= 0) {
-            show = SHOWN;
+            tap.enterRaid();
         }
         if (!payload.leaving().equals(now.leaving())) {
             leaveTotal = payload.leaveTicks();
@@ -47,9 +48,14 @@ public final class RaidView {
         return now.ticksLeft() >= 0;
     }
 
+    /** Current raid map id string, or empty if not in a raid. */
+    public static String currentMap() {
+        return inRaid() ? now.map() : "";
+    }
+
     static void clear() {
         now = RaidPayload.OVER;
-        show = 0;
+        tap.clear();
     }
 
     static void tick(Minecraft minecraft) {
@@ -58,12 +64,12 @@ public final class RaidView {
         }
         ticksLeft = Math.max(0, ticksLeft - 1);
         leaveTicks = Math.max(0, leaveTicks - 1);
-        show = Math.max(0, show - 1);
+        tap.tick();
     }
 
     static void press(Minecraft minecraft) {
         if (now.ticksLeft() >= 0) {
-            show = SHOWN;
+            tap.press();
         }
     }
 
@@ -90,16 +96,35 @@ public final class RaidView {
             return;
         }
         int width = canvas.raw().guiWidth();
-        if (show > 0) {
-            list(canvas, width - WIDTH - 8, 8);
+        if (tap.showing()) {
+            if (tap.showExtracts()) {
+                list(canvas, width - WIDTH - 8, 8);
+            } else {
+                compactTime(canvas, width - 8, 8);
+            }
         }
         if (!now.leaving().isEmpty()) {
             leaving(canvas, width / 2, canvas.raw().guiHeight() / 2 + 34);
         }
     }
 
+    private static void compactTime(Canvas canvas, int right, int y) {
+        Component map = mapName(now.map());
+        Component time = Component.literal(String.format(Locale.ROOT, "%d:%02d", ticksLeft / 1200, ticksLeft / 20 % 60));
+        int w = Math.max(92, canvas.textWidth(map) + canvas.textWidth(time) + 22);
+        int x = right - w;
+        canvas.fill(x, y, x + w, y + 18, BACK);
+        canvas.outline(x, y, w, 18, BORDER);
+        canvas.fill(x, y, x + 2, y + 18, ticksLeft < 5 * 1200 ? RED : AMBER);
+        canvas.text(map, x + 6, y + 5, MUTED);
+        canvas.text(time, x + w - 6 - canvas.textWidth(time), y + 5, ticksLeft < 5 * 1200 ? RED : WHITE);
+    }
+
     private static void list(Canvas canvas, int x, int y) {
-        canvas.fill(x, y, x + WIDTH, y + 20 + now.ways().size() * 12, BACK);
+        int h = 20 + now.ways().size() * 12;
+        canvas.fill(x, y, x + WIDTH, y + h, BACK);
+        canvas.outline(x, y, WIDTH, h, BORDER);
+        canvas.fill(x, y, x + 2, y + h, AMBER);
         canvas.text(mapName(now.map()), x + 6, y + 5, MUTED);
         Component time = Component.literal(String.format(Locale.ROOT, "%d:%02d", ticksLeft / 1200, ticksLeft / 20 % 60));
         canvas.text(time, x + WIDTH - 6 - canvas.textWidth(time), y + 5, ticksLeft < 5 * 1200 ? RED : WHITE);
