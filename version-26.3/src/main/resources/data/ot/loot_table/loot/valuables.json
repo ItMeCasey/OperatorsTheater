@@ -10,7 +10,7 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "minecraft:emerald",
+     "name": "oe:note",
      "weight": 12,
      "modifier": {
       "type": "minecraft:set_count",
@@ -23,7 +23,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:gold_nugget",
+     "name": "oe:coin",
      "weight": 10,
      "modifier": {
       "type": "minecraft:set_count",
@@ -36,7 +36,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:gold_ingot",
+     "name": "oe:gold_bar",
      "weight": 5,
      "modifier": {
       "type": "minecraft:set_count",
@@ -49,22 +49,22 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:diamond",
+     "name": "oe:gemstone",
      "weight": 1
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:clock",
+     "name": "oe:wristwatch",
      "weight": 3
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:compass",
+     "name": "oe:marked_map",
      "weight": 3
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:map",
+     "name": "ot:route_map",
      "weight": 3
     }
    ]

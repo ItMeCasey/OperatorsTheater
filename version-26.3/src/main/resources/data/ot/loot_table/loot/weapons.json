@@ -10,7 +10,7 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "minecraft:arrow",
+     "name": "oa:round_9_fmj",
      "weight": 12,
      "modifier": {
       "type": "minecraft:set_count",
@@ -23,7 +23,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:gunpowder",
+     "name": "ot:shell_casings",
      "weight": 8,
      "modifier": {
       "type": "minecraft:set_count",
@@ -36,32 +36,32 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_sword",
+     "name": "oa:knife_combat",
      "weight": 2
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_axe",
+     "name": "oa:tomahawk",
      "weight": 2
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:crossbow",
+     "name": "oa:flare_gun",
      "weight": 2
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:shield",
+     "name": "oa:plate_steel",
      "weight": 2
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_helmet",
+     "name": "oa:steel_helmet",
      "weight": 1
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_chestplate",
+     "name": "oa:soft_vest",
      "weight": 1
     }
    ]

@@ -1324,7 +1324,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:bread",
+          "name": "oi:bread_loaf",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -1337,7 +1337,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:cooked_beef",
+          "name": "oi:beef_jerky",
           "weight": 2
         }
       ]
@@ -1351,7 +1351,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
+          "name": "oe:note",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -1364,7 +1364,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_nugget",
+          "name": "oe:coin",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {

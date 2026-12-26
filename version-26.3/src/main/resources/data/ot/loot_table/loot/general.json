@@ -10,7 +10,7 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "minecraft:bread",
+     "name": "oi:bread_loaf",
      "weight": 12,
      "modifier": {
       "type": "minecraft:set_count",
@@ -23,7 +23,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:cooked_beef",
+     "name": "oi:beef_jerky",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -36,7 +36,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:baked_potato",
+     "name": "oi:canned_beans",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -49,7 +49,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:apple",
+     "name": "oi:canned_peaches",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -62,7 +62,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:torch",
+     "name": "oe:matches",
      "weight": 8,
      "modifier": {
       "type": "minecraft:set_count",
@@ -75,7 +75,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:string",
+     "name": "ot:rope",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -88,7 +88,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:paper",
+     "name": "oe:paperback",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -101,7 +101,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_nugget",
+     "name": "ot:bolts",
      "weight": 10,
      "modifier": {
       "type": "minecraft:set_count",
@@ -114,7 +114,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:iron_ingot",
+     "name": "ot:steel_plate",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -127,7 +127,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:copper_ingot",
+     "name": "ot:copper_wire",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -140,7 +140,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:redstone",
+     "name": "oe:batteries",
      "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
@@ -153,7 +153,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:coal",
+     "name": "ot:coal_sack",
      "weight": 6,
      "modifier": {
       "type": "minecraft:set_count",
@@ -166,7 +166,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:glass_bottle",
+     "name": "oi:water_bottle",
      "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
@@ -179,7 +179,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:leather",
+     "name": "ot:canvas",
      "weight": 3,
      "modifier": {
       "type": "minecraft:set_count",

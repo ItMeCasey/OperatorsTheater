@@ -2116,7 +2116,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
+          "name": "oe:note",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -2129,7 +2129,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_ingot",
+          "name": "oe:gold_bar",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -2142,7 +2142,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_ingot",
+          "name": "ot:steel_plate",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -2155,12 +2155,12 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:diamond",
+          "name": "oe:gemstone",
           "weight": 1
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:clock",
+          "name": "oe:wristwatch",
           "weight": 1
         }
       ]
@@ -2174,7 +2174,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:cooked_beef",
+          "name": "oi:beef_jerky",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -2187,7 +2187,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_carrot",
+          "name": "oi:painkillers",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {

@@ -6,17 +6,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_axe",
+          "name": "ot:wrench",
           "weight": 2
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_shovel",
+          "name": "ot:hacksaw",
           "weight": 1
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:stone_axe",
+          "name": "ot:pliers",
           "weight": 2
         }
       ]
@@ -30,12 +30,12 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:bread",
+          "name": "oi:bread_loaf",
           "weight": 3
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:baked_potato",
+          "name": "oi:canned_beans",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -48,7 +48,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:rotten_flesh",
+          "name": "oe:cigarettes",
           "weight": 1
         }
       ]
@@ -62,12 +62,12 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
+          "name": "oe:note",
           "weight": 2
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_nugget",
+          "name": "ot:bolts",
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
