@@ -150,6 +150,7 @@ public final class RaidHost {
                 raid.members.remove(id);
             }
         }
+        raid.initDeploySync();
         RAIDS.put(raid.id, raid);
         RaidEvents.started(raid.id, raid.map);
         raid.bring();
@@ -212,6 +213,13 @@ public final class RaidHost {
         Watch.end(player);
         // home, as after any death
         UNSETTLED.add(player.getUUID());
+    }
+
+    static void ready(RaidReadyPayload payload, ServerPlayer player) {
+        Raid raid = raidOf(player.getUUID());
+        if (raid != null && player.level() == raid.level) {
+            raid.memberReady(player);
+        }
     }
 
     static void watchAction(WatchAction action, ServerPlayer player) {
@@ -321,6 +329,7 @@ public final class RaidHost {
         Vault.of(server).lose(server, member.id);
         RaidEvents.died(member.id, raid.map);
         if (player != null) {
+            clearFrozenState(player);
             player.closeContainer();
             UNSETTLED.add(member.id);
         }
@@ -334,6 +343,11 @@ public final class RaidHost {
     /** A player gave the raid up from its menu. */
     static void abandon(LeaveRaid action, ServerPlayer player) {
         Raid raid = raidOf(player.getUUID());
+        if (raid != null && raid.frozen()) {
+            clearFrozenState(player);
+            raid.memberDisconnected(player.getUUID());
+            return;
+        }
         if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
             missing(raid, raid.members.get(player.getUUID()));
             BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
@@ -373,6 +387,7 @@ public final class RaidHost {
         }
         member.done = true;
         member.fate = SquadPayload.State.OUT;
+        clearFrozenState(player);
         player.closeContainer();
         Vault vault = Vault.of(raid.level.getServer());
         BarelyCorePayloads.sendToPlayer(player, after(raid, member, player, AfterPayload.Outcome.EXTRACTED, Component.empty(), Component.empty()));
@@ -469,6 +484,11 @@ public final class RaidHost {
             }
         }
         Raid raid = raidOf(player.getUUID());
+        if (raid != null && raid.frozen()) {
+            clearFrozenState(player);
+            raid.memberDisconnected(player.getUUID());
+            return;
+        }
         if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
             Member member = raid.members.get(player.getUUID());
             member.in = null;
@@ -624,7 +644,19 @@ public final class RaidHost {
 
     /** Whether the map lets one player hurt another. A body that stands in for a player counts as them. */
     public static boolean mayHurt(@Nullable Entity attacker, Entity target) {
+        if (attacker instanceof ServerPlayer fromPlayer) {
+            Raid attackerRaid = raidOf(fromPlayer.getUUID());
+            if (attackerRaid != null && attackerRaid.frozen()) {
+                return false;
+            }
+        }
         UUID other = target instanceof ServerPlayer player ? player.getUUID() : Bodies.of(target) instanceof Bodies.Body body ? body.owner() : null;
+        if (other != null) {
+            Raid targetRaid = raidOf(other);
+            if (targetRaid != null && targetRaid.frozen()) {
+                return false;
+            }
+        }
         if (other == null || !(attacker instanceof ServerPlayer from) || from.getUUID().equals(other)) {
             return true;
         }
@@ -634,6 +666,13 @@ public final class RaidHost {
             return true;
         }
         return a.squad == raid.members.get(other).squad ? raid.settings.friendlyFire() : raid.settings.pvp();
+    }
+
+    private static void clearFrozenState(ServerPlayer player) {
+        if (player.getAbilities().invulnerable && !player.isCreative() && !player.isSpectator()) {
+            player.getAbilities().invulnerable = false;
+            player.onUpdateAbilities();
+        }
     }
 
     /** As if the server had crashed. For tests. */
@@ -660,6 +699,7 @@ public final class RaidHost {
                 ServerPlayer player = member.done ? null : server.getPlayerList().getPlayer(member.id);
                 // the owner of their own world stays in the raid on disk, and is missing when they open it again
                 if (player != null && player.isAlive() && !owner(player)) {
+                    clearFrozenState(player);
                     player.closeContainer();
                     settle(player);
                 }

@@ -5,41 +5,83 @@ import com.itmecasey.barelycore.api.client.screen.CoreScreen;
 import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
-import com.itmecasey.ot.raid.RaidClock;
+import com.itmecasey.ot.ModInfo;
+import com.itmecasey.ot.raid.RaidTime;
 import com.itmecasey.ot.raid.TerminalAction;
 import com.itmecasey.ot.raid.TerminalAction.Kind;
 import com.itmecasey.ot.raid.TerminalPayload;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
-/** Pick a map, gather a squad, get ready. The server decides everything; this shows what it last said. */
+/**
+ * Interactive region map deploy terminal. Click a tactical pin on the Varga region map,
+ * choose a time-of-day preset, manage squad members, and deploy.
+ * Designed to fit cleanly inside 640x360 (1920x1080 at GUI scale 3).
+ */
 public final class TerminalScreen extends CoreScreen {
-    private static final int WIDTH = 400;
-    private static final int HEIGHT = 216;
-    private static final int TOP = 32;
-    private static final int BOTTOM = HEIGHT - 8;
-    private static final int MAPS_WIDTH = 108;
-    private static final int INFO = 8 + MAPS_WIDTH + 10;
-    private static final int INFO_WIDTH = 104;
-    private static final int PEOPLE = INFO + INFO_WIDTH + 10;
-    private static final int PEOPLE_WIDTH = WIDTH - 8 - PEOPLE;
-    private static final int SQUAD_HEIGHT = 5 * RowList.ROW + 2;
-    private static final int OTHERS_TOP = TOP + SQUAD_HEIGHT + 16;
+    private static final int WIDTH = 560;
+    private static final int HEIGHT = 324;
+
+    private static final int MAP_X = 8;
+    private static final int MAP_Y = 26;
+    private static final int MAP_W = 352;
+    private static final int MAP_H = 198; // exact 16:9 matching 1344x756 artwork
+    private static final String MAP_TEXTURE = "textures/gui/varga_region_map.png";
+    private static final Identifier MAP_TEXTURE_ID = Identifier.fromNamespaceAndPath(ModInfo.ID, MAP_TEXTURE);
+
+    private static final int TIME_LABEL_Y = MAP_Y + MAP_H + 5;
+    private static final int TIME_Y = TIME_LABEL_Y + 11;
+    private static final int UTIL_Y = TIME_Y + TextButton.HEIGHT + 6;
+    private static final int DEPLOY_Y = UTIL_Y + TextButton.HEIGHT + 6;
+
+    private static final int RIGHT_X = MAP_X + MAP_W + 8;
+    private static final int RIGHT_W = WIDTH - 8 - RIGHT_X;
+    private static final int SQUAD_HEADER_Y = 125;
+    private static final int SQUAD_Y = SQUAD_HEADER_Y + 11;
+    private static final int SQUAD_H = 66;
+    private static final int PLAYERS_HEADER_Y = SQUAD_Y + SQUAD_H + 5;
+    private static final int PLAYERS_Y = PLAYERS_HEADER_Y + 11;
+    private static final int PLAYERS_H = 68;
+
+    private static final int AMBER = 0xFFE8B45A;
+    private static final int AMBER_DIM = 0xAA8F6E35;
+    private static final int SLATE_BG = 0xFF121619;
+    private static final int SLATE_GRID = 0xFF1E252A;
+    private static final int SLATE_BORDER = 0xFF3A434A;
+    private static final int PIN_IDLE = 0xFFD0D8DC;
+    private static final int PIN_LOCKED = 0xFF566068;
+    private static final int PIN_BACK = 0xCC101417;
+
+    private static final int PIN_HIT_RADIUS = 14;
+
+    private record Pin(String path, float u, float v) {
+    }
+
+    private static final List<Pin> PINS = List.of(
+        new Pin("quarry", 0.17f, 0.25f),
+        new Pin("dam", 0.42f, 0.23f),
+        new Pin("factory", 0.21f, 0.65f),
+        new Pin("old_town", 0.52f, 0.50f),
+        new Pin("metro", 0.52f, 0.84f),
+        new Pin("harbor", 0.79f, 0.58f));
 
     private TerminalPayload now;
     private TextButton ready;
     private TextButton leave;
-    private TextButton day;
-    private TextButton night;
+    private TextButton[] timeButtons;
     private TextButton insure;
     private TextButton claim;
     private TextButton scav;
-    private static final String NIGHT = "@night";
+    private TextButton safehouse;
+    private Boolean mapTextureExists;
 
     public TerminalScreen(TerminalPayload now) {
         super(Component.translatable("block.ot.raid_terminal"), WIDTH, HEIGHT);
@@ -72,70 +114,126 @@ public final class TerminalScreen extends CoreScreen {
     }
 
     private MapInfo picked() {
-        return now.maps().stream().filter(map -> map.id().equals(pickedMap())).findFirst().orElse(null);
+        String id = pickedMap();
+        return now.maps().stream().filter(map -> map.id().equals(id)).findFirst().orElse(null);
+    }
+
+    private MapInfo mapByPath(String path) {
+        return now.maps().stream().filter(map -> mapPath(map.id()).equals(path)).findFirst().orElse(null);
+    }
+
+    private static String mapPath(String fullId) {
+        int colon = fullId.indexOf(':');
+        return colon >= 0 ? fullId.substring(colon + 1) : fullId;
     }
 
     private String pickedMap() {
-        return atNight() ? now.picked().substring(0, now.picked().length() - NIGHT.length()) : now.picked();
+        return RaidTime.stripSuffix(now.picked());
     }
 
-    private boolean atNight() {
-        return now.picked().endsWith(NIGHT);
+    private RaidTime selectedTime() {
+        return RaidTime.fromKey(now.picked());
     }
 
-    private void pick(String map, boolean night) {
-        send(new TerminalAction(Kind.PICK, night ? map + NIGHT : map, me()));
+    private void pick(String map, RaidTime time) {
+        if (map == null || map.isEmpty()) {
+            return;
+        }
+        send(new TerminalAction(Kind.PICK, RaidTime.withTime(map, time), me()));
     }
 
     private static void send(TerminalAction action) {
         BarelyCorePayloads.sendToServer(action);
     }
 
+    private boolean hasMapTexture() {
+        if (mapTextureExists == null) {
+            mapTextureExists = Minecraft.getInstance().getResourceManager().getResource(MAP_TEXTURE_ID).isPresent();
+        }
+        return mapTextureExists;
+    }
+
     @Override
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        // above the scav run, the policy and the claim
-        addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 4 * TextButton.HEIGHT - 12, MAPS_WIDTH, text("safehouse"), () -> {
+
+        // 4 tactical time presets under the map
+        RaidTime[] presets = RaidTime.values();
+        timeButtons = new TextButton[presets.length];
+        int gap = 4;
+        int tw = (MAP_W - gap * (presets.length - 1)) / presets.length;
+        for (int i = 0; i < presets.length; i++) {
+            final RaidTime preset = presets[i];
+            int bx = x + MAP_X + i * (tw + gap);
+            int bw = i == presets.length - 1 ? (MAP_X + MAP_W - (bx - x)) : tw;
+            timeButtons[i] = addRenderableWidget(new TextButton(bx, y + TIME_Y, bw, Component.literal(preset.label()),
+                () -> pick(pickedMap(), preset)));
+        }
+
+        // Utility row: Safehouse, Scav Run, Insure, Claim
+        int uw = (MAP_W - gap * 3) / 4;
+        safehouse = addRenderableWidget(new TextButton(x + MAP_X, y + UTIL_Y, uw, text("safehouse"), () -> {
             send(TerminalAction.of(Kind.SAFEHOUSE));
             onClose();
         }));
-        addRenderableWidget(new RowList(x + 8, y + TOP, MAPS_WIDTH, BOTTOM - TOP - 4 * (TextButton.HEIGHT + 4), text("maps"), () -> now.maps().stream()
-            .map(map -> new RowList.Row(RaidView.mapName(map.id()), Component.empty(), map.id().equals(pickedMap()), leader())).toList(),
-            row -> pick(now.maps().get(row).id(), atNight())));
-        addRenderableWidget(new RowList(x + PEOPLE, y + TOP, PEOPLE_WIDTH, SQUAD_HEIGHT, text("squad"), () -> now.squad().stream()
-            .map(person -> new RowList.Row(Component.literal(person.name()), person.flag() ? text("is_ready") : Component.empty(), false, false)).toList(), row -> {
-            }));
-        addRenderableWidget(new RowList(x + PEOPLE, y + OTHERS_TOP, PEOPLE_WIDTH, BOTTOM - OTHERS_TOP, text("players"), () -> now.others().stream()
-            .map(person -> new RowList.Row(Component.literal(person.name()), text(person.flag() ? "join" : person.invited() ? "invited" : "invite"), false,
-                person.flag() || leader() && !person.invited())).toList(), row -> {
-                    Person person = now.others().get(row);
-                    send(new TerminalAction(person.flag() ? Kind.ACCEPT : Kind.INVITE, "", person.id()));
-                }));
-        ready = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - TextButton.HEIGHT, INFO_WIDTH, text("ready"),
+        scav = addRenderableWidget(new TextButton(x + MAP_X + (uw + gap), y + UTIL_Y, uw, text("scav"),
+            () -> send(TerminalAction.of(Kind.SCAV))));
+        insure = addRenderableWidget(new TextButton(x + MAP_X + 2 * (uw + gap), y + UTIL_Y, uw, Component.empty(),
+            () -> send(TerminalAction.of(Kind.INSURE))));
+        claim = addRenderableWidget(new TextButton(x + MAP_X + 3 * (uw + gap), y + UTIL_Y, MAP_W - 3 * (uw + gap), Component.empty(),
+            () -> send(TerminalAction.of(Kind.CLAIM))));
+
+        // Primary Deploy / Ready button confirming <Map> · <Time>
+        ready = addRenderableWidget(new TextButton(x + MAP_X, y + DEPLOY_Y, MAP_W, text("ready"),
             () -> send(TerminalAction.of(isReady() ? Kind.NOT_READY : Kind.READY))));
-        int half = (INFO_WIDTH - 4) / 2;
-        day = addRenderableWidget(new TextButton(x + INFO, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), false)));
-        night = addRenderableWidget(new TextButton(x + INFO + half + 4, y + TOP + 83, half, Component.empty(), () -> pick(pickedMap(), true)));
-        insure = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 2 * TextButton.HEIGHT - 4, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.INSURE))));
-        claim = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - TextButton.HEIGHT, MAPS_WIDTH, Component.empty(), () -> send(TerminalAction.of(Kind.CLAIM))));
-        scav = addRenderableWidget(new TextButton(x + 8, y + BOTTOM - 3 * TextButton.HEIGHT - 8, MAPS_WIDTH, text("scav"), () -> send(TerminalAction.of(Kind.SCAV))));
-        leave = addRenderableWidget(new TextButton(x + INFO, y + BOTTOM - 2 * TextButton.HEIGHT - 4, INFO_WIDTH, text("leave"), () -> send(TerminalAction.of(Kind.LEAVE))));
+
+        // Right column: Squad + Online Players + Leave Squad
+        addRenderableWidget(new RowList(x + RIGHT_X, y + SQUAD_Y, RIGHT_W, SQUAD_H, text("squad"), () -> now.squad().stream()
+            .map(person -> new RowList.Row(Component.literal(person.name()), person.flag() ? text("is_ready") : Component.empty(), false, false)).toList(),
+            row -> {
+            }));
+        addRenderableWidget(new RowList(x + RIGHT_X, y + PLAYERS_Y, RIGHT_W, PLAYERS_H, text("players"), () -> now.others().stream()
+            .map(person -> new RowList.Row(Component.literal(person.name()), text(person.flag() ? "join" : person.invited() ? "invited" : "invite"), false,
+                person.flag() || leader() && !person.invited())).toList(),
+            row -> {
+                Person person = now.others().get(row);
+                send(new TerminalAction(person.flag() ? Kind.ACCEPT : Kind.INVITE, "", person.id()));
+            }));
+        leave = addRenderableWidget(new TextButton(x + RIGHT_X, y + DEPLOY_Y, RIGHT_W, text("leave"),
+            () -> send(TerminalAction.of(Kind.LEAVE))));
     }
 
     @Override
     protected void updateWidgets() {
         MapInfo map = picked();
-        ready.setMessage(text(isReady() ? "not_ready" : "ready"));
-        ready.active = map != null && now.squad().size() <= map.squadSize();
-        ready.visible = ready.active;
-        for (TextButton button : List.of(day, night)) {
-            boolean late = button == night;
-            Component time = Component.literal(RaidClock.text(late ? (now.time() + 720) % 1440 : now.time()));
-            button.setMessage(late == atNight() ? time.copy().withStyle(ChatFormatting.UNDERLINE) : time);
-            button.visible = map != null;
-            button.active = map != null && leader();
+        RaidTime chosen = selectedTime();
+
+        if (map != null) {
+            if (isReady()) {
+                ready.setMessage(text("not_ready"));
+            } else {
+                String label = "DEPLOY \u00B7 " + RaidView.mapName(map.id()).getString().toUpperCase(Locale.ROOT)
+                    + " \u00B7 " + chosen.name() + " " + chosen.clock();
+                ready.setMessage(Component.literal(label).withStyle(ChatFormatting.BOLD));
+            }
+            ready.active = now.squad().size() <= map.squadSize();
+            ready.visible = true;
+        } else {
+            ready.setMessage(text("select_map"));
+            ready.active = false;
+            ready.visible = true;
         }
+
+        RaidTime[] presets = RaidTime.values();
+        for (int i = 0; i < presets.length; i++) {
+            RaidTime preset = presets[i];
+            Component label = Component.literal(preset.label());
+            timeButtons[i].setMessage(preset == chosen ? label.copy().withStyle(ChatFormatting.UNDERLINE, ChatFormatting.GOLD) : label);
+            timeButtons[i].visible = map != null;
+            timeButtons[i].active = map != null && leader();
+        }
+
         TerminalPayload.Cover cover = now.cover();
         insure.setMessage(text(cover.scrip() ? "insure_scrip" : "insure_emeralds", cover.cost()));
         insure.visible = cover.items() > 0;
@@ -143,12 +241,55 @@ public final class TerminalScreen extends CoreScreen {
         claim.setMessage(text("claim", cover.ready()));
         claim.visible = cover.ready() > 0;
         claim.active = claim.visible;
+
         int wait = now.scavWait();
-        scav.setMessage(wait > 0 ? text("scav_wait", String.format(java.util.Locale.ROOT, "%d:%02d", wait / 60, wait % 60)) : text("scav"));
+        scav.setMessage(wait > 0 ? text("scav_wait", String.format(Locale.ROOT, "%d:%02d", wait / 60, wait % 60)) : text("scav"));
         scav.visible = map != null && now.squad().size() == 1;
         scav.active = scav.visible && wait == 0;
+
+        safehouse.visible = true;
+        safehouse.active = true;
+
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && leader()) {
+            double mx = event.x();
+            double my = event.y();
+            int mapLeft = panelLeft() + MAP_X;
+            int mapTop = panelTop() + MAP_Y;
+            if (mx >= mapLeft && mx <= mapLeft + MAP_W && my >= mapTop && my <= mapTop + MAP_H) {
+                Pin hit = hitPin(mx, my, mapLeft, mapTop);
+                if (hit != null) {
+                    MapInfo info = mapByPath(hit.path());
+                    if (info != null) {
+                        pick(info.id(), selectedTime());
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    private Pin hitPin(double mx, double my, int mapLeft, int mapTop) {
+        Pin best = null;
+        double bestDist = PIN_HIT_RADIUS * PIN_HIT_RADIUS;
+        for (Pin pin : PINS) {
+            double px = mapLeft + pin.u() * MAP_W;
+            double py = mapTop + pin.v() * MAP_H;
+            double dx = mx - px;
+            double dy = my - py;
+            double d2 = dx * dx + dy * dy;
+            if (d2 <= bestDist) {
+                bestDist = d2;
+                best = pin;
+            }
+        }
+        return best;
     }
 
     @Override
@@ -157,14 +298,109 @@ public final class TerminalScreen extends CoreScreen {
         int x = panelLeft();
         int y = panelTop();
         int muted = canvas.color(Color.TEXT_MUTED);
-        canvas.text(text("maps"), x + 9, y + TOP - 11, muted);
-        canvas.text(text("squad"), x + PEOPLE + 1, y + TOP - 11, muted);
-        canvas.text(text("players"), x + PEOPLE + 1, y + OTHERS_TOP - 11, muted);
+
+        drawRegionMap(canvas, x + MAP_X, y + MAP_Y, mouseX, mouseY);
+
+        canvas.text(text("time_select"), x + MAP_X + 1, y + TIME_LABEL_Y, muted);
+        RaidTime chosen = selectedTime();
+        if (picked() != null) {
+            // Subtle accent underline bar under the active time preset button
+            int gap = 4;
+            int tw = (MAP_W - gap * 3) / 4;
+            int idx = chosen.ordinal();
+            int bx = x + MAP_X + idx * (tw + gap);
+            int bw = idx == 3 ? (MAP_X + MAP_W - (bx - x)) : tw;
+            canvas.fill(bx, y + TIME_Y + TextButton.HEIGHT + 1, bx + bw, y + TIME_Y + TextButton.HEIGHT + 3, AMBER);
+        }
+
+        drawInfoPanel(canvas, x + RIGHT_X, y + MAP_Y, muted);
+        canvas.text(text("squad"), x + RIGHT_X + 1, y + SQUAD_HEADER_Y, muted);
+        canvas.text(text("players"), x + RIGHT_X + 1, y + PLAYERS_HEADER_Y, muted);
+    }
+
+    private void drawRegionMap(Canvas canvas, int left, int top, int mouseX, int mouseY) {
+        if (hasMapTexture()) {
+            var pose = canvas.raw().pose();
+            pose.pushMatrix();
+            pose.translate(left, top);
+            pose.scale(MAP_W / 1344f, MAP_H / 756f);
+            canvas.texture(ModInfo.ID, MAP_TEXTURE, 0, 0, 0, 0, 1344, 756, 1344, 756, 0xFFFFFFFF);
+            pose.popMatrix();
+            // Subtle tactical vignette border inside the map
+            canvas.fill(left, top, left + MAP_W, top + 1, 0x66000000);
+            canvas.fill(left, top + MAP_H - 1, left + MAP_W, top + MAP_H, 0x66000000);
+        } else {
+            canvas.fill(left, top, left + MAP_W, top + MAP_H, SLATE_BG);
+            for (int gx = 32; gx < MAP_W; gx += 32) {
+                canvas.fill(left + gx, top, left + gx + 1, top + MAP_H, SLATE_GRID);
+            }
+            for (int gy = 32; gy < MAP_H; gy += 32) {
+                canvas.fill(left, top + gy, left + MAP_W, top + gy + 1, SLATE_GRID);
+            }
+            Component label = Component.literal("VARGA REGION // TACTICAL GRID");
+            canvas.text(label, left + 8, top + 6, 0xFF566068);
+        }
+
+        canvas.outline(left, top, MAP_W, MAP_H, SLATE_BORDER);
+        // Corner tactical brackets
+        int c = AMBER_DIM;
+        canvas.fill(left, top, left + 8, top + 1, c);
+        canvas.fill(left, top, left + 1, top + 8, c);
+        canvas.fill(left + MAP_W - 8, top, left + MAP_W, top + 1, c);
+        canvas.fill(left + MAP_W - 1, top, left + MAP_W, top + 8, c);
+        canvas.fill(left, top + MAP_H - 1, left + 8, top + MAP_H, c);
+        canvas.fill(left, top + MAP_H - 8, left + 1, top + MAP_H, c);
+        canvas.fill(left + MAP_W - 8, top + MAP_H - 1, left + MAP_W, top + MAP_H, c);
+        canvas.fill(left + MAP_W - 1, top + MAP_H - 8, left + MAP_W, top + MAP_H, c);
+
+        Pin hovered = (mouseX >= left && mouseX <= left + MAP_W && mouseY >= top && mouseY <= top + MAP_H)
+            ? hitPin(mouseX, mouseY, left, top)
+            : null;
+        String pickedPath = mapPath(pickedMap());
+
+        for (Pin pin : PINS) {
+            MapInfo info = mapByPath(pin.path());
+            int px = left + Math.round(pin.u() * MAP_W);
+            int py = top + Math.round(pin.v() * MAP_H);
+            boolean isSelected = info != null && pin.path().equals(pickedPath);
+            boolean isHovered = pin == hovered && info != null;
+            int coreColor = info == null ? PIN_LOCKED : (isSelected || isHovered ? AMBER : PIN_IDLE);
+
+            if (isSelected) {
+                int pulse = (int) ((System.currentTimeMillis() / 350L) % 2L);
+                int r = 7 + pulse;
+                canvas.outline(px - r, py - r, r * 2, r * 2, AMBER);
+            } else if (isHovered) {
+                canvas.outline(px - 6, py - 6, 12, 12, AMBER_DIM);
+            }
+
+            canvas.fill(px - 4, py - 4, px + 4, py + 4, 0xFF0A0D10);
+            canvas.fill(px - 3, py - 3, px + 3, py + 3, coreColor);
+            if (isSelected) {
+                canvas.fill(px - 1, py - 1, px + 1, py + 1, 0xFF0A0D10);
+            }
+
+            Component label = info != null
+                ? RaidView.mapName(info.id())
+                : Component.translatableWithFallback("raid_map." + ModInfo.ID + "." + pin.path(), pin.path());
+            int lw = canvas.textWidth(label);
+            int tx = Math.clamp(px - lw / 2, left + 4, left + MAP_W - lw - 4);
+            int ty = py + 8 < top + MAP_H - 12 ? py + 8 : py - 16;
+            canvas.fill(tx - 2, ty - 1, tx + lw + 2, ty + 9, PIN_BACK);
+            if (isSelected) {
+                canvas.fill(tx - 2, ty + 9, tx + lw + 2, ty + 10, AMBER);
+            }
+            canvas.text(label, tx, ty, coreColor);
+        }
+    }
+
+    private void drawInfoPanel(Canvas canvas, int x, int y, int muted) {
         MapInfo map = picked();
         if (map == null) {
+            canvas.text(text("select_map"), x, y + 4, muted);
             return;
         }
-        canvas.text(RaidView.mapName(map.id()), x + INFO, y + TOP - 11, canvas.color(Color.ACCENT));
+        canvas.text(RaidView.mapName(map.id()), x, y, AMBER);
         List<Component[]> lines = List.of(
             line("time", text("minutes", map.minutes())),
             line("weather", Component.translatable("ot.weather." + map.weather())),
@@ -174,13 +410,13 @@ public final class TerminalScreen extends CoreScreen {
             line("running", Component.literal(Integer.toString(map.running()))),
             line("waiting", Component.literal(Integer.toString(map.waiting()))));
         for (int i = 0; i < lines.size(); i++) {
-            int lineY = y + TOP + 3 + i * 11;
-            canvas.text(lines.get(i)[0], x + INFO, lineY, muted);
-            canvas.text(lines.get(i)[1], x + INFO + INFO_WIDTH - canvas.textWidth(lines.get(i)[1]), lineY, canvas.color(Color.TEXT));
+            int lineY = y + 12 + i * 11;
+            canvas.text(lines.get(i)[0], x, lineY, muted);
+            canvas.text(lines.get(i)[1], x + RIGHT_W - canvas.textWidth(lines.get(i)[1]), lineY, canvas.color(Color.TEXT));
         }
         if (now.countdown() >= 0 || now.countdown() == TerminalPayload.FULL) {
             Component text = now.countdown() == TerminalPayload.FULL ? text("full") : text("deploying", now.countdown());
-            canvas.text(text, x + INFO + (INFO_WIDTH - canvas.textWidth(text)) / 2, y + BOTTOM - 3 * TextButton.HEIGHT - 12, canvas.color(Color.ACCENT));
+            canvas.text(text, x + (RIGHT_W - canvas.textWidth(text)) / 2, y + 89, AMBER);
         }
     }
 

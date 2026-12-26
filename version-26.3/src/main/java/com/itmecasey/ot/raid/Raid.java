@@ -149,8 +149,13 @@ final class Raid {
     final UUID id;
     /** A free run with a drawn kit instead of the player's own gear. */
     final boolean scav;
+    /** The tactical time preset selected for this raid. */
+    final RaidTime time;
     /** The minute of the day it started at. */
     final int started;
+    /** Squad-ready gate keeping the raid frozen until all connected members load in. */
+    private DeploySync deploySync = new DeploySync(List.of());
+    private final Map<UUID, Vec3> freezePos = new HashMap<>();
     /** What the night changes on this map. */
     final Night night;
     final ServerLevel level;
@@ -191,10 +196,11 @@ final class Raid {
     Raid(Ticket ticket, ServerLevel level, MapSettings settings, int plot) {
         this.id = ticket.raid();
         this.scav = ticket.scav();
+        this.time = ticket.time() == null ? (ticket.night() ? RaidTime.NIGHT : RaidTime.DAY) : ticket.time();
         this.level = level;
         this.map = MapGenerator.mapOf(level);
         this.night = Night.of(map);
-        this.started = RaidClock.offered(level.getServer().overworld().getGameTime(), OtConfig.raidClockRate.get(), ticket.night());
+        this.started = this.time.minuteOfDay();
         this.settings = settings;
         this.cornerX = Plots.mapX(plot) * 16;
         this.cornerZ = Plots.mapZ(plot) * 16;
@@ -311,19 +317,102 @@ final class Raid {
         return RaidClock.night(minute());
     }
 
+    void initDeploySync() {
+        this.deploySync = new DeploySync(members.keySet());
+    }
+
+    boolean frozen() {
+        return !deploySync.started();
+    }
+
+    void memberReady(ServerPlayer player) {
+        if (!frozen() || !deploySync.isExpected(player.getUUID())) {
+            return;
+        }
+        DeploySync.Counts before = deploySync.counts();
+        boolean transitioned = deploySync.markReady(player.getUUID());
+        DeploySync.Counts after = deploySync.counts();
+        if (transitioned) {
+            unfreezeAndStart();
+        } else if (after.ready() != before.ready() || after.expected() != before.expected()) {
+            broadcastSync(true, after.ready(), after.expected(), 0);
+        }
+    }
+
+    void memberDisconnected(UUID id) {
+        if (!frozen()) {
+            return;
+        }
+        freezePos.remove(id);
+        boolean transitioned = deploySync.removeMember(id);
+        DeploySync.Counts after = deploySync.counts();
+        if (transitioned) {
+            unfreezeAndStart();
+        } else if (after.expected() > 0) {
+            broadcastSync(true, after.ready(), after.expected(), 0);
+        }
+    }
+
+    private static void setFrozenState(ServerPlayer player, boolean frozen) {
+        if (player.getAbilities().invulnerable != frozen) {
+            player.getAbilities().invulnerable = frozen;
+            player.onUpdateAbilities();
+        }
+    }
+
+    private void unfreezeAndStart() {
+        DeploySync.Counts counts = deploySync.counts();
+        freezePos.clear();
+        for (Member member : members.values()) {
+            ServerPlayer player = member.done ? null : player(member);
+            if (player != null) {
+                setFrozenState(player, false);
+                sendWeather(player);
+                tell(member, player);
+            }
+        }
+        broadcastSync(false, counts.ready(), counts.expected(), RaidSyncPayload.DEFAULT_FADE_MS);
+    }
+
+    private void broadcastSync(boolean waiting, int readyCount, int expectedCount, int fadeMs) {
+        RaidSyncPayload payload = new RaidSyncPayload(waiting, readyCount, expectedCount, fadeMs);
+        for (Member member : members.values()) {
+            ServerPlayer player = member.done ? null : level.getServer().getPlayerList().getPlayer(member.id);
+            if (player != null && player.level() == level) {
+                BarelyCorePayloads.sendToPlayer(player, payload);
+            }
+        }
+    }
+
     /** The sky of this raid, to one player alone. */
     private void sendClock(ServerPlayer player) {
         int rate = OtConfig.raidClockRate.get();
+        long dayTicks = ticksLeft == duration ? time.dayTick() : RaidClock.dayTicks(minute());
+        float dayRate = frozen() ? 0F : RaidClock.dayRate(rate);
         level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).get(Ids.id("raid")).ifPresent(clock -> player.connection.send(
-            new ClientboundSetTimePacket(level.getServer().overworld().getGameTime(), Map.of(clock, new ClockNetworkState(RaidClock.dayTicks(minute()), 0, RaidClock.dayRate(rate))))));
+            new ClientboundSetTimePacket(level.getServer().overworld().getGameTime(), Map.of(clock, new ClockNetworkState(dayTicks, 0, dayRate)))));
     }
 
     void tick() {
-        ticksLeft--;
         if (ticksLeft % 5 == 0 && !(waiting.isEmpty() && keys.isEmpty())) {
             placeLoot();
         }
         bring();
+        if (frozen()) {
+            for (Member member : members.values()) {
+                ServerPlayer player = member.done || !member.there ? null : player(member);
+                if (player != null) {
+                    setFrozenState(player, true);
+                    player.setDeltaMovement(Vec3.ZERO);
+                    Vec3 anchor = freezePos.getOrDefault(member.id, player.position());
+                    if (player.position().distanceToSqr(anchor) > 0.0025) {
+                        player.teleportTo(level, anchor.x, anchor.y, anchor.z, Set.of(), player.getYRot(), player.getXRot(), true);
+                    }
+                }
+            }
+            return;
+        }
+        ticksLeft--;
         keepStandIns();
         enemies.tick();
         atmosphere();
@@ -670,10 +759,18 @@ final class Raid {
             beside = at;
         }
         player.teleportTo(level, beside.x, beside.y, beside.z, Set.of(), yaw(member), 0, true);
+        if (frozen()) {
+            freezePos.put(member.id, beside);
+            setFrozenState(player, true);
+            player.setDeltaMovement(Vec3.ZERO);
+            DeploySync.Counts counts = deploySync.counts();
+            BarelyCorePayloads.sendToPlayer(player, new RaidSyncPayload(true, counts.ready(), counts.expected(), 0));
+        }
         com.itmecasey.ot.safehouse.Safehouse.applyRaidBonuses(player);
         player.sendSystemMessage(Component.translatable("ot.raid.deployed", name(map)));
         sendMap(player);
         sendWeather(player);
+        tell(member, player);
     }
 
     /** Begins a 5-second task-item or beacon placement at {@code spotId}. */

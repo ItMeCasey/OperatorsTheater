@@ -64,7 +64,8 @@ public final class Terminals {
 
     /** Where a raid runs is decided here. For now that is always this server. */
     private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, map.endsWith(Ticket.NIGHT), false))) {
+        RaidTime time = RaidTime.fromKey(map);
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, time.night(), false, time))) {
             squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
                 .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
         }
@@ -145,7 +146,8 @@ public final class Terminals {
         lobby.ready(id, false);
         VIEWERS.remove(id);
         Identifier map = Identifier.parse(Ticket.map(squad.map()));
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), squad.map().endsWith(Ticket.NIGHT), true))) {
+        RaidTime time = RaidTime.fromKey(squad.map());
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), time.night(), true, time))) {
             player.sendSystemMessage(Component.translatable("ot.raid.cannot_start"));
         }
     }
@@ -279,9 +281,15 @@ public final class Terminals {
         MinecraftServer server = player.level().getServer();
         UUID me = player.getUUID();
         Squad squad = lobby.squad(me);
-        List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> new MapInfo(map.getKey().toString(),
-            (int) Math.max(1, Math.round(map.getValue().minutes() * OtConfig.raidLength.get())), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), lobby.waiting(map.getKey().toString()) + lobby.waiting(map.getKey() + Ticket.NIGHT),
-            Mood.forecast(map.getKey(), server.overworld().getGameTime()))).toList();
+        List<MapInfo> maps = SettingsLoader.all().entrySet().stream().filter(map -> RaidHost.level(server, map.getKey()) != null).map(map -> {
+            int waiting = lobby.waiting(map.getKey().toString());
+            for (RaidTime preset : RaidTime.values()) {
+                waiting += lobby.waiting(map.getKey() + preset.suffix());
+            }
+            return new MapInfo(map.getKey().toString(),
+                (int) Math.max(1, Math.round(map.getValue().minutes() * OtConfig.raidLength.get())), Math.min(map.getValue().players(), map.getValue().squads() * map.getValue().squadSize()), map.getValue().squadSize(), map.getValue().pvp(), RaidHost.running(map.getKey()), waiting,
+                Mood.forecast(map.getKey(), server.overworld().getGameTime()));
+        }).toList();
         List<Person> members = squad.members().stream().map(id -> new Person(id, name(server, id), squad.isReady(id), false)).toList();
         List<Person> others = server.getPlayerList().getPlayers().stream().filter(other -> !squad.members().contains(other.getUUID()) && !RaidHost.inRaid(other.getUUID()))
             .map(other -> new Person(other.getUUID(), other.getGameProfile().name(), lobby.squad(other.getUUID()).leader().equals(other.getUUID())

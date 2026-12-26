@@ -35,6 +35,9 @@ public final class Raids {
     public static Consumer<SkyPayload> onSky = payload -> {
     };
 
+    public static Consumer<RaidSyncPayload> onSync = payload -> {
+    };
+
     private Raids() {
     }
 
@@ -56,6 +59,8 @@ public final class Raids {
         BarelyCorePayloads.playToClient(TerminalPayload.TYPE, TerminalPayload.CODEC, (payload, player) -> onTerminal.accept(payload));
         BarelyCorePayloads.playToClient(SkyPayload.TYPE, SkyPayload.CODEC, (payload, player) -> onSky.accept(payload));
         BarelyCorePayloads.playToClient(RaidPayload.TYPE, RaidPayload.CODEC, (payload, player) -> onRaid.accept(payload));
+        BarelyCorePayloads.playToClient(RaidSyncPayload.TYPE, RaidSyncPayload.CODEC, (payload, player) -> onSync.accept(payload));
+        BarelyCorePayloads.playToServer(RaidReadyPayload.TYPE, RaidReadyPayload.CODEC, RaidHost::ready);
         BarelyCorePayloads.playToClient(SquadPayload.TYPE, SquadPayload.CODEC, (payload, player) -> onSquad.accept(payload));
         BarelyCorePayloads.playToClient(WatchPayload.TYPE, WatchPayload.CODEC, (payload, player) -> onWatch.accept(payload));
         BarelyCorePayloads.playToServer(WatchAction.TYPE, WatchAction.CODEC, RaidHost::watchAction);

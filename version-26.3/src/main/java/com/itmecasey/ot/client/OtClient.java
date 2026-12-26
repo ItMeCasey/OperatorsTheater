@@ -49,9 +49,11 @@ public final class OtClient {
             RaidView.update(payload);
             if (payload.ticksLeft() < 0) {
                 SquadView.clear();
+                DeployFadeView.clear();
                 map = null;
             }
         };
+        Raids.onSync = DeployFadeView::onSync;
         Raids.onSquad = SquadView::update;
         Raids.onSky = SkyView::update;
         BarelyCoreClient.tick(SkyView::tick);
@@ -72,7 +74,10 @@ public final class OtClient {
         BarelyCoreClient.tick(WatchView::tick);
         BarelyCoreClient.clientLeave(WatchView::clear);
         BarelyCoreClient.hudLayer(Ids.id("watch"), WatchView::draw);
-        Raids.onMap = payload -> map = payload;
+        Raids.onMap = payload -> {
+            map = payload;
+            DeployFadeView.onMap();
+        };
         // core-bypass: the key that BarelyCoreClient.keyMapping takes
         BarelyCoreClient.keyMapping(MAP, minecraft -> {
             if (map != null) {
@@ -119,5 +124,8 @@ public final class OtClient {
         BarelyCoreClient.hudLayer(Ids.id("radar"), TaskRadar::draw);
         BarelyCoreClient.clientLeave(SquadView::clear);
         BarelyCoreClient.hudLayer(Ids.id("squad"), SquadView::draw);
+        BarelyCoreClient.tick(DeployFadeView::tick);
+        BarelyCoreClient.clientLeave(DeployFadeView::clear);
+        BarelyCoreClient.hudLayer(Ids.id("deploy_fade"), DeployFadeView::draw);
     }
 }
