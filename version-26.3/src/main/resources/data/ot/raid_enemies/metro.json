@@ -3,8 +3,8 @@
     "least": 10,
     "most": 14,
     "band": 3,
-    "around": 6,
-    "respawn": 15
+    "around": 4,
+    "respawn": 180
   },
   "wardens": {
     "least": 6,

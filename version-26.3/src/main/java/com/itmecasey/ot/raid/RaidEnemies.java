@@ -59,10 +59,14 @@ import org.slf4j.Logger;
 final class RaidEnemies {
     /** No band is closer than this to where a squad starts. */
     static final double FROM_START = 40;
+    /** Minimum distance from any player when spawning replacement strays. */
+    static final double RESPAWN_MIN_DIST = 64.0;
     private static final double APART = 28;
     private static final double WAKE = 112;
+    /** AI PMCs wake from further away so distant fighting can be heard across the map. */
+    private static final double WAKE_OPERATORS = 256.0;
     /** Around a player there are always some within this distance. */
-    static final double AROUND = 80;
+    static final double AROUND = 112.0;
     /** How far they stray from their place while nothing happens. */
     private static final int HOME = 18;
 
@@ -326,7 +330,8 @@ final class RaidEnemies {
         List<ServerPlayer> players = players();
         for (Band band : List.copyOf(waiting)) {
             Vec3 at = raid.world(band.at);
-            if (players.stream().anyMatch(player -> player.position().subtract(at).horizontalDistance() < WAKE) && raid.level.isPositionEntityTicking(BlockPos.containing(at))) {
+            double wake = band.group == Group.OPERATORS ? WAKE_OPERATORS : WAKE;
+            if (players.stream().anyMatch(player -> player.position().subtract(at).horizontalDistance() < wake) && raid.level.isPositionEntityTicking(BlockPos.containing(at))) {
                 // with no room for them they wait on, instead of being lost for the raid
                 if (appear(band.group, at, band.count, band.first, List.of()) > 0) {
                     waiting.remove(band);
@@ -368,7 +373,7 @@ final class RaidEnemies {
         List<Vec3> places = new ArrayList<>(places(strength).stream().map(raid::world).filter(at -> near(player, at)).toList());
         Collections.shuffle(places, random);
         for (Vec3 at : places) {
-            if (raid.level.isPositionEntityTicking(BlockPos.containing(at)) && players.stream().noneMatch(other -> other.position().distanceTo(at) < FROM_START) && !guarded(group, at)
+            if (raid.level.isPositionEntityTicking(BlockPos.containing(at)) && players.stream().noneMatch(other -> other.position().distanceTo(at) < RESPAWN_MIN_DIST) && !guarded(group, at)
                 && appear(group, at, Math.min(missing, strength.size(random)), 0, players) > 0) {
                 return;
             }
