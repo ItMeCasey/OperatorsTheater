@@ -31,6 +31,7 @@ SCENES = {
     "old_town": dict(trees=2600, houses=34, halls=2, flats=2, chimneys=1, towers=1, ships=0, hills=20, rise=4),
     "quarry": dict(trees=4000, houses=5, halls=4, flats=0, chimneys=2, towers=1, ships=0, hills=30, rise=10),
     "metro": dict(trees=900, houses=8, halls=3, flats=20, chimneys=3, towers=2, ships=0, hills=9, rise=0),
+    "downtown": dict(trees=1200, houses=8, halls=4, flats=18, chimneys=2, towers=2, ships=0, hills=12, rise=2),
 }
 
 

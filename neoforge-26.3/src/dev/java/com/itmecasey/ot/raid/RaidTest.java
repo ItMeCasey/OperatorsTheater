@@ -1,6 +1,7 @@
 package com.itmecasey.ot.raid;
 
 import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.OtContent;
 import com.itmecasey.ot.block.VehicleBlock;
 import com.itmecasey.ot.map.RaidPlots;
@@ -187,9 +188,10 @@ public final class RaidTest {
             raid.loot.containers().forEach(spot -> filled.merge(spot.area(), 1, Integer::sum));
             Map<String, Integer> lying = new HashMap<>();
             raid.loot.loose().forEach(spot -> lying.merge(spot.area(), 1, Integer::sum));
+            double more = OtConfig.lootAmount.get() * (RaidClock.night(raid.started) ? Night.of(Ids.id(map)).loot() * OtConfig.nightLoot.get() : 1);
             check(map + " fills " + raid.loot.containers().size() + " of " + loot.containers().size() + " containers and " + raid.loot.loose().size() + " of " + loot.loose().size()
-                + " loose spots, no area over or under its limits", loot.areas().entrySet().stream().allMatch(area -> within(area.getValue().containers(), filled.getOrDefault(area.getKey(), 0))
-                && within(area.getValue().loose(), lying.getOrDefault(area.getKey(), 0))) && raid.loot.containers().size() < loot.containers().size()
+                + " loose spots, no area over or under its limits", loot.areas().entrySet().stream().allMatch(area -> within(area.getValue().containers(), filled.getOrDefault(area.getKey(), 0), more)
+                && within(area.getValue().loose(), lying.getOrDefault(area.getKey(), 0), more)) && raid.loot.containers().size() < loot.containers().size()
                 && loot.containers().stream().allMatch(spot -> loot.areas().containsKey(spot.area()) || spot.area().startsWith("locked_"))
                 && loot.loose().stream().allMatch(spot -> loot.areas().containsKey(spot.area()) || spot.area().startsWith("locked_")));
             check(map + " fills other spots in another raid", !loot.pick(new Random(1)).containers().equals(loot.pick(new Random(2)).containers()));
@@ -279,8 +281,8 @@ public final class RaidTest {
         return BuiltInRegistries.ITEM.getValue(Identifier.parse(item)).getDefaultInstance();
     }
 
-    private static boolean within(LootSpots.Range range, int n) {
-        return n >= range.least() && n <= range.most();
+    private static boolean within(LootSpots.Range range, int n, double more) {
+        return n >= Math.round(range.least() * more) && n <= Math.round(range.most() * more);
     }
 
     private static boolean free(BlockPos pos) {

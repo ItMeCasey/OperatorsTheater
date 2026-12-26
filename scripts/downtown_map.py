@@ -398,7 +398,7 @@ def central_plaza():
     w.set(CX, G + 11, CZ, "cracked_concrete")
     # Fallen tip rubble in water
     w.set(CX + 3, G, CZ + 1, "cut_stone")
-    w.set(CX + 4, G, CZ + 2, "concrete_rubble")
+    w.set(CX + 4, G, CZ + 2, state("concrete_rubble", facing="east"))
 
     # Autumn & green plaza trees positioned on diagonal quadrants
     for a, b, aut in ((-24, -24, True), (24, -24, False), (-24, 24, False), (24, 24, True),
@@ -458,7 +458,7 @@ def raised_viaduct():
         w.fill(x1 - 2, G, pz, x1 - 1, VIADUCT_Y - 3, pz + 2, TOWER_CONCRETE)
     # Highway streetlights on east parapet
     for pz in range(z0 + 16, z1 - 12, 26):
-        w.fill(x1, VIADUCT_Y + 2, pz, x1, VIADUCT_Y + 5, pz, "lamp_post")
+        w.fill(x1, VIADUCT_Y + 2, pz, x1, VIADUCT_Y + 5, pz, state("lamp_post", facing="west"))
         w.set(x1 - 1, VIADUCT_Y + 5, pz, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="west"))
     # Access ramp down to street level at north & south ends
     for end_z, way in ((z0 - 1, "north"), (z1 + 1, "south")):
@@ -813,7 +813,7 @@ def construction_tower():
         if y % 3 == 0:
             w.fill(tx, y, tz, tx + 2, y, tz + 2, "rusted_plate")
     # Operator cab
-    w.fill(tx - 1, crane_top - 4, tz - 1, tx + 3, crane_top - 1, tz + 3, "yellow_drum")
+    w.fill(tx - 1, crane_top - 4, tz - 1, tx + 3, crane_top - 1, tz + 3, state("yellow_drum", facing="north"))
     w.fill(tx - 1, crane_top - 3, tz, tx + 3, crane_top - 2, tz + 2, GLASS_CLEAN)
     # Long horizontal jib boom pointing West across the construction site & South Ave
     jib_y = crane_top
@@ -856,7 +856,7 @@ def collapsed_atrium_block():
         for pz in (z0 + 14, z0 + 28, z0 + 42):
             w.fill(px, G, pz, px + 1, G + 15, pz + 1, TOWER_CONCRETE)
     # Angled concrete rubble ramp leading up from ground plaza breach to intact 2nd floor
-    w.flight(x1 - 12, G, z0 + 18, "west", 7, 5, "stained_concrete_stairs", "concrete_rubble")
+    w.flight(x1 - 12, G, z0 + 18, "west", 7, 5, "stained_concrete_stairs", state("concrete_rubble", facing="east"))
     # Jagged partial roof
     w.fill(x0, G + 16, z0 + 24, x1 - 12, G + 16, z1, ROOF_DARK)
     w.walls(x0, G + 17, z0 + 24, x1 - 12, G + 17, z1, TOWER_CONCRETE)
@@ -1011,10 +1011,10 @@ def wrecks():
 
 def lights():
     for pz in range(44, 186, 24):
-        w.fill(219, G, pz, 219, G + 4, pz, "lamp_post")
+        w.fill(219, G, pz, 219, G + 4, pz, state("lamp_post", facing="east"))
         w.set(220, G + 4, pz, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="east"))
     for px in range(278, 436, 26):
-        w.fill(px, G, 223, px, G + 4, 223, "lamp_post")
+        w.fill(px, G, 223, px, G + 4, 223, state("lamp_post", facing="south"))
         w.set(px, G + 4, 224, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="south"))
 
 
