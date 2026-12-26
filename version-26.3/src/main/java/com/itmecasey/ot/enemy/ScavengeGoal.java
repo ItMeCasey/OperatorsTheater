@@ -97,7 +97,11 @@ final class ScavengeGoal extends Goal {
         ItemStack taken = ItemStack.EMPTY;
         if (at instanceof Mannequin body) {
             SimpleContainer from = Bodies.contents(body);
-            taken = from.removeItemNoUpdate(next(from));
+            int slot = next(from);
+            if (slot < 0) {
+                return;
+            }
+            taken = from.removeItemNoUpdate(slot);
             ItemStack rest = mob.getInventory().addItem(taken.copy());
             if (!rest.isEmpty()) {
                 from.addItem(rest);
