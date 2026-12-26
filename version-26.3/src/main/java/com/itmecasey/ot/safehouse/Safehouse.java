@@ -45,6 +45,8 @@ public final class Safehouse {
         BarelyCoreEvents.reloadListener(Ids.id("safehouse"), new SafehouseData());
         BarelyCorePayloads.playToClient(DeskPayload.TYPE, DeskPayload.CODEC, (payload, player) -> Desk.onScreen.accept(payload));
         BarelyCorePayloads.playToServer(DeskAction.TYPE, DeskAction.CODEC, Desk::act);
+        StashMenu.init();
+        BarelyCorePayloads.playToServer(StashSortAction.TYPE, StashSortAction.CODEC, StashMenu::handleSort);
         BarelyCoreEvents.serverTick(Safehouse::tick);
         BarelyCoreEvents.playerJoin(Safehouse::arrived);
         BarelyCoreEvents.playerLeave(Desk::left);

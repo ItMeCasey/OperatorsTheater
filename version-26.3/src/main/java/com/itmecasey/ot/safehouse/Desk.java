@@ -18,10 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,7 +28,6 @@ public final class Desk {
     };
     static final String FLAT = "flat";
     private static final double REACH = 8;
-    private static final int PAGE = 54;
     /** What the player's skills can do for a station's work. */
     static final String CRAFT_TIME = "safehouse.craft_time";
     static final String YIELD = "safehouse.yield";
@@ -66,6 +61,10 @@ public final class Desk {
         }
         if (Safehouse.update(player.level().getServer(), house)) {
             Safehouse.rebuild(player.level().getServer(), house.plot);
+        }
+        if (station.equals(Home.STORAGE) && house.owner.equals(player.getUUID())) {
+            openStash(player, house, at);
+            return;
         }
         DeskPayload now = look(player, house, station, true);
         VIEWERS.put(player.getUUID(), new Viewer(station, at, now));
@@ -234,10 +233,8 @@ public final class Desk {
             rows.add(row(text("water"), Component.literal(Integer.toString((int) home.water())), ""));
         }
         if (station.equals(Home.STORAGE) && owner) {
-            int slots = (int) s.tier(Math.max(1, tier)).effect("slots", PAGE);
-            for (int page = 0; page * PAGE < slots; page++) {
-                rows.add(row(text("page", page + 1), Component.empty(), "page:" + page));
-            }
+            int slots = storageSlots(s, tier);
+            rows.add(row(text("open"), Component.literal(usedSlots(house, slots) + "/" + slots), "open"));
         }
         if (station.equals(GYM) && tier > 0 && owner) {
             long rest = home.gymRest(now);
@@ -368,8 +365,8 @@ public final class Desk {
             pay(player, house, Map.of("ot:fuel_can", 1));
         } else if (what.equals("coal") && station.equals(Home.HEATING) && have(player, house, "ot:coal_sack") > 0 && home.addCoal(catalog) == Answer.OK) {
             pay(player, house, Map.of("ot:coal_sack", 1));
-        } else if (what.startsWith("page:") && station.equals(Home.STORAGE)) {
-            storage(player, house, what.substring(5));
+        } else if (what.equals("open") && station.equals(Home.STORAGE)) {
+            openStash(player, house, viewer.at());
             return;
         }
         Houses.of(server).setDirty();
@@ -396,50 +393,20 @@ public final class Desk {
         Theater.train(player.level().getServer(), player.getUUID(), "strength", xp);
     }
 
-    /** One page of the storage as a chest. What is in it is written back at every change. */
-    private static void storage(ServerPlayer player, Houses.House house, String which) {
-        Catalog.Station s = SafehouseData.catalog().stations().get(Home.STORAGE);
-        int slots = (int) s.tier(Math.max(1, house.home.tier(Home.STORAGE))).effect("slots", PAGE);
-        int page;
-        try {
-            page = Integer.parseInt(which);
-        } catch (NumberFormatException e) {
-            return;
-        }
-        if (page < 0 || page * PAGE >= slots) {
-            return;
-        }
-        int first = page * PAGE;
-        int size = Math.min(PAGE, slots - first);
-        int rows = (size + 8) / 9;
-        SimpleContainer chest = new SimpleContainer(rows * 9) {
-            @Override
-            public void setChanged() {
-                super.setChanged();
-                for (int i = 0; i < size; i++) {
-                    if (getItem(i).isEmpty()) {
-                        house.items.remove(first + i);
-                    } else {
-                        house.items.put(first + i, getItem(i));
-                    }
-                }
-                Houses.of(player.level().getServer()).setDirty();
-            }
+    private static int storageSlots(Catalog.Station station, int tier) {
+        return StashSort.roundSlots((int) station.tier(Math.max(1, tier)).effect("slots", StashSort.DEFAULT_SLOTS));
+    }
 
-            @Override
-            public boolean canPlaceItem(int slot, ItemStack stack) {
-                return slot < size;
-            }
-        };
-        for (int i = 0; i < size; i++) {
-            ItemStack stored = house.items.get(first + i);
-            if (stored != null) {
-                chest.setItem(i, stored);
-            }
-        }
-        MenuType<?>[] types = {MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3, MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6};
+    private static int usedSlots(Houses.House house, int slots) {
+        return (int) house.items.entrySet().stream().filter(e -> e.getKey() >= 0 && e.getKey() < slots && !e.getValue().isEmpty()).count();
+    }
+
+    /** Opens the monolithic scrollable Stash container backed directly by {@link Houses.House#items}. */
+    private static void openStash(ServerPlayer player, Houses.House house, BlockPos at) {
+        Catalog.Station s = SafehouseData.catalog().stations().get(Home.STORAGE);
+        int slots = storageSlots(s, house.home.tier(Home.STORAGE));
         VIEWERS.remove(player.getUUID());
-        // core-bypass: a plain chest of the game's own, which needs no menu type of this mod
-        player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new ChestMenu(types[rows - 1], id, inventory, chest, rows), station(Home.STORAGE)));
+        StashMenu.MENU.open(player, Component.translatable("gui." + ModInfo.ID + ".stash.title"), slots,
+            (id, inventory, who) -> new StashMenu(id, inventory, slots, house, player, at));
     }
 }
