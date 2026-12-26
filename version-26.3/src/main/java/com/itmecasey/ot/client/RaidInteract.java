@@ -71,6 +71,11 @@ public final class RaidInteract {
     private record Action(Component label, boolean enabled, Runnable execute) {
     }
 
+    private record PickedEntity(Entity entity, double distSqr) {
+    }
+
+    private static final double ITEM_SURFACE_BIAS = 0.08;
+
     private static Component targetTitle = Component.empty();
     private static List<Action> actions = List.of();
     private static int selected;
@@ -119,26 +124,27 @@ public final class RaidInteract {
         Vec3 look = player.getViewVector(1.0f);
         Vec3 end = eye.add(look.scale(REACH));
 
-        // 1. Check nearby loose-loot ItemEntity or fallen corpse along the look ray (closest hit wins vs block)
-        ItemEntity hitItem = pickItemEntity(level, player, eye, end);
-        Mannequin hitCorpse = pickCorpse(level, player, eye, end);
+        // 1. Check nearby loose-loot entity (vanilla ItemEntity or oe:find) or fallen corpse along the look ray (closest clip wins vs block)
+        PickedEntity hitItem = pickLooseItem(level, player, eye, end);
+        PickedEntity hitCorpse = pickCorpse(level, player, eye, end);
         HitResult blockHit = player.pick(REACH, 1.0f, false);
         double blockDistSqr = blockHit.getType() == HitResult.Type.BLOCK
             ? blockHit.getLocation().distanceToSqr(eye)
             : Double.MAX_VALUE;
-        double itemDistSqr = hitItem != null ? hitItem.getBoundingBox().getCenter().distanceToSqr(eye) : Double.MAX_VALUE;
-        double corpseDistSqr = hitCorpse != null ? hitCorpse.getBoundingBox().getCenter().distanceToSqr(eye) : Double.MAX_VALUE;
+        double itemDistSqr = hitItem != null ? hitItem.distSqr() : Double.MAX_VALUE;
+        double corpseDistSqr = hitCorpse != null ? hitCorpse.distSqr() : Double.MAX_VALUE;
 
-        if (hitItem != null && itemDistSqr <= blockDistSqr && itemDistSqr <= corpseDistSqr) {
-            String key = "item:" + hitItem.getId();
+        if (hitItem != null && itemDistSqr <= blockDistSqr + ITEM_SURFACE_BIAS && itemDistSqr <= corpseDistSqr) {
+            Entity looseEntity = hitItem.entity();
+            String key = "item:" + looseEntity.getId();
             if (!key.equals(lastTargetKey)) {
                 selected = 0;
                 lastTargetKey = key;
             }
-            int id = hitItem.getId();
-            ItemStack stack = hitItem.getItem();
-            Component name = stack.getHoverName();
-            targetTitle = stack.getCount() > 1
+            int id = looseEntity.getId();
+            ItemStack stack = looseItemStack(looseEntity);
+            Component name = stack.isEmpty() ? looseEntity.getDisplayName() : stack.getHoverName();
+            targetTitle = !stack.isEmpty() && stack.getCount() > 1
                 ? name.copy().append(" x" + stack.getCount())
                 : name;
             actions = List.of(new Action(
@@ -150,14 +156,15 @@ public final class RaidInteract {
             return;
         }
 
-        if (hitCorpse != null && corpseDistSqr <= blockDistSqr) {
-            String key = "body:" + hitCorpse.getId();
+        if (hitCorpse != null && corpseDistSqr <= blockDistSqr + ITEM_SURFACE_BIAS) {
+            Mannequin corpse = (Mannequin) hitCorpse.entity();
+            String key = "body:" + corpse.getId();
             if (!key.equals(lastTargetKey)) {
                 selected = 0;
                 lastTargetKey = key;
             }
-            int id = hitCorpse.getId();
-            Component name = hitCorpse.getDisplayName();
+            int id = corpse.getId();
+            Component name = corpse.getDisplayName();
             targetTitle = name == null || name.getString().isBlank()
                 ? Component.translatable("gui.ot.interact.body")
                 : name;
@@ -300,9 +307,9 @@ public final class RaidInteract {
         return pretty.isEmpty() ? Component.literal(id) : Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
     }
 
-    private static Mannequin pickCorpse(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
+    private static PickedEntity pickCorpse(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
         AABB search = new AABB(eye, end).inflate(0.75);
-        Mannequin best = null;
+        PickedEntity best = null;
         double bestDistSqr = Double.MAX_VALUE;
         for (Entity entity : level.getEntities(player, search, e -> e instanceof Mannequin m && m.isAlive() && m.getPose() == Pose.SWIMMING)) {
             AABB box = entity.getBoundingBox().inflate(0.35);
@@ -311,25 +318,49 @@ public final class RaidInteract {
                 double d = clip.get().distanceToSqr(eye);
                 if (d < bestDistSqr) {
                     bestDistSqr = d;
-                    best = (Mannequin) entity;
+                    best = new PickedEntity(entity, d);
                 }
             }
         }
         return best;
     }
 
-    private static ItemEntity pickItemEntity(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
+    private static boolean isLooseItemEntity(Entity entity) {
+        if (entity instanceof ItemEntity) {
+            return true;
+        }
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        return id != null && "oe".equals(id.getNamespace()) && "find".equals(id.getPath());
+    }
+
+    private static ItemStack looseItemStack(Entity entity) {
+        if (entity instanceof ItemEntity item) {
+            return item.getItem();
+        }
+        try {
+            Object result = entity.getClass().getMethod("item").invoke(entity);
+            if (result instanceof ItemStack stack) {
+                return stack;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Fall through to pick result
+        }
+        ItemStack picked = entity.getPickResult();
+        return picked == null ? ItemStack.EMPTY : picked;
+    }
+
+    private static PickedEntity pickLooseItem(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
         AABB search = new AABB(eye, end).inflate(0.6);
-        ItemEntity best = null;
+        PickedEntity best = null;
         double bestDistSqr = Double.MAX_VALUE;
-        for (Entity entity : level.getEntities(player, search, e -> e instanceof ItemEntity && e.isAlive())) {
+        for (Entity entity : level.getEntities(player, search, e -> e.isAlive() && isLooseItemEntity(e))) {
             AABB box = entity.getBoundingBox().inflate(0.28);
             var clip = box.clip(eye, end);
             if (clip.isPresent()) {
                 double d = clip.get().distanceToSqr(eye);
                 if (d < bestDistSqr) {
                     bestDistSqr = d;
-                    best = (ItemEntity) entity;
+                    best = new PickedEntity(entity, d);
                 }
             }
         }

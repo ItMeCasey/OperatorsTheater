@@ -192,6 +192,9 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
                 if (index < menu.stashSlots()) {
                     if (index == hovered) {
                         graphics.fill(x + 1, y + 1, x + StashMenu.SLOT_SIZE - 1, y + StashMenu.SLOT_SIZE - 1, SLOT_HOVER);
+                        if (!menu.getCarried().isEmpty()) {
+                            graphics.outline(x, y, StashMenu.SLOT_SIZE, StashMenu.SLOT_SIZE, AMBER);
+                        }
                     }
                     ItemStack stack = menu.stashItem(index);
                     if (!stack.isEmpty()) {

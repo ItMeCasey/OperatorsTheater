@@ -1,7 +1,9 @@
 package com.itmecasey.ot.safehouse;
 
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.menu.BarelyCoreMenu;
 import com.itmecasey.ot.ModInfo;
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -143,7 +145,20 @@ public final class StashMenu extends AbstractContainerMenu {
         ItemStack current = slot.getItem();
         ItemStack copy = current.copy();
         if (index < stashSlots) {
-            if (!moveItemStackTo(current, stashSlots, stashSlots + 36, false)) {
+            boolean moved = false;
+            // 1. Hotbar first (always unlocked, even in Raid worlds with OA lockInventory).
+            if (moveItemStackTo(current, stashSlots + 27, stashSlots + 36, false)) {
+                moved = true;
+            }
+            // 2. If Operator's Armory is loaded, overflow directly into the player's worn backpack on the server.
+            if (!current.isEmpty() && !player.level().isClientSide() && stowInBackpack(player, current)) {
+                moved = true;
+            }
+            // 3. Only try vanilla's 27 main inventory slots if they are not locked.
+            if (!current.isEmpty() && !isInventoryLocked(player) && moveItemStackTo(current, stashSlots, stashSlots + 27, false)) {
+                moved = true;
+            }
+            if (!moved) {
                 return ItemStack.EMPTY;
             }
         } else if (!moveItemStackTo(current, 0, stashSlots, false)) {
@@ -155,6 +170,35 @@ public final class StashMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         return copy;
+    }
+
+    private static boolean stowInBackpack(Player player, ItemStack stack) {
+        if (!BarelyCoreMods.isLoaded("oa")) {
+            return false;
+        }
+        try {
+            Object ok = Class.forName("com.itmecasey.oa.item.Carry")
+                .getMethod("stow", Player.class, ItemStack.class)
+                .invoke(null, player, stack);
+            return Boolean.TRUE.equals(ok);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LogUtils.getLogger().warn("Could not stow item into Operator's Armory backpack: {}", e.toString());
+            return false;
+        }
+    }
+
+    private static boolean isInventoryLocked(Player player) {
+        if (!BarelyCoreMods.isLoaded("oa")) {
+            return false;
+        }
+        try {
+            Object locked = Class.forName("com.itmecasey.oa.item.Carry")
+                .getMethod("locked", Player.class)
+                .invoke(null, player);
+            return Boolean.TRUE.equals(locked);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
     }
 
     @Override

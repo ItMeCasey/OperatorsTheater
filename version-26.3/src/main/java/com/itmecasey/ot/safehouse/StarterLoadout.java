@@ -12,15 +12,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 
 /**
- * Issues the one-time Day-1 Raid starter loadout into the player's inventory, with any overflow
- * placed directly into their monolithic Safehouse Stash. Safely skips optional mods when absent.
+ * Issues the one-time Day-1 Raid starter loadout directly into the player's monolithic Safehouse Stash,
+ * leaving the player completely empty on spawn. Safely skips optional mods when absent.
  */
 final class StarterLoadout {
     private static final Logger LOG = LogUtils.getLogger();
@@ -33,7 +32,6 @@ final class StarterLoadout {
         if (kit.isEmpty()) {
             return;
         }
-        Inventory inventory = player.getInventory();
         int capacity = stashCapacity(house);
         boolean stashed = false;
         int given = 0;
@@ -43,22 +41,20 @@ final class StarterLoadout {
                 continue;
             }
             ItemStack remaining = raw.copy();
-            inventory.add(remaining);
-            if (!remaining.isEmpty()) {
-                if (putInStash(house, capacity, remaining)) {
-                    stashed = true;
-                } else {
-                    LOG.warn("Starter loadout overflow could not fit in Stash for {}: {}", player.getScoreboardName(), remaining);
-                }
+            if (putInStash(house, capacity, remaining)) {
+                stashed = true;
+                given++;
             }
-            given++;
+            if (!remaining.isEmpty()) {
+                LOG.warn("Starter loadout item could not fit in Stash for {}: {}", player.getScoreboardName(), remaining);
+            }
         }
 
         if (stashed) {
             Houses.of(player.level().getServer()).setDirty();
         }
         if (given > 0) {
-            player.sendSystemMessage(Component.translatable(stashed ? "ot.safehouse.starter_granted_stash" : "ot.safehouse.starter_granted"));
+            player.sendSystemMessage(Component.translatable("ot.safehouse.starter_granted_stash"));
         }
     }
 
@@ -79,53 +75,68 @@ final class StarterLoadout {
     }
 
     private static void addArmoryGear(List<ItemStack> items) {
-        // 1. Assembled and loaded Marek M9C sidearm
+        // 1. Primary carbine (IW4 iron sights) + spare loaded mags + 5.56 FMJ ammo box
+        addGunBuild(items, StarterPolicy.PRIMARY_BUILD);
+        addLoadedMags(items, StarterPolicy.PRIMARY_MAG, StarterPolicy.PRIMARY_ROUND, StarterPolicy.PRIMARY_MAG_COUNT);
+        addAmmoBox(items, StarterPolicy.PRIMARY_ROUND, StarterPolicy.PRIMARY_AMMO_BOX_ROUNDS);
+
+        // 2. Sidearm (Marek M9C) + spare loaded mags + 9x19mm FMJ ammo box
+        addGunBuild(items, StarterPolicy.SIDEARM_BUILD);
+        addLoadedMags(items, StarterPolicy.SIDEARM_MAG, StarterPolicy.SIDEARM_ROUND, StarterPolicy.SIDEARM_MAG_COUNT);
+        addAmmoBox(items, StarterPolicy.SIDEARM_ROUND, StarterPolicy.AMMO_BOX_ROUNDS);
+
+        // 3. Protective & carry gear (helmet, flak vest, light rig, day pack)
+        for (StarterPolicy.Entry entry : StarterPolicy.GEAR) {
+            addIfPresent(items, entry.id(), entry.count());
+        }
+    }
+
+    private static void addGunBuild(List<ItemStack> items, String buildName) {
         try {
             Class<?> gunParts = Class.forName("com.itmecasey.oa.gun.GunParts");
             Class<?> partTree = Class.forName("com.itmecasey.oa.gun.PartTree");
             Class<?> gunItem = Class.forName("com.itmecasey.oa.GunItem");
             @SuppressWarnings("unchecked")
             Map<String, ?> builds = (Map<String, ?>) gunParts.getMethod("builds").invoke(null);
-            Object tree = builds.get(StarterPolicy.SIDEARM_BUILD);
+            Object tree = builds.get(buildName);
             if (tree != null) {
-                ItemStack pistol = (ItemStack) gunItem.getMethod("loaded", partTree).invoke(null, tree);
-                if (!pistol.isEmpty() && !pistol.is(Items.AIR)) {
-                    items.add(pistol);
+                ItemStack gun = (ItemStack) gunItem.getMethod("loaded", partTree).invoke(null, tree);
+                if (!gun.isEmpty() && !gun.is(Items.AIR)) {
+                    items.add(gun);
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LOG.warn("Could not assemble starter sidearm '{}' from Operator's Armory: {}", StarterPolicy.SIDEARM_BUILD, e.toString());
+            LOG.warn("Could not assemble starter weapon '{}' from Operator's Armory: {}", buildName, e.toString());
         }
+    }
 
-        // 2. Two full spare magazines
+    private static void addLoadedMags(List<ItemStack> items, String magId, String roundId, int count) {
         try {
             Class<?> rounds = Class.forName("com.itmecasey.oa.item.Rounds");
             Method full = rounds.getMethod("full", String.class, String.class);
-            for (int i = 0; i < StarterPolicy.SIDEARM_MAG_COUNT; i++) {
-                ItemStack mag = (ItemStack) full.invoke(null, StarterPolicy.SIDEARM_MAG, StarterPolicy.SIDEARM_ROUND);
+            for (int i = 0; i < count; i++) {
+                ItemStack mag = (ItemStack) full.invoke(null, magId, roundId);
                 if (!mag.isEmpty() && !mag.is(Items.AIR)) {
                     items.add(mag);
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LOG.warn("Could not fill starter magazines '{}', adding empty magazines if present: {}", StarterPolicy.SIDEARM_MAG, e.toString());
-            addIfPresent(items, StarterPolicy.SIDEARM_MAG, StarterPolicy.SIDEARM_MAG_COUNT);
+            LOG.warn("Could not fill starter magazines '{}', adding empty magazines if present: {}", magId, e.toString());
+            addIfPresent(items, magId, count);
         }
+    }
 
-        // 3. Ammo box with 50 rounds of 9x19mm FMJ
+    private static void addAmmoBox(List<ItemStack> items, String roundId, int roundCount) {
         ItemStack box = resolve(StarterPolicy.AMMO_BOX, 1);
         if (!box.isEmpty()) {
             try {
                 Class<?> rounds = Class.forName("com.itmecasey.oa.item.Rounds");
-                rounds.getMethod("set", ItemStack.class, List.class).invoke(null, box, Collections.nCopies(StarterPolicy.AMMO_BOX_ROUNDS, StarterPolicy.SIDEARM_ROUND));
+                rounds.getMethod("set", ItemStack.class, List.class).invoke(null, box, Collections.nCopies(roundCount, roundId));
             } catch (ReflectiveOperationException | RuntimeException e) {
-                LOG.warn("Could not fill starter ammo box '{}' with '{}': {}", StarterPolicy.AMMO_BOX, StarterPolicy.SIDEARM_ROUND, e.toString());
+                LOG.warn("Could not fill starter ammo box '{}' with '{}': {}", StarterPolicy.AMMO_BOX, roundId, e.toString());
             }
             items.add(box);
         }
-
-        // 4. Basic rig
-        addIfPresent(items, StarterPolicy.RIG, 1);
     }
 
     private static void addIfPresent(List<ItemStack> items, String id, int count) {
