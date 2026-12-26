@@ -168,7 +168,6 @@ def main_hall():
                 if x % 12 == 0:
                     for q in (z - 1, z + 1):
                         w.set(x, G, q, state("press", facing="south" if q < z else "north"), over=False)
-                        w.set(x, G + 1, q, state("electrical_cabinet" if chance(.3) else "press", facing="south" if q < z else "north"), over=False)
                 elif chance(.13):
                     prop(x, G + 1, z, pick(["wooden_crate", "metal_scrap", "tire_stack"]))
     # middle nave: a gantry crane over an open floor
@@ -190,6 +189,15 @@ def main_hall():
             prop(x, G, z, pick(["lathe", "lathe", "workbench", "press", "lathe"]), "north" if z != 170 else "south")
             if chance(.3):
                 prop(x + 1, G, z, pick(["rusted_drum", "wooden_crate", "metal_scrap"]))
+    # Varied waist-to-head-high L-shaped & alternating cover clusters breaking BOTH N-S and E-W sightlines
+    for idx, (cx_m, cz_m) in enumerate(((118, 146), (126, 134), (154, 144), (168, 136), (182, 146), (144, 152))):
+        if idx % 2 == 0:
+            w.fill(cx_m, G, cz_m, cx_m + 2, G, cz_m, state("concrete_barrier", facing="north"))
+            w.set(cx_m + 3, G, cz_m, state(pick(["wooden_crate", "rusted_drum", "pallet_stack"]), facing="north"))
+        else:
+            w.fill(cx_m, G, cz_m, cx_m, G, cz_m + 2, state("concrete_barrier", facing="east"))
+            w.set(cx_m, G, cz_m + 3, state(pick(["wooden_crate", "rusted_drum", "pallet_stack"]), facing="east"))
+            w.set(cx_m + 1, G, cz_m, state("sandbags", facing="north"))
     # machine islands to hide behind
     for x, z in ((108, 137), (134, 150), (188, 138), (142, 136), (176, 151)):
         w.fill(x, G, z, x + 5, G + 2, z + 3, [("steel_plate", 0), ("rusted_plate", .4)])

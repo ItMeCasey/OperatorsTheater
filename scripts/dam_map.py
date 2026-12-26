@@ -206,6 +206,24 @@ def upper_side():
         w.set(xx, 102, 55, "weathered_planks")
     boat(108, 86, LAKE, 9, "z")
     w.fill(106, 101, 88, 106, 101, 89, "weathered_planks")
+    # Small wooded rocky island breaking up the open lake
+    for a in range(-10, 11):
+        for b in range(-8, 9):
+            d = (a / 10.0) ** 2 + (b / 8.0) ** 2
+            if d < 1.0:
+                h_top = int(LAKE + 2 + (1.0 - d) * 3)
+                w.fill(152 + a, 86, 134 + b, 152 + a, h_top, 134 + b, "cliff_rock" if d > 0.6 else "dead_turf")
+    for tx, tz, aut, h_t in ((149, 132, True, 6), (155, 136, False, 7), (152, 130, False, 5)):
+        for k in range(1, h_t + 1):
+            w.set(tx, LAKE + 4 + k, tz, state("dead_log", axis="y"))
+        canopy = "autumn_leaves" if aut else "green_leaves"
+        for dy, rad in ((-1, 1.8), (0, 2.3), (1, 1.5), (2, 0.9)):
+            for a in range(-2, 3):
+                for b in range(-2, 3):
+                    if a * a + b * b <= rad * rad:
+                        w.set(tx + a, LAKE + 4 + h_t + dy, tz + b, canopy, over=False)
+    for bx_i, bz_i in ((147, 135), (157, 132), (151, 138)):
+        w.set(bx_i, LAKE + 4, bz_i, "bush")
     # intake tower in the lake, a catwalk to it from the crest
     for a in range(-6, 7):
         for b in range(-6, 7):
@@ -216,6 +234,13 @@ def upper_side():
     ring(70, 178, 103, UP + 6, "round_concrete_6", AIR)
     ring(70, 178, 103, 103, "round_concrete_6", FLOOR[0][0])
     ring(70, 178, UP + 7, UP + 7, "round_concrete_6", "roof_felt")
+    # Solid roof cap across the intake tower interior (fixes hollow pipe look!)
+    for a in range(-6, 7):
+        for b in range(-6, 7):
+            if a * a + b * b <= 30:
+                w.set(70 + a, UP + 7, 178 + b, "roof_felt")
+    w.fill(69, UP + 8, 177, 71, UP + 8, 179, "steel_plate")
+    w.set(70, UP + 9, 178, state("emergency_light", facing="north"))
     w.clear(70, UP, 182, 71, UP + 2, 185)
     for a in (-6, 6):
         w.fill(70 + a, UP + 1, 177, 70 + a, UP + 2, 179, WINDOW)

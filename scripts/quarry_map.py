@@ -9,7 +9,7 @@ import mapkit
 from parts import *
 
 W, L, FLOOR_Y, POND = 272, 432, 28, 25
-CUT = [("cut_stone", 0), ("cliff_rock", .12)]
+CUT = [("cliff_rock", 0), ("cut_stone", .32), ("mossy_cliff_rock", .12)]
 SWIM = []
 w = None
 
@@ -193,6 +193,9 @@ def mine():
     for z in (152, 176, 200, 280):
         w.set(261, y, z, state("mine_cart", facing="north"))
     w.fill(259, y - 3, 238, 263, y - 1, 260, "water[level=0]")
+    # Exit ladders at both ends of the flooded sump (clamped to y-1 so top rung stays backed by solid cliff_rock!)
+    ladder(261, 238, y - 3, y - 1, "south")
+    ladder(261, 260, y - 3, y - 1, "north")
     w.fill(258, y - 4, 237, 264, y - 4, 261, "cliff_rock")
     for x in (258, 264):
         w.fill(x, y - 4, 237, x, y - 1, 261, "cliff_rock")

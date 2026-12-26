@@ -4,7 +4,7 @@
     "most": 18,
     "band": 3,
     "around": 6,
-    "respawn": 180
+    "respawn": 15
   },
   "wardens": {
     "least": 6,
@@ -16,6 +16,8 @@
     "places": [
       "server_room",
       "office",
+      "checkpoint",
+      "barracks",
       "weapon_crate"
     ]
   },
@@ -27,9 +29,8 @@
     "around": 0,
     "respawn": 600,
     "places": [
-      "bank",
-      "manor",
-      "shop",
+      "server_room",
+      "office",
       "safe",
       "weapon_crate",
       "supply_crate"

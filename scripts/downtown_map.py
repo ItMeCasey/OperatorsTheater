@@ -30,9 +30,9 @@ CX, CZ = 232, 236
 # Material palettes (all ot: blocks)
 GLASS = [("industrial_window", 0), ("broken_industrial_window", .30)]
 GLASS_CLEAN = [("industrial_window", 0), ("broken_industrial_window", .12)]
-TOWER_CONCRETE = [("stained_concrete", 0), ("cracked_concrete", .09)]
-TOWER_DARK = [("asphalt", 0), ("stained_concrete", .28)]
-TOWER_SLAB = [("stained_concrete", 0), ("cracked_concrete", .16)]
+TOWER_CONCRETE = [("stained_concrete", 0), ("cracked_concrete", .05)]
+TOWER_DARK = [("asphalt", 0), ("cracked_concrete", .04)]
+TOWER_SLAB = [("stained_concrete", 0), ("cracked_concrete", .08)]
 SIDEWALK = [("stained_concrete", 0), ("cracked_concrete", .15), ("mossy_concrete", .04)]
 PLAZA_STONE = [("town_stone", 0), ("cobbled_street", .24), ("cracked_concrete", .08)]
 STRIPE = "whitewashed_brick"
@@ -143,7 +143,7 @@ def main():
     ivy(10)
     return finish(
         "downtown",
-        settings(38, 12, 4, 14),
+        settings(38, 12, 4, 18),
         ((232, 48), (G + 6, 92), (GARAGE_Y + 3, 66), (G + 36, 112)),
     )
 
@@ -543,6 +543,8 @@ def garage():
     w.clear(w0 - 1, GARAGE_Y + 1, 224, w0 - 1, GARAGE_Y + 4, 226)
     w.clear(w0, GARAGE_Y, 224, x0 + 3, GARAGE_Y + 4, 226)
     w.clear(136, G, 224, 139, G + 3, 226)
+    rail(137, 223, 148, 223, G, "south")
+    rail(137, 227, 148, 227, G, "north")
     metro_canopy(137, 223, 148, 227, "west")
 
     # East stairs (sidewalk south of East Blvd)
@@ -551,6 +553,8 @@ def garage():
     w.clear(e0 + 1, GARAGE_Y + 1, 248, e0 + 1, GARAGE_Y + 4, 250)
     w.clear(x1 - 3, GARAGE_Y, 248, e0, GARAGE_Y + 4, 250)
     w.clear(331, G, 248, 334, G + 3, 250)
+    rail(322, 247, 333, 247, G, "south")
+    rail(322, 251, 333, 251, G, "north")
     metro_canopy(322, 247, 333, 251, "east")
 
     # Parked wrecks & cover inside garage
@@ -960,12 +964,27 @@ def pocket_parks():
     prop(68, G, 78, "park_bench", "east")
     prop(82, G, 94, "park_bench", "west")
 
-    # SW Pocket Park
-    w.fill(50, G - 1, 376, 114, G - 1, 424, "dead_turf")
-    w.fill(74, G - 1, 376, 82, G - 1, 424, PLAZA_STONE)
-    for px, pz, aut in ((60, 388, False), (96, 386, True), (64, 412, True), (102, 414, False)):
-        park_tree(px, G, pz, autumn=aut, tall=int(w.r.integers(6, 9)))
+    # SW Pocket Park (expanded & densely planted — covers leftover diagonal asphalt!)
+    w.fill(44, G - 1, 374, 118, G - 1, 428, "dead_turf")
+    w.fill(74, G - 1, 374, 82, G - 1, 428, PLAZA_STONE)
+    w.fill(44, G - 1, 398, 118, G - 1, 404, PLAZA_STONE)
+    w.walls(44, G, 374, 118, G, 428, "town_stone")
+    w.clear(74, G, 374, 82, G + 2, 374)
+    w.clear(74, G, 428, 82, G + 2, 428)
+    w.clear(44, G, 398, 44, G + 2, 404)
+    w.clear(118, G, 398, 118, G + 2, 404)
+    for px, pz, aut in ((56, 386, False), (96, 386, True), (58, 416, True), (102, 414, False),
+                        (66, 392, True), (90, 408, False), (52, 404, False), (110, 392, True)):
+        park_tree(px, G, pz, autumn=aut, tall=int(w.r.integers(6, 10)))
+    for px, pz in ((60, 380), (92, 380), (62, 422), (98, 422), (48, 384), (112, 418)):
+        w.set(px, G, pz, "bush")
+        w.set(px + 1, G, pz, "bush")
+    for px in range(46, 117, 2):
+        for pz in range(376, 427, 2):
+            if w.free(px, G, pz) and w.name(px, G - 1, pz) == "dead_turf" and chance(0.35):
+                w.set(px, G, pz, pick(["dead_grass", "ferns", "dry_fern", "weeds"]))
     prop(72, G, 400, "park_bench", "east")
+    prop(84, G, 400, "park_bench", "west")
 
     # NE Railyard / Staging Fringe
     w.fill(368, G - 1, 66, 434, G - 1, 126, "ballast")
@@ -1216,31 +1235,40 @@ def infill_blocks():
     w.fill(pcx - 13, G, pcz - 2, pcx + 13, G, pcz + 2, "weathered_planks")
     rail(pcx - 12, pcz - 2, pcx + 12, pcz - 2, G + 1, "south")
     rail(pcx - 12, pcz + 2, pcx + 12, pcz + 2, G + 1, "north")
-    # Park pavilion / gazebo on the north lawn
+    # Park pavilion / gazebo on the north lawn (raised airy roof with stepped cap & trim)
     gx0, gz0, gx1, gz1 = pcx - 5, pz0 + 9, pcx + 5, pz0 + 19
     w.fill(gx0, G - 1, gz0, gx1, G - 1, gz1, CIVIC_STONE)
     for cx_g in (gx0, gx1):
         for cz_g in (gz0, gz1):
-            w.fill(cx_g, G, cz_g, cx_g, G + 4, cz_g, CIVIC_STONE)
-    w.fill(gx0 - 1, G + 5, gz0 - 1, gx1 + 1, G + 5, gz1 + 1, ROOF_TILE)
-    w.fill(gx0 + 1, G + 6, gz0 + 1, gx1 - 1, G + 6, gz1 - 1, ROOF_TILE)
+            w.fill(cx_g, G, cz_g, cx_g, G + 5, cz_g, CIVIC_STONE)
+    w.fill(gx0 - 1, G + 6, gz0 - 1, gx1 + 1, G + 6, gz1 + 1, ROOF_TILE)
+    w.fill(gx0 + 1, G + 7, gz0 + 1, gx1 - 1, G + 7, gz1 - 1, ROOF_TILE)
+    w.fill(gx0 + 3, G + 8, gz0 + 3, gx1 - 3, G + 8, gz1 - 3, "steel_plate")
     prop(pcx, G, gz0 + 5, "dining_table", "north")
-    # Lush groves of tall autumn & green trees
+    # Lush groves of tall autumn & green trees + shrubs + silent short grass ground cover
     park_tree_spots = [
         (px0 + 9, pz0 + 10, True), (px0 + 20, pz0 + 14, False), (px1 - 9, pz0 + 12, False), (px1 - 20, pz0 + 16, True),
         (px0 + 8, pz0 + 28, False), (px1 - 8, pz0 + 30, True), (px0 + 11, pcz - 10, True), (px1 - 11, pcz - 10, False),
         (px0 + 10, pcz + 12, False), (px1 - 10, pcz + 14, True), (px0 + 14, pz1 - 14, True), (px1 - 14, pz1 - 12, False),
         (pcx - 16, pz1 - 18, False), (pcx + 16, pz1 - 18, True), (pcx - 6, pz1 - 9, True), (pcx + 6, pz1 - 9, False),
+        (px0 + 6, pcz - 20, False), (px1 - 6, pcz - 20, True), (px0 + 6, pcz + 24, True), (px1 - 6, pcz + 24, False),
     ]
     for tx, tz, aut in park_tree_spots:
         park_tree(tx, G, tz, autumn=aut, tall=int(w.r.integers(7, 11)))
-    # Benches, bins, lamp posts & tactical cover along the walkways
+    for bx_s, bz_s in ((px0 + 14, pz0 + 18), (px1 - 14, pz0 + 18), (px0 + 14, pz1 - 22), (px1 - 14, pz1 - 22),
+                       (px0 + 20, pcz - 22), (px1 - 20, pcz + 22)):
+        w.fill(bx_s, G, bz_s, bx_s + 2, G, bz_s + 1, "bush")
+    for px_g in range(px0 + 2, px1 - 1, 2):
+        for pz_g in range(pz0 + 2, pz1 - 1, 2):
+            if w.free(px_g, G, pz_g) and w.name(px_g, G - 1, pz_g) == "dead_turf" and chance(0.42):
+                w.set(px_g, G, pz_g, pick(["dead_grass", "ferns", "dry_fern", "weeds"]))
+    # Benches, bins, lamp posts (moved strictly OUTSIDE both the pond radius z=540..572 AND gazebo z=519..529!)
     for bx, bz, face in ((pcx - 8, pz0 + 24, "east"), (pcx + 8, pz0 + 24, "west"),
                          (pcx - 8, pz1 - 22, "east"), (pcx + 8, pz1 - 22, "west"),
                          (px0 + 16, pcz - 4, "south"), (px1 - 16, pcz + 4, "north")):
         prop(bx, G, bz, "park_bench", face)
         prop(bx + 2, G, bz, "trash_bin", face)
-    for lz in (pz0 + 14, pz0 + 34, pz1 - 34, pz1 - 14):
+    for lz in (pz0 + 6, pz0 + 22, pz1 - 26, pz1 - 14):
         w.fill(pcx - 3, G, lz, pcx - 3, G + 4, lz, state("lamp_post", facing="east"))
         w.set(pcx - 2, G + 4, lz, state("street_lamp" if chance(0.7) else "broken_street_lamp", facing="east"))
     ROOMS.append(("varga central park", pcx, G, pz0 + 22))
@@ -1334,27 +1362,30 @@ def perimeter_and_objectives():
         w.clear(a, G, b, c, G + 7, d)
         w.fill(a, G - 1, b, c, G - 1, d, ROAD)
 
-    # 4 named extracts (IDs preserved for tasks/compatibility!)
+    # 6 named extracts (including 2 in South Midtown so southern spawns aren't stuck hiking 500 blocks!)
     exit_to("skyline_plaza", (224, G, 38), (240, G + 3, 48))
     exit_to("garage_exit", (166, GARAGE_Y, 286), (178, GARAGE_Y + 3, 298), 10)
     exit_to("east_boulevard", (442, G, 228), (456, G + 3, 242))
     # North-west subway exit alcove near NW park/road
     w.clear(76, G, 112, 88, G + 4, 118)
     exit_to("north_subway", (76, G, 108), (88, G + 3, 118), chance=0.75)
+    # South Midtown extracts
+    exit_to("midtown_park", (392, G, 594), (402, G + 3, 602), chance=0.85)
+    exit_to("south_ave", (222, G, 598), (232, G + 3, 608))
 
-    # 14 balanced perimeter spawns with cover nearby
+    # 18 balanced perimeter/midtown spawns (offset cleanly from extract boxes!)
     spawns = (
         (46, 236, -90),
         (56, 126, -90),
         (122, 58, 0),
-        (232, 56, 0),
+        (232, 72, 0),
         (354, 68, 0),
         (408, 52, 25),
         (444, 140, 90),
-        (446, 235, 90),
+        (428, 235, 90),
         (438, 336, 90),
         (354, 396, 180),
-        (228, 592, 180),
+        (228, 578, 180),
         (134, 592, 180),
         (354, 592, 180),
         (46, 360, -90),
@@ -1368,18 +1399,15 @@ def perimeter_and_objectives():
 
 
 def clear_garage_entries():
-    """Deterministically keep all 4 sidewalk garage stair heads and landings clear of wrecks & street cover."""
-    # North ramp head (WEST sidewalk x=218..221, z=157..170)
-    w.clear(217, G, 156, 222, G + 3, 160)
+    """Deterministically keep all 4 sidewalk garage stair lanes clear WITHOUT erasing canopy corner posts!"""
+    # Interior stair lanes only (leaving perimeter steel canopy posts at x/z corners untouched)
+    w.clear(218, G, 158, 221, G + 2, 160)
     w.clear(218, GARAGE_Y, 170, 221, GARAGE_Y + 4, 179)
-    # South ramp head (EAST sidewalk x=236..239, z=310..323)
-    w.clear(235, G, 319, 240, G + 3, 324)
+    w.clear(236, G, 319, 239, G + 2, 322)
     w.clear(236, GARAGE_Y, 301, 239, GARAGE_Y + 4, 310)
-    # West stair head (x=135..140, z=223..227)
-    w.clear(134, G, 222, 139, G + 3, 228)
+    w.clear(136, G, 224, 138, G + 2, 226)
     w.clear(147, GARAGE_Y, 223, 155, GARAGE_Y + 4, 227)
-    # East stair head (x=331..336, z=247..251)
-    w.clear(331, G, 246, 336, G + 3, 252)
+    w.clear(332, G, 248, 334, G + 2, 250)
     w.clear(313, GARAGE_Y, 247, 323, GARAGE_Y + 4, 251)
     # Ensure the descent stair steps themselves have full headroom
     for i in range(G - GARAGE_Y):

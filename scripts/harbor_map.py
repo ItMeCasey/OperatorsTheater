@@ -312,12 +312,20 @@ def crossings():
     w.fill(232, G - 1, 140, 279, G - 1, 147, YARD)
     w.fill(253, 48, 141, 258, G - 2, 146, CONCRETE)
     for z in (138, 149):
+        prev_y = None
         for x in range(236, 276):
             y = G + round(6 - abs(x - 255.5) / 4)
+            if prev_y is not None and abs(y - prev_y) > 0:
+                w.fill(x, min(y, prev_y), z, x, max(y, prev_y), z, state("steel_beam", axis="y"))
             w.set(x, y, z, state("steel_beam", axis="x"))
             w.set(x, G - 1, z, state("steel_beam", axis="x"))
-            if x % 5 == 0:
+            if x % 4 == 0 or x == 275:
                 w.fill(x, G, z, x, y - 1, z, state("steel_beam", axis="y"))
+            prev_y = y
+    # Overhead lateral cross-bracing joining both bridge truss arches
+    for x in range(244, 268, 4):
+        yb = G + round(6 - abs(x - 255.5) / 4)
+        w.fill(x, yb, 138, x, yb, 149, state("steel_beam", axis="z"))
     chicane(236, 140, 275, 147, "x")
     for x, way in ((228, "west"), (283, "east")):
         nest(x, 138, way)
@@ -439,7 +447,12 @@ def wrecks():
 
 
 def outside():
-    ring_wall(24, 26, W - 25, 200, 5, CONCRETE, gaps=((97, 26, 108, 26), (24, 176, W - 25, 200), (W - 25, 96, W - 25, 107), (236, 26, 275, 26)))
+    ring_wall(24, 26, W - 25, 200, 5, CONCRETE, gaps=((97, 26, 108, 26), (24, 176, W - 25, 200), (W - 25, 96, W - 25, 107), (236, 26, 275, 26), (24, 83, 24, 89), (W - 25, 83, W - 25, 89)))
+    # Frame both z=86 railway wall entries with concrete/steel arch headers
+    for wx in (24, W - 25):
+        w.fill(wx, G, 82, wx, G + 6, 82, CONCRETE)
+        w.fill(wx, G, 90, wx, G + 6, 90, CONCRETE)
+        w.fill(wx, G + 5, 82, wx, G + 6, 90, "steel_plate")
     for x in (95, 96, 109, 110):
         w.fill(x, G, 25, x, G + 6, 27, BRICK)
     for x in list(range(97, 101)) + list(range(105, 109)):
@@ -459,10 +472,11 @@ def outside():
     for a, b, yaw in ((30, 34, -45), (30, 94, -90), (28, 160, -90), (112, 34, 0), (178, 32, 0), (231, 34, 60), (282, 34, -45), (366, 32, 0), (482, 34, 45), (482, 90, 90), (482, 150, 90), (446, 182, 180)):
         spawn(a, b, yaw)
     x, z = grids()
-    flora((z < 176), 24000)
-    # tires and a wreck in the water
-    for a, b in ((250, 200), (300, 230), (480, 210), (40, 230)):
-        w.fill(a, 50, b, a + 14, 62, b + 3, [("rusted_plate", 0), ("hull_plate", .4)])
+    flora((z < 176), 28000)
+    # Channel marker pilings anchored straight down to seabed (y=47) so none float underwater
+    for a, b in ((244, 198), (268, 198), (298, 224), (350, 212), (48, 214)):
+        w.fill(a, 47, b, a + 1, 64, b + 1, "rusted_plate")
+        w.set(a, 65, b, state("emergency_light", facing="north"))
 
 
 if __name__ == "__main__":

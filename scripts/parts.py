@@ -333,19 +333,36 @@ def engine(x, z, west=True):
 
 
 def container(x, z, y, along, colors=None):
-    """A Conex box: ribbed walls, a steel frame, two doors with lock bars at its far end. Its color depends on the place alone."""
+    """A Conex box: ribbed walls, a steel frame, two doors with lock bars at its far end. Honors custom weathered palettes."""
     long, across = (12, 5)
     x1, z1 = (x + long - 1, z + across - 1) if along == "x" else (x + across - 1, z + long - 1)
-    color = ["red", "blue", "gray", "green", "red", "blue"][(x * 5 + z * 3 + y) % 6]
-    w.fill(x, y, z, x1, y, z1, "steel_plate")
-    w.walls(x, y + 1, z, x1, y + 3, z1, f"{color}_conex")
-    w.fill(x, y + 4, z, x1, y + 4, z1, f"{color}_conex")
-    for a, b in ((x, z), (x, z1), (x1, z), (x1, z1)):
-        w.fill(a, y, b, a, y + 4, b, "steel_plate" if (x + z) % 4 else "rusted_plate")
-    if along == "x":
-        w.fill(x1, y + 1, z + 1, x1, y + 3, z1 - 1, f"{color}_conex_door")
+    if colors:
+        # Caller passed either a single palette [(block, share), ...] or a list of color names ["gray", "green"]
+        if isinstance(colors[0], tuple):
+            body = colors
+            first = colors[0][0]
+            door = f"{first}_door" if first.endswith("_conex") else "steel_plate"
+        elif isinstance(colors[0], str):
+            choice = colors[(x * 5 + z * 3 + y) % len(colors)]
+            body = [(f"{choice}_conex", 0), ("rusted_plate", .18)]
+            door = f"{choice}_conex_door"
+        else:
+            body = colors[(x * 5 + z * 3 + y) % len(colors)]
+            first = body[0][0]
+            door = f"{first}_door" if first.endswith("_conex") else "steel_plate"
     else:
-        w.fill(x + 1, y + 1, z1, x1 - 1, y + 3, z1, f"{color}_conex_door")
+        color = ["gray", "green", "gray", "blue", "green", "red"][(x * 5 + z * 3 + y) % 6]
+        body = [(f"{color}_conex", 0), ("rusted_plate", .16)]
+        door = f"{color}_conex_door"
+    w.fill(x, y, z, x1, y, z1, "steel_plate")
+    w.walls(x, y + 1, z, x1, y + 3, z1, body)
+    w.fill(x, y + 4, z, x1, y + 4, z1, body)
+    for a, b in ((x, z), (x, z1), (x1, z), (x1, z1)):
+        w.fill(a, y, b, a, y + 4, b, "rusted_plate" if (x + z) % 2 else "steel_plate")
+    if along == "x":
+        w.fill(x1, y + 1, z + 1, x1, y + 3, z1 - 1, door)
+    else:
+        w.fill(x + 1, y + 1, z1, x1 - 1, y + 3, z1, door)
     w.clear(x + 1, y + 1, z + 1, x1 - 1, y + 3, z1 - 1)
     return x1, z1
 

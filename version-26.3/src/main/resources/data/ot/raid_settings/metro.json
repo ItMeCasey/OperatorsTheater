@@ -160,16 +160,16 @@
       "at": [
         116,
         64,
-        69
+        67
       ],
       "key": "ot:key_metro_vault",
       "chance": 0.5
     },
     {
       "at": [
-        270,
+        271,
         64,
-        34
+        50
       ],
       "key": "ot:key_metro_store",
       "chance": 0.5

@@ -28,8 +28,6 @@
     "around": 0,
     "respawn": 600,
     "places": [
-      "bank",
-      "manor",
       "shop",
       "safe",
       "weapon_crate",

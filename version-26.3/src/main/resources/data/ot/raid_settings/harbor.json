@@ -190,18 +190,18 @@
   "locks": [
     {
       "at": [
-        197,
+        177,
         64,
-        168
+        161
       ],
       "key": "ot:key_harbor_vault",
       "chance": 0.5
     },
     {
       "at": [
-        470,
-        67,
-        66
+        387,
+        64,
+        112
       ],
       "key": "ot:key_harbor_store",
       "chance": 0.5

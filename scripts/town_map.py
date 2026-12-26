@@ -258,6 +258,14 @@ def crossings():
     chicane(174, a, 187, b, "z")
     prop(180, G, a - 4, "work_light", "north")
     prop(180, G, b + 4, "work_light", "south")
+    # Escape ladders along both banks (registered in SWIM so the river verifier knows all climb-outs!)
+    for lx in (50, 108, 148, 208, 260, 316):
+        mid = int(middle(lx))
+        ladder(lx, mid + 11, 54, G - 1, "north")
+        SWIM.append(((lx - 2, 54, mid + 9), (lx + 2, G + 1, mid + 13)))
+        if lx != 208:
+            ladder(lx, mid - 11, 54, G - 1, "south")
+            SWIM.append(((lx - 2, 54, mid - 13), (lx + 2, G + 1, mid - 9)))
     # weir: water stands on one side of a wall as wide as two feet
     a, b = edges(299, 304)
     w.fill(301, 50, a, 302, G - 1, b, CONCRETE)

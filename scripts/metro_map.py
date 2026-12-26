@@ -388,10 +388,13 @@ def street():
     def kiosk(kx, kz, mat):
         w.fill(kx, G - 1, kz, kx + 6, G - 1, kz + 6, "floor_tiles")
         w.walls(kx, G, kz, kx + 6, G + 3, kz + 6, [(mat, 0), ("cracked_concrete", .08)])
+        # Glass display windows on north & west sides
+        w.fill(kx + 2, G + 1, kz, kx + 4, G + 2, kz, GLASS)
+        w.fill(kx, G + 1, kz + 2, kx, G + 2, kz + 4, GLASS)
         w.fill(kx - 1, G + 4, kz - 1, kx + 7, G + 4, kz + 7, "rusted_corrugated_metal")
         opening(kx + 2, kz + 6, kx + 4, kz + 6, 3, G)
         opening(kx + 6, kz + 2, kx + 6, kz + 4, 3, G)
-        scatter(kx + 1, kz + 1, kx + 5, kz + 5, G, ["shelf", "wooden_crate", "cardboard_boxes", "cash_register"], 3)
+        scatter(kx + 1, kz + 1, kx + 5, kz + 5, G, ["metal_shelf", "wooden_crate", "cardboard_boxes"], 3)
 
     for x0, x1, z0, z1 in ((36, 124, 20, 92), (222, 304, 22, 90)):
         cover(x0 + 2, z0 + 2, x1 - 2, z1 - 2, 26)
@@ -400,13 +403,7 @@ def street():
                 if w.free(x, G, z):
                     prop(x, G, z, "park_bench", "south" if z < 50 else "north")
                     prop(x + 2, G, z, "trash_bin", "south" if z < 50 else "north")
-        # Street lamps framing both surface plazas
-        for lx in (x0 + 14, (x0 + x1) // 2, x1 - 14):
-            for lz in (z0 + 5, z1 - 5):
-                if w.free(lx, G, lz):
-                    w.fill(lx, G, lz, lx, G + 4, lz, state("lamp_post", facing="south" if lz < 50 else "north"))
-                    w.set(lx, G + 4, lz + (1 if lz < 50 else -1), state("street_lamp" if chance(0.65) else "broken_street_lamp", facing="south" if lz < 50 else "north"))
-        # Corner kiosks & tree groves breaking up the open cobble
+        # Corner kiosks & tree groves breaking up the open cobble (no duplicate lamp rows — lights() already handles lamps!)
         kiosk(x0 + 8, z0 + 8, "factory_brick")
         kiosk(x1 - 16, z0 + 8, "ochre_plaster")
         plaza_tree(x0 + 26, z0 + 14, autumn=True)
