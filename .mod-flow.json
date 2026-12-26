@@ -1,5 +1,5 @@
 {
-  "stage": "curseforge",
+  "stage": "ci",
   "id": "ot",
   "name": "Operator's Theater",
   "repo": "ItMeCasey/OperatorsTheater",
