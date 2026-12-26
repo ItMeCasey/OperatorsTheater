@@ -177,11 +177,11 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
     @Override
     protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         super.extractSlots(graphics, mouseX, mouseY);
-        int gx = gridLeft();
-        int gy = gridTop();
+        // AbstractContainerScreen already translates graphics.pose() by (leftPos, topPos) in extractSlots.
+        int gx = StashMenu.GRID_X;
+        int gy = StashMenu.GRID_Y;
         int hovered = stashSlotAt(mouseX, mouseY);
 
-        graphics.enableScissor(gx, gy, gx + StashMenu.GRID_W, gy + StashMenu.GRID_H);
         for (int localRow = 0; localRow < StashSort.VISIBLE_ROWS; localRow++) {
             int row = scrollRow + localRow;
             for (int col = 0; col < StashSort.COLUMNS; col++) {
@@ -201,7 +201,6 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
                 }
             }
         }
-        graphics.disableScissor();
     }
 
     @Override
