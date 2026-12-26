@@ -63,7 +63,7 @@ public final class FactionScreen extends CoreScreen {
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
         if (!now.faction().isEmpty()) {
-            Component price = Component.translatable(now.scrip() ? "gui.ot.faction.price_scrip" : "gui.ot.faction.price_emeralds", now.price());
+            Component price = Component.translatable(now.scrip() ? "gui.ot.faction.price_scrip" : "gui.ot.faction.price_emeralds", now.scrip() ? Drak.amount(now.price()) : now.price());
             canvas.text(price, panelLeft() + (WIDTH - canvas.textWidth(price)) / 2, panelTop() + HEIGHT - 16, canvas.color(Color.TEXT_MUTED));
         }
     }

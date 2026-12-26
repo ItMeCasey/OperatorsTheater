@@ -98,7 +98,7 @@ final class InsuranceMenu {
             }
             boolean scrip = BarelyCoreMods.isLoaded("oe");
             int cost = scrip ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get();
-            Component label = Component.translatable(scrip ? "gui.ot.menu.insure_scrip" : "gui.ot.menu.insure_emeralds", cost);
+            Component label = Component.translatable(scrip ? "gui.ot.menu.insure_scrip" : "gui.ot.menu.insure_emeralds", scrip ? Drak.amount(cost) : cost);
             int containerId = (int) getContainerId.invoke(ctx);
             int slotIndex = (int) getSlotIndex.invoke(ctx);
             Consumer<Object> onClick = ignored -> BarelyCorePayloads.sendToServer(new InsureAction(containerId, slotIndex));

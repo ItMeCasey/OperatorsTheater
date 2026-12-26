@@ -232,7 +232,7 @@ public final class TerminalScreen extends CoreScreen {
         }
 
         TerminalPayload.Cover cover = now.cover();
-        insure.setMessage(text(cover.scrip() ? "insure_scrip" : "insure_emeralds", cover.cost()));
+        insure.setMessage(text(cover.scrip() ? "insure_scrip" : "insure_emeralds", cover.scrip() ? Drak.amount(cover.cost()) : cover.cost()));
         insure.visible = cover.items() > 0;
         insure.active = insure.visible;
         claim.setMessage(text("claim", cover.ready()));

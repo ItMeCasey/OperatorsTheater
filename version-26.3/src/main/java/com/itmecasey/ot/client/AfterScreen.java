@@ -53,7 +53,7 @@ public final class AfterScreen extends CoreScreen {
         if (after.outcome() == AfterPayload.Outcome.EXTRACTED) {
             rows.add(row(text("items"), Component.literal(Integer.toString(after.items()))));
             if (after.value() >= 0) {
-                rows.add(row(text("value"), Component.translatable("gui.ot.way.scrip", after.value())));
+                rows.add(row(text("value"), Component.translatable("gui.ot.way.scrip", Drak.amount(after.value()))));
             }
         }
         after.stats().forEach(line -> rows.add(row(line.name(), line.value())));

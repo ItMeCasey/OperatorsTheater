@@ -157,7 +157,7 @@ public final class RaidView {
             return Component.translatable("gui.ot.way." + way.state().name().toLowerCase(Locale.ROOT));
         }
         if (way.item().equals("scrip")) {
-            return Component.translatable("gui.ot.way.scrip", way.count());
+            return Component.translatable("gui.ot.way.scrip", Drak.amount(way.count()));
         }
         Component item = BuiltInRegistries.ITEM.getValue(Identifier.parse(way.item())).getDefaultInstance().getHoverName();
         return way.count() == 1 ? item : Component.translatable("gui.ot.way.price", way.count(), item);
