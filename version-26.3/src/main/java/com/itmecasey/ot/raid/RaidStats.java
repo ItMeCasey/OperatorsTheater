@@ -21,7 +21,7 @@ import net.minecraft.stats.Stats;
  */
 public final class RaidStats {
     private static final List<Identifier> ALL = Stream.of("raids_extracted", "raids_lost", "extracted_factory", "extracted_harbor", "extracted_dam",
-        "extracted_old_town", "extracted_quarry", "extracted_metro").map(Ids::id).toList();
+        "extracted_old_town", "extracted_quarry", "extracted_metro", "extracted_downtown").map(Ids::id).toList();
 
     private static MinecraftServer server;
 

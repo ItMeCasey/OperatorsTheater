@@ -2,6 +2,7 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.client.AfterScreen;
+import com.itmecasey.ot.client.HorizonLandmarks;
 import com.itmecasey.ot.client.OtClient;
 import com.itmecasey.ot.client.RaidInteract;
 import com.itmecasey.ot.client.RaidMenu;
@@ -20,6 +21,7 @@ import net.neoforged.bus.api.IEventBus; // core-bypass: Core registers keys but 
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent; // core-bypass: Core has nothing for the block outline
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent; // core-bypass: Core registers keys but not their category
 import net.neoforged.neoforge.client.event.RenderNameTagEvent; // core-bypass: Core has nothing for name tags
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent; // core-bypass: Core has nothing for custom horizon geometry
 import net.neoforged.neoforge.client.event.ViewportEvent; // core-bypass: Core has nothing for fog
 import net.neoforged.neoforge.common.NeoForge; // core-bypass: Core has nothing for the block outline
 
@@ -99,5 +101,9 @@ final class NeoForgeClient {
                 event.setCanceled(true);
             }
         });
+        // distant horizon landmark silhouettes visible from every raid map
+        // core-bypass: Core has nothing for custom horizon geometry
+        NeoForge.EVENT_BUS.addListener(SubmitCustomGeometryEvent.class, event ->
+            HorizonLandmarks.submit(event.getPoseStack(), event.getSubmitNodeCollector()));
     }
 }

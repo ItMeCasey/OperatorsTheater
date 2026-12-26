@@ -1,0 +1,9 @@
+{
+  "type": "ot:downtown",
+  "generator": {
+    "type": "ot:map",
+    "map": "ot:downtown",
+    "biome": "ot:raid",
+    "surround": true
+  }
+}

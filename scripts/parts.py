@@ -947,7 +947,7 @@ ARMY = ["scout_car_wreck", "truck_wreck", "troop_carrier_wreck"]
 # the locked rooms: what stands where
 STRONG = []
 # where bosses stand, which no locked room may cover
-BOSS_GROUND = {"factory": [(72, 131)], "harbor": [(144, 56)], "dam": [(128, 208)], "old_town": [(105, 86), (133, 160)], "quarry": [(150, 188)], "metro": [(180, 43)]}
+BOSS_GROUND = {"factory": [(72, 131)], "harbor": [(144, 56)], "dam": [(128, 208)], "old_town": [(105, 86), (133, 160)], "quarry": [(150, 188)], "metro": [(180, 43)], "downtown": [(226, 128), (176, 174)]}
 KEEP = []
 
 

@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /** Plays the looping ambient bed for the active raid map, with proximity-faded turbine and water beds on Dam. */
 final class MapAmbience {
     private static final Map<String, Identifier> TRACKS = Map.of(
+        "downtown", Ids.id("ambience.old_town"),
         "factory", Ids.id("ambience.factory"),
         "harbor", Ids.id("ambience.harbor"),
         "metro", Ids.id("ambience.metro"),
