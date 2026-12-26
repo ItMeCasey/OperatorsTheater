@@ -35,6 +35,7 @@ public final class OtClient {
 
     public static void init() {
         ProgressTabs.init();
+        InsuranceMenu.init();
         BarelyCoreClient.configScreen(ModInfo.ID);
         Raids.onTerminal = TerminalScreen::show;
         Desk.onScreen = DeskScreen::show;

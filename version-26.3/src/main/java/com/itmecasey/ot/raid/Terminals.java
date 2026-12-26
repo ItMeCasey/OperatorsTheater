@@ -19,6 +19,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 /** The lobby of this server, and the players who look at it on a terminal. */
 public final class Terminals {
     private static final double REACH = 8;
+    private static final String GEAR_OWN = "com.itmecasey.oa.bench.GearMenu$Own";
     private static @Nullable Lobby lobby;
 
     private static final class Viewer {
@@ -147,20 +150,88 @@ public final class Terminals {
         }
     }
 
+    private static int unitPrice() {
+        return Scrip.there() ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get();
+    }
+
+    private static boolean payInsurance(ServerPlayer player, int items) {
+        int cost = items * unitPrice();
+        return Scrip.there() ? Scrip.pay(player, cost) : emeralds(player, cost);
+    }
+
     private static TerminalPayload.Cover cover(ServerPlayer player) {
         if (Insurance.provided()) {
             return new TerminalPayload.Cover(0, 0, false, 0);
         }
         int items = InsuranceBook.uninsured(player);
-        return new TerminalPayload.Cover(items, items * (Scrip.there() ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get()), Scrip.there(),
+        return new TerminalPayload.Cover(items, items * unitPrice(), Scrip.there(),
             InsuranceBook.of(player.level().getServer()).ready(player.getUUID()).size());
     }
 
     /** Everything carried and worn, or nothing when it cannot be paid. */
     private static void insure(ServerPlayer player) {
         TerminalPayload.Cover cover = cover(player);
-        if (cover.items() > 0 && (cover.scrip() ? Scrip.pay(player, cover.cost()) : emeralds(player, cover.cost()))) {
+        if (cover.items() > 0 && payInsurance(player, cover.items())) {
             InsuranceBook.insureAll(player);
+        }
+    }
+
+    /** Insures one slot in the player's currently open GearMenu, when standalone and outside a raid. */
+    public static void insureSlot(InsureAction action, ServerPlayer player) {
+        if (Insurance.provided() || !player.isAlive() || player.isSpectator() || RaidHost.inRaid(player.getUUID())) {
+            return;
+        }
+        if (player.containerMenu == null || player.containerMenu.containerId != action.containerId()) {
+            return;
+        }
+        if (action.slotIndex() < 0 || action.slotIndex() >= player.containerMenu.slots.size()) {
+            return;
+        }
+        Slot slot = player.containerMenu.getSlot(action.slotIndex());
+        boolean gearOwn = slot.getClass().getName().equals(GEAR_OWN);
+        if (!(slot.container instanceof Inventory) && !gearOwn) {
+            return;
+        }
+        int carrying = gearOwn ? carrying(slot) : -1;
+        if (carrying == Worn.SECURE) {
+            return;
+        }
+        if (carrying >= 0) {
+            List<ItemStack> worn = InsuranceBook.worn(player);
+            if (carrying >= worn.size() || !InsuranceBook.insurable(worn.get(carrying))) {
+                return;
+            }
+            if (!payInsurance(player, 1)) {
+                player.sendSystemMessage(Component.translatable("gui.ot.menu.insure_short"));
+                return;
+            }
+            if (InsuranceBook.insureWorn(player, carrying)) {
+                player.containerMenu.broadcastChanges();
+                player.sendSystemMessage(Component.translatable("gui.ot.menu.insured"));
+            }
+            return;
+        }
+        ItemStack stack = slot.getItem();
+        if (!InsuranceBook.insurable(stack)) {
+            return;
+        }
+        if (!payInsurance(player, 1)) {
+            player.sendSystemMessage(Component.translatable("gui.ot.menu.insure_short"));
+            return;
+        }
+        ItemStack marked = stack.copy();
+        InsuranceBook.mark(marked, player.getUUID());
+        slot.set(marked);
+        slot.setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(Component.translatable("gui.ot.menu.insured"));
+    }
+
+    private static int carrying(Slot slot) {
+        try {
+            return (int) slot.getClass().getMethod("carrying").invoke(slot);
+        } catch (ReflectiveOperationException e) {
+            return -1;
         }
     }
 
