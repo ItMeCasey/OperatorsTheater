@@ -2,8 +2,11 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OperatorsTheater;
+import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.enemy.Hearing;
 import com.itmecasey.ot.raid.RaidHost;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus; // core-bypass: Core registers keys but not their category
 import net.neoforged.fml.common.Mod;
@@ -11,8 +14,12 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.VanillaGameEvent; // core-bypass: Core has no hook for game events
 import net.neoforged.neoforge.common.NeoForge; // core-bypass: Core has no hook that stops damage
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent; // core-bypass: Core has no hook to cancel XP orb spawns
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent; // core-bypass: Core has no hook for applied damage
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent; // core-bypass: Core has no hook for vanilla XP drops
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent; // core-bypass: Core has no hook that stops damage
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent; // core-bypass: Core has no hook for vanilla XP gain
+import net.neoforged.neoforge.event.level.BlockDropsEvent; // core-bypass: Core has no hook for block XP drops
 
 @Mod(ModInfo.ID)
 public final class NeoForgeEntry {
@@ -29,6 +36,47 @@ public final class NeoForgeEntry {
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, event -> {
             if (!event.getEntity().level().isClientSide()) {
                 RaidHost.damaged(event.getEntity(), event.getSource(), event.getInflictedDamage());
+            }
+        });
+        // block all vanilla XP drops, orbs, and gains in Raid worlds and any ot: dimension (OT uses its own Raid/skill XP)
+        // core-bypass: Core has no hook for vanilla XP drops
+        NeoForge.EVENT_BUS.addListener(LivingExperienceDropEvent.class, event -> {
+            if (!event.getEntity().level().isClientSide() && noVanillaXp(event.getEntity().level())) {
+                event.setDroppedExperience(0);
+                event.setCanceled(true);
+            }
+        });
+        // core-bypass: Core has no hook for block XP drops
+        NeoForge.EVENT_BUS.addListener(BlockDropsEvent.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level && noVanillaXp(level)) {
+                event.setDroppedExperience(0);
+            }
+        });
+        // core-bypass: Core has no hook to cancel XP orb spawns
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, event -> {
+            if (!event.getLevel().isClientSide() && event.getEntity() instanceof ExperienceOrb && noVanillaXp(event.getLevel())) {
+                event.setCanceled(true);
+            }
+        });
+        // core-bypass: Core has no hook for vanilla XP gain
+        NeoForge.EVENT_BUS.addListener(PlayerXpEvent.PickupXp.class, event -> {
+            if (!event.getEntity().level().isClientSide() && noVanillaXp(event.getEntity().level())) {
+                event.getOrb().discard();
+                event.setCanceled(true);
+            }
+        });
+        // core-bypass: Core has no hook for vanilla XP gain
+        NeoForge.EVENT_BUS.addListener(PlayerXpEvent.XpChange.class, event -> {
+            if (!event.getEntity().level().isClientSide() && noVanillaXp(event.getEntity().level()) && event.getAmount() > 0) {
+                event.setAmount(0);
+                event.setCanceled(true);
+            }
+        });
+        // core-bypass: Core has no hook for vanilla XP gain
+        NeoForge.EVENT_BUS.addListener(PlayerXpEvent.LevelChange.class, event -> {
+            if (!event.getEntity().level().isClientSide() && noVanillaXp(event.getEntity().level()) && event.getLevels() > 0) {
+                event.setLevels(0);
+                event.setCanceled(true);
             }
         });
         // what enemies hear
@@ -51,6 +99,10 @@ public final class NeoForgeEntry {
         if (client && System.getenv("OT_PLAY") != null) {
             dev("Play");
         }
+    }
+
+    private static boolean noVanillaXp(Level level) {
+        return RaidWorld.current() || level.dimension().identifier().getNamespace().equals(ModInfo.ID);
     }
 
     /** The self test and the client tour only exist in builds made with -PdevTools. */

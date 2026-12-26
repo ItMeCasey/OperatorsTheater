@@ -53,6 +53,16 @@ public final class RaidView {
         return inRaid() ? now.map() : "";
     }
 
+    /** Remaining raid ticks on the client. */
+    static int ticksLeft() {
+        return Math.max(0, ticksLeft);
+    }
+
+    /** Whether the current raid is a Scav run. */
+    static boolean isScav() {
+        return inRaid() && now.scav();
+    }
+
     /** Bonus raid intel marker count granted by the player's Safehouse Radio station. */
     static int intelMarks() {
         return inRaid() ? now.intelMarks() : 0;

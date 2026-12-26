@@ -49,10 +49,10 @@ final class NeoForgeClient {
                 event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), sees * .15F));
             }
         });
-        // Escape offers only to go back or to give the raid up; death skips vanilla DeathScreen straight to AfterScreen or WatchView
+        // Escape offers the raid menu inside raids and the Safehouse; death skips vanilla DeathScreen straight to AfterScreen or WatchView
         // core-bypass: Core has nothing that replaces the game's own screens
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, event -> {
-            if (RaidView.inRaid() && event.getNewScreen() instanceof PauseScreen) {
+            if ((RaidView.inRaid() || RaidWorld.current()) && event.getNewScreen() instanceof PauseScreen) {
                 event.setNewScreen(new RaidMenu());
             } else if (event.getNewScreen() instanceof DeathScreen
                 && (RaidView.inRaid() || WatchView.watching() || RaidWorld.current() || AfterScreen.hasPending())) {

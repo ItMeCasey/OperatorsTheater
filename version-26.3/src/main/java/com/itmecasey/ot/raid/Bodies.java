@@ -62,6 +62,7 @@ public final class Bodies {
 
     public static void init() {
         BarelyCoreEntities.onInteract(Bodies::interact);
+        LootBodyPayload.init();
     }
 
     public static @Nullable Body of(Entity entity) {
@@ -121,12 +122,20 @@ public final class Bodies {
     }
 
     private static boolean interact(Player player, InteractionHand hand, Entity entity) {
-        Body body = of(entity);
-        if (body == null || body.alive || !(player instanceof ServerPlayer server) || player.isSpectator()) {
+        if (!(entity instanceof Mannequin mannequin) || !(player instanceof ServerPlayer server)) {
             return false;
         }
-        com.itmecasey.ot.progress.Tracker.searched(server, entity.getUUID(), "searched.bodies");
-        server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents((Mannequin) entity)), Component.literal(body.name)));
+        return open(server, mannequin);
+    }
+
+    static boolean open(ServerPlayer server, Mannequin mannequin) {
+        Body body = of(mannequin);
+        if (body == null || body.alive || server.isSpectator()) {
+            return false;
+        }
+        com.itmecasey.ot.progress.Tracker.searched(server, mannequin.getUUID(), "searched.bodies");
+        Component title = body.name.startsWith("entity.") ? Component.translatable(body.name) : Component.literal(body.name);
+        server.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, contents(mannequin)), title));
         return true;
     }
 

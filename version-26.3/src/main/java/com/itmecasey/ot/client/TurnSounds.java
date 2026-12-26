@@ -15,11 +15,12 @@ final class TurnSounds {
     private static final SoundEvent TURN_GEAR = SoundEvent.createVariableRangeEvent(Ids.id("move.turn_gear"));
     private static final SoundEvent TURN_SCUFF = SoundEvent.createVariableRangeEvent(Ids.id("move.turn_scuff"));
 
-    private static final float TURN_THRESHOLD_DEG = 14.0F;
-    private static final float SCUFF_THRESHOLD_DEG = 20.0F;
-    private static final int GEAR_COOLDOWN_TICKS = 22;
-    private static final int SCUFF_COOLDOWN_TICKS = 18;
-    private static final int SHARED_COOLDOWN_TICKS = 8;
+    private static final float TURN_THRESHOLD_DEG = 28.0F;
+    private static final float SCUFF_THRESHOLD_DEG = 38.0F;
+    private static final float SLOW_WALK_THRESHOLD = 0.50F;
+    private static final int GEAR_COOLDOWN_TICKS = 28;
+    private static final int SCUFF_COOLDOWN_TICKS = 26;
+    private static final int SHARED_COOLDOWN_TICKS = 14;
 
     private static final float GEAR_VOLUME = 0.16F;
     private static final float SCUFF_VOLUME = 0.24F;
@@ -56,6 +57,12 @@ final class TurnSounds {
         }
         float delta = Math.abs(Mth.wrapDegrees(yaw - lastYaw));
         lastYaw = yaw;
+        if (minecraft.player.isShiftKeyDown()
+            || minecraft.player.isCrouching()
+            || RaidStanceHud.stanceIndex(minecraft.player) > 0
+            || RaidStanceHud.walkSpeed(minecraft.player) <= SLOW_WALK_THRESHOLD) {
+            return;
+        }
         if (sharedCooldown > 0 || delta < TURN_THRESHOLD_DEG) {
             return;
         }

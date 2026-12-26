@@ -707,7 +707,7 @@ final class Raid {
         }).toList();
         String leaving = member.in == null ? "" : member.in.extract.id();
         if (ticksLeft % RESEND == 0 || !list.equals(member.sent.ways()) || !leaving.equals(member.sent.leaving()) || intelMarks != member.sent.intelMarks() || member.sent.ticksLeft() < 0) {
-            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member, player)), intelMarks);
+            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member, player)), intelMarks, scav);
             BarelyCorePayloads.sendToPlayer(player, member.sent);
         }
     }

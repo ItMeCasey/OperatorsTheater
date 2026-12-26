@@ -1,18 +1,22 @@
 package com.itmecasey.ot.client;
 
 import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.block.LockedDoorBlock;
+import com.itmecasey.ot.raid.LootBodyPayload;
 import com.itmecasey.ot.raid.MapPayload;
 import com.itmecasey.ot.raid.PlaceItemPayload;
 import com.itmecasey.ot.raid.PlaceState;
 import com.itmecasey.ot.raid.TakeLootPayload;
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -21,6 +25,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -43,6 +49,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -72,6 +79,23 @@ public final class RaidInteract {
     private RaidInteract() {
     }
 
+    /** Tells Operator's Armory that right-clicking a fallen corpse takes priority over aiming down sights. */
+    static void registerArmoryUsable() {
+        if (!BarelyCoreMods.isLoaded("oa")) {
+            return;
+        }
+        try {
+            Predicate<HitResult> corpse = hit -> hit instanceof EntityHitResult entity
+                && entity.getEntity() instanceof Mannequin mannequin
+                && mannequin.getPose() == Pose.SWIMMING;
+            Class.forName("com.itmecasey.oa.client.GunHands")
+                .getMethod("usable", Predicate.class)
+                .invoke(null, corpse);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LogUtils.getLogger().warn("Could not register corpse interaction with Operator's Armory: {}", e.toString());
+        }
+    }
+
     public static boolean hasTarget() {
         return !actions.isEmpty();
     }
@@ -95,35 +119,55 @@ public final class RaidInteract {
         Vec3 look = player.getViewVector(1.0f);
         Vec3 end = eye.add(look.scale(REACH));
 
-        // 1. Check nearby loose-loot ItemEntity along the look ray (closest hit wins vs block)
+        // 1. Check nearby loose-loot ItemEntity or fallen corpse along the look ray (closest hit wins vs block)
         ItemEntity hitItem = pickItemEntity(level, player, eye, end);
+        Mannequin hitCorpse = pickCorpse(level, player, eye, end);
         HitResult blockHit = player.pick(REACH, 1.0f, false);
         double blockDistSqr = blockHit.getType() == HitResult.Type.BLOCK
             ? blockHit.getLocation().distanceToSqr(eye)
             : Double.MAX_VALUE;
+        double itemDistSqr = hitItem != null ? hitItem.getBoundingBox().getCenter().distanceToSqr(eye) : Double.MAX_VALUE;
+        double corpseDistSqr = hitCorpse != null ? hitCorpse.getBoundingBox().getCenter().distanceToSqr(eye) : Double.MAX_VALUE;
 
-        if (hitItem != null) {
-            double itemDistSqr = hitItem.getBoundingBox().getCenter().distanceToSqr(eye);
-            if (itemDistSqr <= blockDistSqr) {
-                String key = "item:" + hitItem.getId();
-                if (!key.equals(lastTargetKey)) {
-                    selected = 0;
-                    lastTargetKey = key;
-                }
-                int id = hitItem.getId();
-                ItemStack stack = hitItem.getItem();
-                Component name = stack.getHoverName();
-                targetTitle = stack.getCount() > 1
-                    ? name.copy().append(" x" + stack.getCount())
-                    : name;
-                actions = List.of(new Action(
-                    Component.translatable("gui.ot.interact.take"),
-                    true,
-                    () -> BarelyCorePayloads.sendToServer(new TakeLootPayload(id))
-                ));
-                clampSelection();
-                return;
+        if (hitItem != null && itemDistSqr <= blockDistSqr && itemDistSqr <= corpseDistSqr) {
+            String key = "item:" + hitItem.getId();
+            if (!key.equals(lastTargetKey)) {
+                selected = 0;
+                lastTargetKey = key;
             }
+            int id = hitItem.getId();
+            ItemStack stack = hitItem.getItem();
+            Component name = stack.getHoverName();
+            targetTitle = stack.getCount() > 1
+                ? name.copy().append(" x" + stack.getCount())
+                : name;
+            actions = List.of(new Action(
+                Component.translatable("gui.ot.interact.take"),
+                true,
+                () -> BarelyCorePayloads.sendToServer(new TakeLootPayload(id))
+            ));
+            clampSelection();
+            return;
+        }
+
+        if (hitCorpse != null && corpseDistSqr <= blockDistSqr) {
+            String key = "body:" + hitCorpse.getId();
+            if (!key.equals(lastTargetKey)) {
+                selected = 0;
+                lastTargetKey = key;
+            }
+            int id = hitCorpse.getId();
+            Component name = hitCorpse.getDisplayName();
+            targetTitle = name == null || name.getString().isBlank()
+                ? Component.translatable("gui.ot.interact.body")
+                : name;
+            actions = List.of(new Action(
+                Component.translatable("gui.ot.interact.search"),
+                true,
+                () -> BarelyCorePayloads.sendToServer(new LootBodyPayload(id))
+            ));
+            clampSelection();
+            return;
         }
 
         // 2. Check looked-at block
@@ -254,6 +298,24 @@ public final class RaidInteract {
     private static Component prettySpot(String id) {
         String pretty = id.replace('_', ' ');
         return pretty.isEmpty() ? Component.literal(id) : Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
+    }
+
+    private static Mannequin pickCorpse(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {
+        AABB search = new AABB(eye, end).inflate(0.75);
+        Mannequin best = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        for (Entity entity : level.getEntities(player, search, e -> e instanceof Mannequin m && m.isAlive() && m.getPose() == Pose.SWIMMING)) {
+            AABB box = entity.getBoundingBox().inflate(0.35);
+            var clip = box.clip(eye, end);
+            if (clip.isPresent()) {
+                double d = clip.get().distanceToSqr(eye);
+                if (d < bestDistSqr) {
+                    bestDistSqr = d;
+                    best = (Mannequin) entity;
+                }
+            }
+        }
+        return best;
     }
 
     private static ItemEntity pickItemEntity(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {

@@ -69,6 +69,28 @@ public final class RaidStanceHud {
         }
     }
 
+    static int stanceIndex(Player player) {
+        if (!ensureResolved()) {
+            return 0;
+        }
+        try {
+            return (Integer) stanceMethod.invoke(null, player);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return 0;
+        }
+    }
+
+    static float walkSpeed(Player player) {
+        if (!ensureResolved()) {
+            return MAX_SPEED;
+        }
+        try {
+            return (Float) speedMethod.invoke(null, player);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return MAX_SPEED;
+        }
+    }
+
     static void draw(Canvas canvas, float partialTick) {
         if (!RaidWorld.current() || !ensureResolved()) {
             return;
