@@ -4,6 +4,7 @@ import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OperatorsTheater;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.enemy.Hearing;
+import com.itmecasey.ot.raid.RaidDrops;
 import com.itmecasey.ot.raid.RaidHost;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.Level;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.event.VanillaGameEvent; // core-bypass: Core has n
 import net.neoforged.neoforge.common.NeoForge; // core-bypass: Core has no hook that stops damage
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent; // core-bypass: Core has no hook to cancel XP orb spawns
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent; // core-bypass: Core has no hook for player item toss
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent; // core-bypass: Core has no hook for applied damage
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent; // core-bypass: Core has no hook for vanilla XP drops
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent; // core-bypass: Core has no hook that stops damage
@@ -77,6 +79,13 @@ public final class NeoForgeEntry {
             if (!event.getEntity().level().isClientSide() && noVanillaXp(event.getEntity().level()) && event.getLevels() > 0) {
                 event.setLevels(0);
                 event.setCanceled(true);
+            }
+        });
+        // place player-dropped items cleanly on the ground in Raid worlds (no tossing, picked up with F)
+        // core-bypass: Core has no hook for player item toss
+        NeoForge.EVENT_BUS.addListener(ItemTossEvent.class, event -> {
+            if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player) {
+                RaidDrops.placeDropped(player, event.getEntity());
             }
         });
         // what enemies hear
