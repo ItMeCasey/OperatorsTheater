@@ -30,14 +30,25 @@ public final class Arms {
     private static final @Nullable MethodHandle RELOAD;
     private static final @Nullable MethodHandle DOING;
     private static final @Nullable MethodHandle OUT;
+    private static final @Nullable MethodHandle GUN_STATE;
+    private static final @Nullable MethodHandle GUN_WITH_WEAR;
+    private static final @Nullable MethodHandle GUN_SET_STATE;
+    private static final @Nullable MethodHandle ARMOR_IS_WORN;
+    private static final @Nullable MethodHandle ARMOR_WEAR_DOWN;
 
     static {
         MethodHandle[] found = new MethodHandle[5];
+        MethodHandle gunState = null;
+        MethodHandle gunWithWear = null;
+        MethodHandle gunSetState = null;
+        MethodHandle armorIsWorn = null;
+        MethodHandle armorWearDown = null;
         if (BarelyCoreMods.isLoaded("oa")) {
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             try {
-                MethodHandles.Lookup lookup = MethodHandles.publicLookup();
                 Class<?> guns = Class.forName("com.itmecasey.oa.fire.MobGuns");
-                found[0] = lookup.findStatic(Class.forName("com.itmecasey.oa.GunItem"), "isGun", MethodType.methodType(boolean.class, ItemStack.class));
+                Class<?> gunItem = Class.forName("com.itmecasey.oa.GunItem");
+                found[0] = lookup.findStatic(gunItem, "isGun", MethodType.methodType(boolean.class, ItemStack.class));
                 found[1] = lookup.findStatic(guns, "pull", MethodType.methodType(boolean.class, Mob.class, Vec3.class, boolean.class));
                 found[2] = lookup.findStatic(guns, "reload", MethodType.methodType(boolean.class, Mob.class));
                 found[3] = lookup.findStatic(guns, "doing", MethodType.methodType(Class.forName("com.itmecasey.oa.fire.Shooters$Doing"), Mob.class))
@@ -47,12 +58,38 @@ public final class Arms {
                 LOG.warn("This Operator's Armory does not let mobs fire guns: {}", e.toString());
                 found = new MethodHandle[5];
             }
+            try {
+                Class<?> gunItem = Class.forName("com.itmecasey.oa.GunItem");
+                Class<?> stateClass = Class.forName("com.itmecasey.oa.gun.GunState");
+                gunState = lookup.findStatic(gunItem, "state", MethodType.methodType(stateClass, ItemStack.class));
+                gunWithWear = lookup.findVirtual(stateClass, "withWear", MethodType.methodType(stateClass, float.class));
+                gunSetState = lookup.findStatic(gunItem, "setState", MethodType.methodType(void.class, ItemStack.class, stateClass));
+            } catch (ReflectiveOperationException e) {
+                LOG.warn("This Operator's Armory does not expose GunState wear helpers: {}", e.toString());
+                gunState = null;
+                gunWithWear = null;
+                gunSetState = null;
+            }
+            try {
+                Class<?> armorItem = Class.forName("com.itmecasey.oa.item.ArmorItem");
+                armorIsWorn = lookup.findStatic(armorItem, "isWorn", MethodType.methodType(boolean.class, ItemStack.class));
+                armorWearDown = lookup.findStatic(armorItem, "wearDown", MethodType.methodType(void.class, ItemStack.class, List.class, double.class));
+            } catch (ReflectiveOperationException e) {
+                LOG.warn("This Operator's Armory does not expose ArmorItem wear helpers: {}", e.toString());
+                armorIsWorn = null;
+                armorWearDown = null;
+            }
         }
         IS_GUN = found[0];
         PULL = found[1];
         RELOAD = found[2];
         DOING = found[3];
         OUT = found[4];
+        GUN_STATE = gunState;
+        GUN_WITH_WEAR = gunWithWear;
+        GUN_SET_STATE = gunSetState;
+        ARMOR_IS_WORN = armorIsWorn;
+        ARMOR_WEAR_DOWN = armorWearDown;
     }
 
     private Arms() {
@@ -72,6 +109,40 @@ public final class Arms {
             return IS_GUN != null && (boolean) IS_GUN.invokeExact(stack);
         } catch (Throwable t) {
             throw failed(t);
+        }
+    }
+
+    /** Applies realistic wear {@code [0, 1]} to an Armory gun, Armory armor, or damageable vanilla item without throwing. */
+    static void applyWear(ItemStack stack, float wear) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        float clamped = GearWear.clamp(wear);
+        if (clamped <= 0.0F) {
+            return;
+        }
+        try {
+            if (isGun(stack) && GUN_STATE != null && GUN_WITH_WEAR != null && GUN_SET_STATE != null) {
+                Object state = GUN_STATE.invoke(stack);
+                if (state != null) {
+                    Object worn = GUN_WITH_WEAR.invoke(state, clamped);
+                    GUN_SET_STATE.invoke(stack, worn);
+                }
+                return;
+            }
+            if (ARMOR_IS_WORN != null && ARMOR_WEAR_DOWN != null && (boolean) ARMOR_IS_WORN.invoke(stack)) {
+                ARMOR_WEAR_DOWN.invoke(stack, List.of(), (double) clamped);
+                return;
+            }
+        } catch (Throwable t) {
+            LOG.warn("Could not apply Armory wear to {}: {}", stack, t.toString());
+            return;
+        }
+        if (stack.isDamageableItem()) {
+            int max = stack.getMaxDamage();
+            if (max > 1) {
+                stack.setDamageValue(Math.clamp(Math.round(clamped * max), 0, max - 1));
+            }
         }
     }
 

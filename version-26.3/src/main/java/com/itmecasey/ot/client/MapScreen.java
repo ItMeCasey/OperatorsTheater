@@ -9,12 +9,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** The raid's map from above, with the player and the ways out. Where a map has floors, it shows the one the player is on. */
+/** The raid's map from above, showing only the ways out in a tactical overlay. Where a map has floors, it shows the one the player is on. */
 public final class MapScreen extends CoreScreen {
     private static final int MOST_WIDTH = 384;
     private static final int MOST_HEIGHT = 208;
     private static final int TOP = 20;
     private static final int EDGE = 8;
+    private static final int TACTICAL_TINT = 0xFFD4CBB8;
+    private static final int GRID_COLOR = 0x1E101210;
+    private static final int FRAME_COLOR = 0xFF5A5240;
+    private static final int CORNER_COLOR = 0xFFE8B45A;
 
     private final MapPayload map;
     private final float scale;
@@ -61,14 +65,36 @@ public final class MapScreen extends CoreScreen {
         if (player == null) {
             return;
         }
-        int left = panelLeft() + (panelWidth() - Math.round(map.width() * scale)) / 2;
+        int drawW = Math.round(map.width() * scale);
+        int drawH = Math.round(map.length() * scale);
+        int left = panelLeft() + (panelWidth() - drawW) / 2;
         int top = panelTop() + TOP;
         var pose = canvas.raw().pose();
         pose.pushMatrix();
         pose.translate(left, top);
         pose.scale(scale, scale);
-        canvas.texture(ModInfo.ID, "textures/gui/map/" + picture(player.getY()) + ".png", 0, 0, 0, 0, map.width(), map.length(), map.width(), map.length(), 0xFFFFFFFF);
+        canvas.texture(ModInfo.ID, "textures/gui/map/" + picture(player.getY()) + ".png", 0, 0, 0, 0, map.width(), map.length(), map.width(), map.length(), TACTICAL_TINT);
         pose.popMatrix();
+        // Subtle desaturated tactical wash and map grid so it reads as a carried paper/briefing map
+        canvas.fill(left, top, left + drawW, top + drawH, 0x1A181510);
+        int gridStep = 32;
+        for (int gx = left + gridStep; gx < left + drawW; gx += gridStep) {
+            canvas.fill(gx, top, gx + 1, top + drawH, GRID_COLOR);
+        }
+        for (int gy = top + gridStep; gy < top + drawH; gy += gridStep) {
+            canvas.fill(left, gy, left + drawW, gy + 1, GRID_COLOR);
+        }
+        canvas.outline(left - 1, top - 1, drawW + 2, drawH + 2, FRAME_COLOR);
+        int tick = 7;
+        // Amber corner ticks matching the terminal theme
+        canvas.fill(left - 2, top - 2, left - 2 + tick, top - 1, CORNER_COLOR);
+        canvas.fill(left - 2, top - 2, left - 1, top - 2 + tick, CORNER_COLOR);
+        canvas.fill(left + drawW + 2 - tick, top - 2, left + drawW + 2, top - 1, CORNER_COLOR);
+        canvas.fill(left + drawW + 1, top - 2, left + drawW + 2, top - 2 + tick, CORNER_COLOR);
+        canvas.fill(left - 2, top + drawH + 1, left - 2 + tick, top + drawH + 2, CORNER_COLOR);
+        canvas.fill(left - 2, top + drawH + 2 - tick, left - 1, top + drawH + 2, CORNER_COLOR);
+        canvas.fill(left + drawW + 2 - tick, top + drawH + 1, left + drawW + 2, top + drawH + 2, CORNER_COLOR);
+        canvas.fill(left + drawW + 1, top + drawH + 2 - tick, left + drawW + 2, top + drawH + 2, CORNER_COLOR);
         for (MapPayload.Spot spot : map.spots()) {
             State state = RaidView.stateOf(spot.id());
             int x = left + Math.round(spot.x() * scale);
@@ -78,7 +104,7 @@ public final class MapScreen extends CoreScreen {
             canvas.fill(x - 2, z - 2, x + 2, z + 2, color);
             Component name = RaidView.wayName(map.map(), spot.id());
             int wide = canvas.textWidth(name);
-            int textX = Math.clamp(x - wide / 2, left, Math.max(left, left + Math.round(map.width() * scale) - wide));
+            int textX = Math.clamp(x - wide / 2, left, Math.max(left, left + drawW - wide));
             int textY = z > top + 14 ? z - 13 : z + 5;
             canvas.fill(textX - 2, textY - 1, textX + wide + 2, textY + 9, 0xA0101210);
             canvas.text(name, textX, textY, color);
@@ -87,23 +113,10 @@ public final class MapScreen extends CoreScreen {
         if (intel > 0) {
             Component badge = Component.translatable("gui.ot.map.intel", intel);
             int bw = canvas.textWidth(badge);
-            int bx = left + Math.round(map.width() * scale) - bw - 6;
+            int bx = left + drawW - bw - 6;
             int by = panelTop() + 6;
             canvas.fill(bx - 3, by - 1, bx + bw + 3, by + 9, 0xA0101210);
-            canvas.text(badge, bx, by, 0xFFE8B45A);
-        }
-        double px = Math.clamp(player.getX() - map.cornerX(), 0, map.width());
-        double pz = Math.clamp(player.getZ() - map.cornerZ(), 0, map.length());
-        int x = left + (int) Math.round(px * scale);
-        int z = top + (int) Math.round(pz * scale);
-        canvas.fill(x - 3, z - 3, x + 3, z + 3, 0xFF101210);
-        canvas.fill(x - 2, z - 2, x + 2, z + 2, 0xFFFFFFFF);
-        // which way they look
-        double yaw = Math.toRadians(player.getYRot());
-        for (int step = 3; step <= 8; step++) {
-            int dx = x + (int) Math.round(-Math.sin(yaw) * step);
-            int dz = z + (int) Math.round(Math.cos(yaw) * step);
-            canvas.fill(dx - 1, dz - 1, dx + 1, dz + 1, 0xFFFFFFFF);
+            canvas.text(badge, bx, by, CORNER_COLOR);
         }
     }
 }

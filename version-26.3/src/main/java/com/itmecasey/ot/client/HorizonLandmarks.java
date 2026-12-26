@@ -1,5 +1,6 @@
 package com.itmecasey.ot.client;
 
+import com.itmecasey.ot.Ids;
 import com.itmecasey.ot.raid.Landmarks;
 import com.itmecasey.ot.raid.Landmarks.LandmarkView;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
@@ -57,8 +59,8 @@ public final class HorizonLandmarks {
             return;
         }
 
-        // Smooth dusk/night factor: 0.0 in bright day, 1.0 in deep night
-        long dayTime = minecraft.level.getOverworldClockTime() % 24000L;
+        // Smooth dusk/night factor from the active raid's clock (matching Raid.sendClock), falling back to overworld clock
+        long dayTime = raidDayTime(minecraft);
         float nightFactor;
         if (dayTime >= 13500L && dayTime <= 22500L) {
             nightFactor = 1.0F;
@@ -510,6 +512,13 @@ public final class HorizonLandmarks {
         vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
         vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
         vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
+    }
+
+    private static long raidDayTime(Minecraft minecraft) {
+        return minecraft.level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK)
+            .get(Ids.id("raid"))
+            .map(clock -> Math.floorMod(minecraft.level.clockManager().getInstance(clock).totalTicks(), 24000L))
+            .orElseGet(() -> Math.floorMod(minecraft.level.getOverworldClockTime(), 24000L));
     }
 
     private static String activeMap(Minecraft minecraft) {

@@ -597,9 +597,16 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         Arms.strip(this);
         EquipmentSlot.VALUES.stream().filter(EquipmentSlot::isArmor).forEach(slot -> setItemSlot(slot, ItemStack.EMPTY));
         setItemSlot(EquipmentSlot.MAINHAND, held);
+        long wearSeed = getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits();
+        String factionId = gear();
+        if (!held.isEmpty()) {
+            Arms.applyWear(held, GearWear.roll(factionId, wearSeed));
+        }
+        int itemIndex = 1;
         for (ItemStack item : gear) {
             Equippable worn = item.get(DataComponents.EQUIPPABLE);
             if (item != held && worn != null && worn.slot().isArmor() && getItemBySlot(worn.slot()).isEmpty()) {
+                Arms.applyWear(item, GearWear.roll(factionId, wearSeed ^ (itemIndex++ * 0x9E3779B97F4A7C15L)));
                 setItemSlot(worn.slot(), item);
             } else if (item != held && Arms.wear(this, item)) {
                 continue;
