@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.safehouse.StashMenu;
 import com.itmecasey.ot.safehouse.StashSort;
 import com.itmecasey.ot.safehouse.StashSortAction;
+import com.itmecasey.ot.safehouse.StashUpgradeAction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -30,8 +31,11 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     private static final int BTN_BG = 0xFF1D201D;
     private static final int BTN_HOVER = 0xFF2B302B;
 
-    private static final int SORT_W = 34;
+    private static final int AMBER_BORDER = 0xB8F0A020;
+    private static final int SORT_W = 30;
     private static final int SORT_H = 12;
+    private static final int BTN_GAP = 3;
+    private static final int UPGRADE_W = 48;
 
     private int scrollRow;
     private boolean draggingThumb;
@@ -67,8 +71,25 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
         return topPos + 6;
     }
 
+    private int upgradeWidth() {
+        return Math.max(UPGRADE_W, font.width(Component.translatable("gui.ot.stash.upgrade")) + 6);
+    }
+
+    private int upgradeLeft() {
+        return sortLeft() - BTN_GAP - upgradeWidth();
+    }
+
     private boolean insideSort(double mouseX, double mouseY) {
         return mouseX >= sortLeft() && mouseX < sortLeft() + SORT_W && mouseY >= sortTop() && mouseY < sortTop() + SORT_H;
+    }
+
+    private boolean insideUpgrade(double mouseX, double mouseY) {
+        if (!menu.canUpgrade()) {
+            return false;
+        }
+        int ux = upgradeLeft();
+        int uw = upgradeWidth();
+        return mouseX >= ux && mouseX < ux + uw && mouseY >= sortTop() && mouseY < sortTop() + SORT_H;
     }
 
     private boolean insideScrollbar(double mouseX, double mouseY) {
@@ -95,15 +116,25 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
         graphics.outline(leftPos, topPos, imageWidth, imageHeight, BORDER);
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + 2, AMBER);
 
-        // Header: STASH title + used/total counter + Sort button
+        // Header: STASH title + used/total counter + Upgrade + Sort buttons
         Component header = Component.translatable("gui.ot.stash.title");
         graphics.text(font, header, leftPos + 8, topPos + 8, AMBER);
         Component counter = Component.translatable("gui.ot.stash.slots", menu.usedSlots(), menu.stashSlots());
-        graphics.text(font, counter, leftPos + 8 + font.width(header) + 6, topPos + 8, MUTED);
+        graphics.text(font, counter, leftPos + 8 + font.width(header) + 5, topPos + 8, MUTED);
+
+        int sy = sortTop();
+        if (menu.canUpgrade()) {
+            boolean hoverUpgrade = insideUpgrade(mouseX, mouseY);
+            int ux = upgradeLeft();
+            int uw = upgradeWidth();
+            graphics.fill(ux, sy, ux + uw, sy + SORT_H, hoverUpgrade ? BTN_HOVER : BTN_BG);
+            graphics.outline(ux, sy, uw, SORT_H, hoverUpgrade ? AMBER : AMBER_BORDER);
+            Component upgradeLabel = Component.translatable("gui.ot.stash.upgrade");
+            graphics.text(font, upgradeLabel, ux + (uw - font.width(upgradeLabel)) / 2, sy + 2, AMBER);
+        }
 
         boolean hoverSort = insideSort(mouseX, mouseY);
         int sx = sortLeft();
-        int sy = sortTop();
         graphics.fill(sx, sy, sx + SORT_W, sy + SORT_H, hoverSort ? BTN_HOVER : BTN_BG);
         graphics.outline(sx, sy, SORT_W, SORT_H, hoverSort ? AMBER : BORDER);
         Component sortLabel = Component.translatable("gui.ot.stash.sort");
@@ -196,6 +227,13 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
+        if (event.button() == 0 && insideUpgrade(mouseX, mouseY)) {
+            BarelyCorePayloads.sendToServer(new StashUpgradeAction());
+            if (minecraft != null) {
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            }
+            return true;
+        }
         if (event.button() == 0 && insideSort(mouseX, mouseY)) {
             BarelyCorePayloads.sendToServer(new StashSortAction());
             if (minecraft != null) {

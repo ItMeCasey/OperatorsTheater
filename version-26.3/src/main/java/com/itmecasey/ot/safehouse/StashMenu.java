@@ -14,6 +14,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +46,7 @@ public final class StashMenu extends AbstractContainerMenu {
     private final Houses.@Nullable House house;
     private final @Nullable ServerPlayer owner;
     private final @Nullable BlockPos stationPos;
+    private final DataSlot canUpgradeData = addDataSlot(DataSlot.standalone());
 
     /** Ensures the static {@link #MENU} field is initialized during mod setup. */
     static void init() {
@@ -52,16 +54,17 @@ public final class StashMenu extends AbstractContainerMenu {
 
     /** Client-side constructor invoked by {@link BarelyCoreMenu}. */
     private StashMenu(int containerId, Inventory playerInventory, int stashSlots) {
-        this(containerId, playerInventory, StashSort.roundSlots(Math.max(StashSort.DEFAULT_SLOTS, stashSlots)), null, null, null);
+        this(containerId, playerInventory, StashSort.roundSlots(Math.max(StashSort.DEFAULT_SLOTS, stashSlots)), null, null, null, false);
     }
 
     /** Server-side constructor backed by the player's Safehouse storage map. */
-    StashMenu(int containerId, Inventory playerInventory, int stashSlots, Houses.@Nullable House house, @Nullable ServerPlayer owner, @Nullable BlockPos stationPos) {
+    StashMenu(int containerId, Inventory playerInventory, int stashSlots, Houses.@Nullable House house, @Nullable ServerPlayer owner, @Nullable BlockPos stationPos, boolean canUpgrade) {
         super(MENU.type(), containerId);
         this.stashSlots = StashSort.roundSlots(Math.max(StashSort.DEFAULT_SLOTS, stashSlots));
         this.house = house;
         this.owner = owner;
         this.stationPos = stationPos;
+        this.canUpgradeData.set(canUpgrade ? 1 : 0);
         this.stash = new SimpleContainer(this.stashSlots) {
             @Override
             public void setChanged() {
@@ -93,6 +96,10 @@ public final class StashMenu extends AbstractContainerMenu {
 
     public int stashSlots() {
         return stashSlots;
+    }
+
+    public boolean canUpgrade() {
+        return canUpgradeData.get() != 0;
     }
 
     public int usedSlots() {
@@ -171,6 +178,20 @@ public final class StashMenu extends AbstractContainerMenu {
     static void handleSort(StashSortAction action, ServerPlayer player) {
         if (player.containerMenu instanceof StashMenu menu && menu.stillValid(player)) {
             menu.sort();
+        }
+    }
+
+    /** Handles the client Upgrade button packet by closing the Stash and opening Storage's Desk view. */
+    static void handleUpgrade(StashUpgradeAction action, ServerPlayer player) {
+        if (player.containerMenu instanceof StashMenu menu
+            && menu.stillValid(player)
+            && menu.house != null
+            && menu.stationPos != null
+            && menu.house.owner.equals(player.getUUID())
+            && Safehouse.inside(player)) {
+            BlockPos pos = menu.stationPos;
+            player.closeContainer();
+            Desk.openDesk(player, Home.STORAGE, pos);
         }
     }
 

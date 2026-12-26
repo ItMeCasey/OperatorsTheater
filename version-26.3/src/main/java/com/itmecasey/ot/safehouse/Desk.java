@@ -66,6 +66,25 @@ public final class Desk {
             openStash(player, house, at);
             return;
         }
+        openDesk(player, house, station, at);
+    }
+
+    /** Opens the station's Desk screen directly without redirecting the owner of Storage into the Stash. */
+    static void openDesk(ServerPlayer player, String station, BlockPos at) {
+        if (!Safehouse.inside(player) || !near(player, at)) {
+            return;
+        }
+        Houses.House house = house(player, at);
+        if (house == null || !house.owner.equals(player.getUUID())) {
+            return;
+        }
+        if (Safehouse.update(player.level().getServer(), house)) {
+            Safehouse.rebuild(player.level().getServer(), house.plot);
+        }
+        openDesk(player, house, station, at);
+    }
+
+    private static void openDesk(ServerPlayer player, Houses.House house, String station, BlockPos at) {
         DeskPayload now = look(player, house, station, true);
         VIEWERS.put(player.getUUID(), new Viewer(station, at, now));
         BarelyCorePayloads.sendToPlayer(player, now);
@@ -404,9 +423,11 @@ public final class Desk {
     /** Opens the monolithic scrollable Stash container backed directly by {@link Houses.House#items}. */
     private static void openStash(ServerPlayer player, Houses.House house, BlockPos at) {
         Catalog.Station s = SafehouseData.catalog().stations().get(Home.STORAGE);
-        int slots = storageSlots(s, house.home.tier(Home.STORAGE));
+        int tier = house.home.tier(Home.STORAGE);
+        int slots = storageSlots(s, tier);
+        boolean canUpgrade = s != null && tier < s.tiers().size();
         VIEWERS.remove(player.getUUID());
         StashMenu.MENU.open(player, Component.translatable("gui." + ModInfo.ID + ".stash.title"), slots,
-            (id, inventory, who) -> new StashMenu(id, inventory, slots, house, player, at));
+            (id, inventory, who) -> new StashMenu(id, inventory, slots, house, player, at, canUpgrade));
     }
 }

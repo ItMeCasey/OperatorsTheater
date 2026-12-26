@@ -482,6 +482,7 @@
   "gui.ot.stash.slots": "%s / %s",
   "gui.ot.stash.sort": "Sort",
   "gui.ot.stash.title": "STASH",
+  "gui.ot.stash.upgrade": "Upgrade",
   "gui.ot.stat.accuracy": "Accuracy",
   "gui.ot.stat.best.hit_distance": "Longest hit",
   "gui.ot.stat.best.kill_distance": "Longest kill",
