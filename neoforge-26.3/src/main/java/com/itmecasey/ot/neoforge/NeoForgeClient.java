@@ -1,9 +1,12 @@
 package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.RaidWorld;
+import com.itmecasey.ot.client.AfterScreen;
 import com.itmecasey.ot.client.OtClient;
 import com.itmecasey.ot.client.RaidInteract;
 import com.itmecasey.ot.client.RaidMenu;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.neoforged.neoforge.client.event.InputEvent; // core-bypass: Core cannot intercept the mouse wheel for the raid interact menu
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent; // core-bypass: Core cannot hide vanilla HUD layers
@@ -44,11 +47,23 @@ final class NeoForgeClient {
                 event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), sees * .15F));
             }
         });
-        // Escape offers only to go back or to give the raid up
+        // Escape offers only to go back or to give the raid up; death skips vanilla DeathScreen straight to AfterScreen or WatchView
         // core-bypass: Core has nothing that replaces the game's own screens
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, event -> {
             if (RaidView.inRaid() && event.getNewScreen() instanceof PauseScreen) {
                 event.setNewScreen(new RaidMenu());
+            } else if (event.getNewScreen() instanceof DeathScreen
+                && (RaidView.inRaid() || WatchView.watching() || RaidWorld.current() || AfterScreen.hasPending())) {
+                AfterScreen after = AfterScreen.openPending();
+                if (after != null) {
+                    event.setNewScreen(after);
+                } else {
+                    event.setCanceled(true);
+                }
+                var player = Minecraft.getInstance().player;
+                if (player != null && !player.isAlive()) {
+                    player.respawn();
+                }
             }
         });
         // in a raid nobody shows their name: the squad is marked by the mod and everybody else is a stranger

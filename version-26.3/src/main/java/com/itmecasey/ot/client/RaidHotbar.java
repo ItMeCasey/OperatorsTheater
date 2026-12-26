@@ -23,6 +23,16 @@ public final class RaidHotbar {
     private RaidHotbar() {
     }
 
+    static int leftEdge(int guiWidth, boolean hasOffhand) {
+        int totalWidth = COUNT * SLOT + (COUNT - 1) * GAP;
+        int startX = (guiWidth - totalWidth) / 2;
+        return hasOffhand ? startX - OFFHAND_GAP - SLOT : startX;
+    }
+
+    static int bottomEdge(int guiHeight) {
+        return guiHeight - BOTTOM_MARGIN;
+    }
+
     static void draw(Canvas canvas, float partialTick) {
         if (!RaidWorld.current()) {
             return;

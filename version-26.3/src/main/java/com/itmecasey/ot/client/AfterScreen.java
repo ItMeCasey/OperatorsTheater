@@ -95,6 +95,16 @@ public final class AfterScreen extends CoreScreen {
         }));
     }
 
+    /** Whether a raid report is waiting to be shown. */
+    public static boolean hasPending() {
+        return waiting != null;
+    }
+
+    /** Returns a screen for the pending raid report, keeping {@code waiting} until closed so a respawn dimension swap cannot drop it. */
+    public static @Nullable AfterScreen openPending() {
+        return waiting == null ? null : new AfterScreen(waiting);
+    }
+
     static void show(AfterPayload after) {
         waiting = after;
     }
@@ -109,6 +119,14 @@ public final class AfterScreen extends CoreScreen {
 
     static void clear() {
         waiting = null;
+    }
+
+    @Override
+    public void onClose() {
+        if (waiting == after) {
+            waiting = null;
+        }
+        super.onClose();
     }
 
     @Override

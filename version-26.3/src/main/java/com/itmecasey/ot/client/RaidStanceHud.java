@@ -13,8 +13,8 @@ import net.minecraft.world.entity.player.Player;
  * Reads live posture state from Operator's Armory's public API via reflection.
  */
 public final class RaidStanceHud {
-    private static final int CARD_X = 8;
-    private static final int CARD_BOTTOM_OFFSET = 48;
+    private static final int HOTBAR_GAP = 6;
+    private static final int MIN_EDGE_MARGIN = 4;
     private static final int CARD_W = 42;
     private static final int CARD_H = 40;
 
@@ -87,8 +87,8 @@ public final class RaidStanceHud {
             return;
         }
 
-        int x = CARD_X;
-        int y = canvas.raw().guiHeight() - CARD_BOTTOM_OFFSET;
+        int x = Math.max(MIN_EDGE_MARGIN, RaidHotbar.leftEdge(canvas.raw().guiWidth(), !player.getOffhandItem().isEmpty()) - HOTBAR_GAP - CARD_W);
+        int y = RaidHotbar.bottomEdge(canvas.raw().guiHeight()) - CARD_H;
 
         // Card backing + subtle 1px border
         canvas.fill(x, y, x + CARD_W, y + CARD_H, BACK);
