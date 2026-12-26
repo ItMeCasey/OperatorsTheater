@@ -1,8 +1,8 @@
 {
-  "clouds": "sunset",
-  "fog": 56,
+  "clouds": "overcast",
+  "fog": 80,
   "falls": "dust",
-  "sight": 0.55,
-  "hearing": 0.7,
+  "sight": 0.72,
+  "hearing": 0.8,
   "wind": [8, 14]
 }

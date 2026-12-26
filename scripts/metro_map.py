@@ -368,19 +368,67 @@ def depot_yard():
 
 def street():
     ground(STREET_Y)
+    GLASS = [("industrial_window", 0), ("broken_industrial_window", .12)]
+    GREEN_CANOPY = [("green_leaves", 0), ("autumn_leaves", .18)]
+    AUTUMN_CANOPY = [("autumn_leaves", 0), ("green_leaves", .16)]
+
+    def plaza_tree(tx, tz, autumn=False):
+        w.fill(tx - 1, G, tz - 1, tx + 1, G, tz + 1, "stained_concrete")
+        w.set(tx, G, tz, "dead_turf")
+        h = 6 if autumn else 7
+        for k in range(1, h + 1):
+            w.set(tx, G + k, tz, state("dead_log", axis="y"))
+        canopy = AUTUMN_CANOPY if autumn else GREEN_CANOPY
+        for dy, rad in ((-1, 2.2), (0, 2.5), (1, 1.8), (2, 1.0)):
+            for a in range(-3, 4):
+                for b in range(-3, 4):
+                    if a * a + b * b <= rad * rad:
+                        w.set(tx + a, G + h + dy, tz + b, pick(canopy)[0], over=False)
+
+    def kiosk(kx, kz, mat):
+        w.fill(kx, G - 1, kz, kx + 6, G - 1, kz + 6, "floor_tiles")
+        w.walls(kx, G, kz, kx + 6, G + 3, kz + 6, [(mat, 0), ("cracked_concrete", .08)])
+        w.fill(kx - 1, G + 4, kz - 1, kx + 7, G + 4, kz + 7, "rusted_corrugated_metal")
+        opening(kx + 2, kz + 6, kx + 4, kz + 6, 3, G)
+        opening(kx + 6, kz + 2, kx + 6, kz + 4, 3, G)
+        scatter(kx + 1, kz + 1, kx + 5, kz + 5, G, ["shelf", "wooden_crate", "cardboard_boxes", "cash_register"], 3)
+
     for x0, x1, z0, z1 in ((36, 124, 20, 92), (222, 304, 22, 90)):
         cover(x0 + 2, z0 + 2, x1 - 2, z1 - 2, 26)
-        for x in range(x0 + 6, x1, 16):
+        for x in range(x0 + 6, x1, 14):
             for z in (z0 + 1, z1 - 1):
                 if w.free(x, G, z):
                     prop(x, G, z, "park_bench", "south" if z < 50 else "north")
-    # low walls around the holes the stairs come up through
+                    prop(x + 2, G, z, "trash_bin", "south" if z < 50 else "north")
+        # Street lamps framing both surface plazas
+        for lx in (x0 + 14, (x0 + x1) // 2, x1 - 14):
+            for lz in (z0 + 5, z1 - 5):
+                if w.free(lx, G, lz):
+                    w.fill(lx, G, lz, lx, G + 4, lz, state("lamp_post", facing="south" if lz < 50 else "north"))
+                    w.set(lx, G + 4, lz + (1 if lz < 50 else -1), state("street_lamp" if chance(0.65) else "broken_street_lamp", facing="south" if lz < 50 else "north"))
+        # Corner kiosks & tree groves breaking up the open cobble
+        kiosk(x0 + 8, z0 + 8, "factory_brick")
+        kiosk(x1 - 16, z0 + 8, "ochre_plaster")
+        plaza_tree(x0 + 26, z0 + 14, autumn=True)
+        plaza_tree(x1 - 26, z0 + 14, autumn=False)
+        plaza_tree(x0 + 18, z1 - 14, autumn=False)
+        plaza_tree(x1 - 18, z1 - 14, autumn=True)
+
+    # Covered concrete & glass subway entrance canopies over all 4 stair openings
     for x0 in (44, 214):
         for z in (41, 66):
             for x in range(x0 + 10, x0 + 21):
                 for q in (z - 4, z + 1):
                     w.fill(x, G, q, x, G, q, "town_stone")
             w.fill(x0 + 21, G, z - 4, x0 + 21, G, z + 1, "town_stone")
+            cx0, cz0, cx1, cz1 = x0 + 10, z - 4, x0 + 21, z + 1
+            w.fill(cx0, G + 4, cz0, cx1, G + 4, cz1, "stained_concrete")
+            w.fill(cx0 + 1, G + 4, cz0 + 1, cx1 - 1, G + 4, cz1 - 1, GLASS)
+            for sx in (cx0, cx1):
+                for sz in (cz0, cz1):
+                    w.fill(sx, G, sz, sx, G + 3, sz, state("steel_beam", axis="y"))
+            w.fill(cx1, G, cz0, cx1, G + 3, cz1, GLASS)
+            w.set((cx0 + cx1) // 2, G + 3, (cz0 + cz1) // 2, state("work_light", facing="north"))
 
 
 def roadblocks():

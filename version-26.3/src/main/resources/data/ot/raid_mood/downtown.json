@@ -1,0 +1,70 @@
+{
+ "weather": [
+  {
+   "weight": 5,
+   "kind": "clear"
+  },
+  {
+   "weight": 3,
+   "kind": "overcast"
+  },
+  {
+   "weight": 2,
+   "kind": "light_rain"
+  },
+  {
+   "weight": 1,
+   "kind": "heavy_rain"
+  },
+  {
+   "weight": 1,
+   "kind": "fog"
+  },
+  {
+   "weight": 1,
+   "kind": "storm"
+  }
+ ],
+ "sounds": [
+  {
+   "sound": "minecraft:item.elytra.flying",
+   "every": [
+    25,
+    70
+   ],
+   "volume": 0.12,
+   "pitch": 0.6,
+   "distance": 4
+  },
+  {
+   "sound": "minecraft:entity.firework_rocket.blast_far",
+   "every": [
+    30,
+    110
+   ],
+   "volume": 0.8,
+   "pitch": 0.6,
+   "distance": 60
+  },
+  {
+   "sound": "minecraft:block.chain.step",
+   "every": [
+    20,
+    55
+   ],
+   "volume": 0.7,
+   "pitch": 0.7,
+   "distance": 16
+  },
+  {
+   "sound": "minecraft:block.iron_door.close",
+   "every": [
+    50,
+    140
+   ],
+   "volume": 0.45,
+   "pitch": 0.65,
+   "distance": 26
+  }
+ ]
+}

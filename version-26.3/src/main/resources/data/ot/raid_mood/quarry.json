@@ -5,12 +5,16 @@
    "kind": "clear"
   },
   {
-   "weight": 2,
+   "weight": 3,
    "kind": "overcast"
   },
   {
-   "weight": 3,
-   "kind": "dust"
+   "weight": 2,
+   "kind": "light_rain"
+  },
+  {
+   "weight": 1,
+   "kind": "fog"
   },
   {
    "weight": 1,

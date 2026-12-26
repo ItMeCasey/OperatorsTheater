@@ -103,3 +103,9 @@ factory 60 72 80 -120 10
 factory 160 90 290 0 0
 factory 150 74 230 -120 10
 factory 100 85 250 -30 15
+downtown 218 67 254 -135 -6
+downtown 348 66 235 90 -2
+downtown 232 66 150 0 -2
+downtown 397 67 526 0 4
+downtown 180 180 340 -145 18
+downtown -60 270 320 -90 24

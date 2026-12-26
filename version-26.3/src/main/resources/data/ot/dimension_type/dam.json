@@ -1,13 +1,13 @@
 {
   "ambient_light": 0.0,
   "attributes": {
-    "minecraft:visual/ambient_light_color": "#131518",
-    "minecraft:visual/fog_color": "#a9b4bd",
-    "minecraft:visual/sky_color": "#8fa6ba",
-    "minecraft:visual/fog_start_distance": 60.0,
-    "minecraft:visual/fog_end_distance": 260.0,
-    "minecraft:visual/sky_fog_end_distance": 260.0,
-    "minecraft:visual/sky_light_color": "#eaf0f4"
+    "minecraft:visual/ambient_light_color": "#13161b",
+    "minecraft:visual/fog_color": "#bed0de",
+    "minecraft:visual/sky_color": "#7aa4d6",
+    "minecraft:visual/fog_start_distance": 96.0,
+    "minecraft:visual/fog_end_distance": 280.0,
+    "minecraft:visual/sky_fog_end_distance": 280.0,
+    "minecraft:visual/sky_light_color": "#f5f8fc"
   },
   "cardinal_light": "default",
   "coordinate_scale": 1.0,

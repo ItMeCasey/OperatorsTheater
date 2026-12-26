@@ -22,7 +22,7 @@ import sys
 import mapkit
 from parts import *
 
-W, L = 480, 480
+W, L = 480, 640
 GARAGE_Y = 54
 VIADUCT_Y = 72
 CX, CZ = 232, 236
@@ -52,17 +52,14 @@ INSIDE_MASK = None
 
 
 def build_district_mask(x, z):
-    """Organic irregular urban footprint — NOT a rectangular box."""
-    # Base softened rectangle inside 24..W-25
+    """Organic irregular urban footprint — taller N-S (480x640), NOT a rectangular box."""
     dx = np.maximum(0, np.abs(x - 240) - 210)
-    dz = np.maximum(0, np.abs(z - 240) - 208)
+    dz = np.maximum(0, np.abs(z - 320) - 288)
     dist = np.hypot(dx, dz)
 
-    # Organic edge cutouts/extensions for an asymmetrical city silhouette
     nw_cut = ((x < 92) & (z < 96) & ((x - 92) ** 2 + (z - 96) ** 2 > 42 ** 2))
-    se_cut = ((x > 392) & (z > 396) & ((x - 392) ** 2 + (z - 396) ** 2 > 46 ** 2))
-    sw_cut = ((x < 80) & (z > 406) & ((x - 80) ** 2 + (z - 406) ** 2 > 38 ** 2))
-    # Subtle stepped waviness along edges
+    se_cut = ((x > 392) & (z > 556) & ((x - 392) ** 2 + (z - 556) ** 2 > 46 ** 2))
+    sw_cut = ((x < 80) & (z > 566) & ((x - 80) ** 2 + (z - 566) ** 2 > 38 ** 2))
     wave = 5.0 * np.sin(z * 0.032) + 4.0 * np.cos(x * 0.028)
     inside = (
         (x >= 26 + np.maximum(0, 4 * np.sin(z * 0.04)))
@@ -77,7 +74,7 @@ def build_district_mask(x, z):
 
 def main():
     global w, INSIDE_MASK
-    w = mapkit.World(W, L, 32, 176, 42)
+    w = mapkit.World(W, L, 32, 288, 42)
     use(w)
     ground(G)
 
@@ -118,7 +115,8 @@ def main():
     se_parking_and_depot()
     service_alleys()
 
-    # Street life, wrecks, lighting & perimeter
+    # Street life, infill density, wrecks, lighting & perimeter
+    infill_blocks()
     streetscape()
     wrecks()
     lights()
@@ -281,144 +279,149 @@ def blvd_center_x(z):
 
 
 def road_network(x, z):
-    """Asymmetrical city street layout: diagonal boulevard, offset cross streets, T-junctions & service alleys."""
-    # 1. Curved diagonal grand boulevard ("Varga Ave")
+    """Tight, human-scale asymmetrical city street layout: 11-13 wide main avenues, 8-9 wide secondary streets."""
+    # 1. Curved diagonal grand boulevard ("Varga Ave") — tightened from 24 to 13 blocks wide
     t = (z - 48.0) / (438.0 - 48.0)
     cx = 408.0 + (68.0 - 408.0) * t + 26.0 * np.sin(t * math.pi * 2.0 - 0.5)
     dx = np.abs(x - cx)
-    # Only inside the map or extending to gates
-    diag_road = (dx <= 11.5) & ((INSIDE_MASK) | ((z >= 26) & (z <= L - 27)))
+    diag_road = (dx <= 6.2) & ((INSIDE_MASK) | ((z >= 26) & (z <= L - 27)))
     ys = np.arange(w.low, w.low + w.h)[None, :, None]
     w.paint((ys == G - 1) & diag_road[:, None, :], ROAD)
-    # Curbs on edges of diagonal boulevard
-    diag_curb = (dx > 11.5) & (dx <= 12.8) & INSIDE_MASK
+    diag_curb = (dx > 6.2) & (dx <= 7.2) & INSIDE_MASK
     w.a[(ys == G - 1) & diag_curb[:, None, :]] = w.id("town_stone")
-    # Dashed center stripe along boulevard (skip plaza interior)
     plaza_dist = np.hypot(x - CX, z - CZ)
-    stripe_mask = (dx <= 0.8) & ((z % 9) < 5) & (plaza_dist > 44) & INSIDE_MASK
+    stripe_mask = (dx <= 0.6) & ((z % 9) < 5) & (plaza_dist > 30) & INSIDE_MASK
     w.a[(ys == G - 1) & stripe_mask[:, None, :]] = w.id(STRIPE)
 
-    # 2. East Boulevard (straight wide avenue leading to east_boulevard extract)
-    w.fill(266, G - 1, 224, W - 1, G - 1, 246, ROAD)
-    for px in range(280, W - 16, 9):
-        w.fill(px, G - 1, 234, px + 4, G - 1, 235, STRIPE)
-    # Curbs
-    for cz in (223, 247):
-        for px in range(268, W - 26):
-            if not (340 <= px <= 362):
+    # 2. East Boulevard — tightened from 23 to 13 blocks wide (z=229..241)
+    w.fill(260, G - 1, 229, W - 1, G - 1, 241, ROAD)
+    for px in range(268, W - 16, 9):
+        w.fill(px, G - 1, 235, px + 4, G - 1, 235, STRIPE)
+    for cz in (228, 242):
+        for px in range(262, W - 26):
+            if not (348 <= px <= 358):
                 w.set(px, G - 1, cz, "town_stone")
 
-    # 3. West Avenue (connecting west gate to central plaza)
-    w.fill(0, G - 1, 226, 194, G - 1, 246, ROAD)
-    for px in range(18, 190, 9):
-        w.fill(px, G - 1, 235, px + 4, G - 1, 236, STRIPE)
+    # 3. West Avenue — tightened from 21 to 13 blocks wide (z=230..242)
+    w.fill(0, G - 1, 230, 204, G - 1, 242, ROAD)
+    for px in range(18, 198, 9):
+        w.fill(px, G - 1, 236, px + 4, G - 1, 236, STRIPE)
+    for cz in (229, 243):
+        for px in range(28, 204):
+            if not (118 <= px <= 139):
+                w.set(px, G - 1, cz, "town_stone")
 
-    # 4. North Avenue (leading north from plaza to skyline_plaza extract)
-    w.fill(220, G - 1, 0, 244, G - 1, 196, ROAD)
-    for pz in range(18, 190, 9):
-        w.fill(231, G - 1, pz, 232, G - 1, pz + 4, STRIPE)
+    # 4. North Avenue — tightened from 25 to 13 blocks wide (x=226..238)
+    w.fill(226, G - 1, 0, 238, G - 1, 210, ROAD)
+    for pz in range(18, 204, 9):
+        w.fill(232, G - 1, pz, 232, G - 1, pz + 4, STRIPE)
+    for cx_curb in (225, 239):
+        for pz in range(28, 210):
+            if not (122 <= pz <= 144):
+                w.set(cx_curb, G - 1, pz, "town_stone")
 
-    # 5. South Avenue (offset slightly west/east from plaza!)
-    w.fill(218, G - 1, 276, 236, G - 1, L - 1, ROAD)
-    for pz in range(282, L - 18, 9):
-        w.fill(226, G - 1, pz, 227, G - 1, pz + 4, STRIPE)
+    # 5. South Avenue — tightened from 19 to 11 blocks wide (x=222..232)
+    w.fill(222, G - 1, 262, 232, G - 1, L - 1, ROAD)
+    for pz in range(270, L - 18, 9):
+        w.fill(227, G - 1, pz, 227, G - 1, pz + 4, STRIPE)
+    for cx_curb in (221, 233):
+        for pz in range(264, L - 26):
+            if not (332 <= pz <= 366):
+                w.set(cx_curb, G - 1, pz, "town_stone")
 
-    # 6. Offset Secondary Cross Streets & T-junctions
-    # North-West cross street (ends in T-junction at North Ave)
-    w.fill(44, G - 1, 120, 220, G - 1, 134, ROAD)
-    # North-East cross street (offset south by 16 blocks!)
-    w.fill(244, G - 1, 134, 442, G - 1, 145, ROAD)
-    # South-West cross street
-    w.fill(44, G - 1, 354, 218, G - 1, 368, ROAD)
-    # South-East cross street (offset north by 18 blocks!)
-    w.fill(236, G - 1, 330, 424, G - 1, 344, ROAD)
+    # 6. Offset Secondary Cross Streets — tightened from 12-15 to 8-9 blocks wide
+    w.fill(44, G - 1, 123, 226, G - 1, 131, ROAD)
+    w.fill(238, G - 1, 136, 442, G - 1, 143, ROAD)
+    w.fill(44, G - 1, 357, 222, G - 1, 365, ROAD)
+    w.fill(232, G - 1, 333, 424, G - 1, 341, ROAD)
 
-    # 7. Offset North-South Secondary Arterials
-    # West arterial north half & offset south half
-    w.fill(116, G - 1, 48, 130, G - 1, 226, ROAD)
-    w.fill(128, G - 1, 246, 140, G - 1, 434, ROAD)
-    # East arterial running behind Twin Spire & Bank
-    w.fill(346, G - 1, 56, 362, G - 1, 404, ROAD)
+    # 7. Offset North-South Secondary Arterials — tightened from 13-17 to 9 blocks wide
+    w.fill(119, G - 1, 48, 127, G - 1, 230, ROAD)
+    w.fill(130, G - 1, 242, 138, G - 1, 434, ROAD)
+    w.fill(349, G - 1, 56, 357, G - 1, 404, ROAD)
 
-    # Crosswalks around the central plaza approaches
-    for pz in (196, 197, 198, 274, 275, 276):
-        for px in range(222, 243, 3):
+    # Crosswalks around the tightened central plaza approaches
+    for pz in (209, 210, 262, 263):
+        for px in range(227, 238, 3):
             w.fill(px, G - 1, pz, px + 1, G - 1, pz, STRIPE)
-    for px in (192, 193, 194, 268, 269, 270):
-        for pz in range(228, 245, 3):
+    for px in (203, 204, 259, 260):
+        for pz in range(230, 241, 3):
             w.fill(px, G - 1, pz, px, G - 1, pz + 1, STRIPE)
 
 
 def central_plaza():
-    """Sunken circular Memorial Plaza with cracked stone fountain, radial walkways, trees, benches, café & wrecked bus."""
-    # Outer promenade ring (radius 30..44 at G-1)
-    for a in range(-45, 46):
-        for b in range(-45, 46):
+    """Compact tactical Memorial Plaza (radius 28, down from 44) with fountain, kiosks, trees, café cover & wrecked bus."""
+    for a in range(-29, 30):
+        for b in range(-29, 30):
             d = math.hypot(a, b)
             px, pz = CX + a, CZ + b
-            if 30.0 <= d <= 44.0:
+            if 18.0 <= d <= 28.0:
                 w.set(px, G - 1, pz, pick(["town_stone", "town_stone", "cobbled_street", "cracked_concrete"]))
                 w.clear(px, G, pz, px, G + 10, pz)
-                # Decorative planter band ring
-                if 39.5 <= d <= 41.2 and (abs(a) > 8 and abs(b) > 8):
+                if 25.5 <= d <= 27.0 and (abs(a) > 6 and abs(b) > 6):
                     w.set(px, G, pz, "stained_concrete")
-            elif 27.0 <= d < 30.0:
-                # Sunken edge steps / low retaining curb
-                if abs(a) <= 6 or abs(b) <= 6 or abs(abs(a) - abs(b)) <= 4:
+            elif 16.0 <= d < 18.0:
+                if abs(a) <= 5 or abs(b) <= 5 or abs(abs(a) - abs(b)) <= 3:
                     w.set(px, G - 1, pz, "town_stone")
                 else:
                     w.set(px, G - 1, pz, "stained_concrete")
                     w.set(px, G, pz, "town_stone")
-            elif d < 27.0:
+            elif d < 16.0:
                 w.set(px, G - 1, pz, "floor_tiles" if ((a + b) % 4 == 0) else pick(["town_stone", "cobbled_street"]))
                 w.clear(px, G, pz, px, G + 14, pz)
 
     # Radial dark stone walkways across the plaza
-    for k in range(-43, 44):
-        for t in (-3, -2, -1, 0, 1, 2, 3):
+    for k in range(-28, 29):
+        for t in (-2, -1, 0, 1, 2):
             w.set(CX + k, G - 1, CZ + t, "cobbled_street")
             w.set(CX + t, G - 1, CZ + k, "cobbled_street")
 
     # Central cracked circular stone fountain & broken memorial obelisk
-    for a in range(-10, 11):
-        for b in range(-10, 11):
+    for a in range(-8, 9):
+        for b in range(-8, 9):
             d = math.hypot(a, b)
             px, pz = CX + a, CZ + b
-            if 8.2 <= d <= 9.8:
-                # Cracked solid fountain rim (sealed so zero water leaks)
+            if 6.2 <= d <= 7.8:
                 w.set(px, G, pz, pick(["town_stone", "town_stone", "cracked_concrete", "mossy_concrete"]))
                 w.set(px, G - 1, pz, "stained_concrete")
-            elif d < 8.2:
+            elif d < 6.2:
                 w.set(px, G - 1, pz, "mossy_concrete")
                 w.set(px, G, pz, "water[level=0]")
-    # Central monument pedestal & fractured obelisk spire
     w.fill(CX - 2, G, CZ - 2, CX + 2, G + 2, CZ + 2, CIVIC_STONE)
     w.fill(CX - 1, G + 3, CZ - 1, CX + 1, G + 9, CZ + 1, CIVIC_STONE)
     w.set(CX, G + 10, CZ, "cut_stone")
     w.set(CX, G + 11, CZ, "cracked_concrete")
-    # Fallen tip rubble in water
     w.set(CX + 3, G, CZ + 1, "cut_stone")
     w.set(CX + 4, G, CZ + 2, state("concrete_rubble", facing="east"))
 
-    # Autumn & green plaza trees positioned on diagonal quadrants
-    for a, b, aut in ((-24, -24, True), (24, -24, False), (-24, 24, False), (24, 24, True),
-                      (-34, -14, False), (34, -14, True), (-34, 14, True), (34, 14, False),
-                      (-14, -34, False), (14, -34, True), (-14, 34, True), (14, 34, False)):
+    # Trees tighter around the fountain quadrants so the plaza feels sheltered & framed
+    for a, b, aut in ((-14, -14, True), (14, -14, False), (-14, 14, False), (14, 14, True),
+                      (-21, -9, False), (21, -9, True), (-21, 9, True), (21, 9, False),
+                      (-9, -21, False), (9, -21, True), (-9, 21, True), (9, 21, False)):
         w.fill(CX + a - 1, G, CZ + b - 1, CX + a + 1, G, CZ + b + 1, "stained_concrete")
         w.set(CX + a, G, CZ + b, "dead_turf")
         park_tree(CX + a, G + 1, CZ + b, autumn=aut, tall=int(w.r.integers(6, 9)))
 
+    # 4 corner walk-in urban kiosks / newsstands framing the plaza
+    for kx, kz, mat in ((CX - 24, CZ - 24, "factory_brick"), (CX + 18, CZ - 24, "whitewashed_brick"),
+                        (CX - 24, CZ + 18, "ochre_plaster"), (CX + 18, CZ + 18, "rose_plaster")):
+        w.fill(kx, G - 1, kz, kx + 6, G - 1, kz + 6, TILE)
+        w.walls(kx, G, kz, kx + 6, G + 3, kz + 6, [(mat, 0), ("cracked_concrete", .10)])
+        w.fill(kx - 1, G + 4, kz - 1, kx + 7, G + 4, kz + 7, "rusted_corrugated_metal")
+        opening(kx + 2, kz + 6 if kz < CZ else kz, kx + 4, kz + 6 if kz < CZ else kz, 3, G)
+        opening(kx + 6 if kx < CX else kx, kz + 2, kx + 6 if kx < CX else kx, kz + 4, 3, G)
+        scatter(kx + 1, kz + 1, kx + 5, kz + 5, G, ["shelf", "wooden_crate", "cardboard_boxes", "cash_register"], 3)
+
     # Benches & café seating
-    for a, b, face in ((-15, -15, "south"), (15, -15, "south"), (-15, 15, "north"), (15, 15, "north")):
+    for a, b, face in ((-11, -11, "south"), (11, -11, "south"), (-11, 11, "north"), (11, 11, "north")):
         prop(CX + a, G, CZ + b, "park_bench", face)
         prop(CX + a + 2, G, CZ + b, "trash_bin", face)
-        # Café table + chairs
         prop(CX + a - 3, G, CZ + b + 1, "dining_table", face)
         prop(CX + a - 4, G, CZ + b + 1, "wooden_chair", "east")
         prop(CX + a - 2, G, CZ + b + 1, "wooden_chair", "west")
 
-    # Wrecked / overturned city bus on the SW flank of the plaza creating a signature cover lane
-    bx, bz = CX - 14, CZ + 8
+    # Wrecked / overturned city bus on the SW flank of the plaza
+    bx, bz = CX - 13, CZ + 6
     w.fill(bx, G, bz, bx + 11, G, bz + 3, "hull_plate")
     w.fill(bx, G + 1, bz, bx + 11, G + 2, bz + 3, [("blue_corrugated_metal", 0), ("rusted_corrugated_metal", .25)])
     w.clear(bx + 1, G + 1, bz + 1, bx + 10, G + 2, bz + 2)
@@ -426,17 +429,17 @@ def central_plaza():
     for px in range(bx + 2, bx + 10, 2):
         w.set(px, G + 2, bz, "broken_industrial_window")
         w.set(px, G + 2, bz + 3, "broken_industrial_window")
-    # Blown side opening for crouch/flank access
     w.clear(bx + 5, G + 1, bz, bx + 7, G + 2, bz + 3)
 
-    # Jersey barriers & wrecked vehicles around the plaza perimeter
-    for px, pz, face in ((CX - 18, CZ - 6, "east"), (CX + 18, CZ - 6, "west"), (CX + 14, CZ + 18, "north")):
+    # Jersey barriers, sandbag nests & wrecked vehicles creating tight cover lanes
+    for px, pz, face in ((CX - 13, CZ - 5, "east"), (CX + 13, CZ - 5, "west"), (CX + 10, CZ + 12, "north")):
         w.vehicle(pick(["burnt_car", "abandoned_car", "van_wreck"]), px, G, pz, face)
-    for px, pz, face in ((CX - 6, CZ - 26, "north"), (CX + 4, CZ - 26, "north"),
-                         (CX - 6, CZ + 26, "south"), (CX + 4, CZ + 26, "south")):
+    for px, pz, face in ((CX - 5, CZ - 19, "north"), (CX + 3, CZ - 19, "north"),
+                         (CX - 5, CZ + 19, "south"), (CX + 3, CZ + 19, "south"),
+                         (CX - 19, CZ - 4, "west"), (CX + 19, CZ + 3, "east")):
         w.fill(px, G, pz, px + 2, G, pz, state("concrete_barrier", facing=face))
 
-    ROOMS.append(("memorial plaza", CX, G, CZ + 14))
+    ROOMS.append(("memorial plaza", CX, G, CZ + 12))
 
 
 def raised_viaduct():
@@ -498,38 +501,57 @@ def garage():
 
     lamps(x0 + 6, z0 + 6, x1 - 6, z1 - 6, GARAGE_Y + 4, 11, 0.48, "east")
 
-    # 4 street-level descents into the garage
-    # North ramp
-    p0, p1 = descent(231, 160, "south", G, GARAGE_Y, 4)
+    # 4 street-level descents into the garage — ALL on sidewalks inside covered headhouses (NEVER in the road!)
+    def metro_canopy(cx0, cz0, cx1, cz1, face):
+        """Low concrete & glass subway entrance canopy over a sidewalk stair opening."""
+        w.fill(cx0, G + 4, cz0, cx1, G + 4, cz1, TOWER_CONCRETE)
+        w.fill(cx0 + 1, G + 4, cz0 + 1, cx1 - 1, G + 4, cz1 - 1, GLASS_CLEAN)
+        for sx in (cx0, cx1):
+            for sz in (cz0, cz1):
+                w.fill(sx, G, sz, sx, G + 3, sz, state("steel_beam", axis="y"))
+        if face in ("north", "south"):
+            z_closed = cz1 if face == "north" else cz0
+            w.fill(cx0, G, z_closed, cx1, G + 3, z_closed, GLASS_CLEAN)
+        else:
+            x_closed = cx1 if face == "west" else cx0
+            w.fill(x_closed, G, cz0, x_closed, G + 3, cz1, GLASS_CLEAN)
+        w.set((cx0 + cx1) // 2, G + 3, (cz0 + cz1) // 2, state("work_light", facing="north"))
+
+    # North metro ramp — moved OFF North Ave (x=226..238) onto the WEST sidewalk (x=218..221)!
+    p0, p1 = descent(221, 160, "south", G, GARAGE_Y, 4)
     passage(p0 - 3, p1, p0, z0 + 2, GARAGE_Y, 4, lit=0.45)
     w.clear(p0 - 3, GARAGE_Y + 1, p1 - 1, p0, GARAGE_Y + 4, p1 - 1)
     w.clear(p0 - 3, GARAGE_Y, p1, p0, GARAGE_Y + 4, z0 + 3)
     w.clear(p0 - 3, G, 159, p0, G + 3, 162)
     rail(p0 - 4, 159, p0 - 4, 170, G, "east")
     rail(p0 + 1, 159, p0 + 1, 170, G, "west")
+    metro_canopy(p0 - 4, 159, p0 + 1, 170, "north")
 
-    # South ramp
-    s0, s1 = descent(226, 320, "north", G, GARAGE_Y, 4)
+    # South metro ramp — moved OFF South Ave (x=222..232) onto the EAST sidewalk (x=236..239)!
+    s0, s1 = descent(236, 320, "north", G, GARAGE_Y, 4)
     passage(s0, z1 - 2, s0 + 3, s1, GARAGE_Y, 4, lit=0.45)
     w.clear(s0, GARAGE_Y + 1, s1 + 1, s0 + 3, GARAGE_Y + 4, s1 + 1)
     w.clear(s0, GARAGE_Y, z1 - 3, s0 + 3, GARAGE_Y + 4, s1)
     w.clear(s0, G, 318, s0 + 3, G + 3, 321)
     rail(s0 - 1, 310, s0 - 1, 321, G, "east")
     rail(s0 + 4, 310, s0 + 4, 321, G, "west")
+    metro_canopy(s0 - 1, 310, s0 + 4, 321, "south")
 
-    # West stairs
+    # West stairs (sidewalk north of West Ave)
     w0, w1 = descent(138, 224, "east", G, GARAGE_Y, 3)
     passage(w0, 224, x0 + 2, 226, GARAGE_Y, 4, lit=0.40)
     w.clear(w0 - 1, GARAGE_Y + 1, 224, w0 - 1, GARAGE_Y + 4, 226)
     w.clear(w0, GARAGE_Y, 224, x0 + 3, GARAGE_Y + 4, 226)
     w.clear(136, G, 224, 139, G + 3, 226)
+    metro_canopy(137, 223, 148, 227, "west")
 
-    # East stairs
+    # East stairs (sidewalk south of East Blvd)
     e0, e1 = descent(332, 250, "west", G, GARAGE_Y, 3)
     passage(x1 - 2, 248, e0, 250, GARAGE_Y, 4, lit=0.40)
     w.clear(e0 + 1, GARAGE_Y + 1, 248, e0 + 1, GARAGE_Y + 4, 250)
     w.clear(x1 - 3, GARAGE_Y, 248, e0, GARAGE_Y + 4, 250)
     w.clear(331, G, 248, 334, G + 3, 250)
+    metro_canopy(322, 247, 333, 251, "east")
 
     # Parked wrecks & cover inside garage
     for px, pz, face in ((170, 188, "east"), (198, 204, "west"), (260, 192, "east"), (292, 188, "west"),
@@ -591,54 +613,69 @@ def twin_corporate_spire():
     lamps(x0 + 4, z0 + 4, x1 - 4, z1 - 4, G + 12, 8, 0.55, "north")
 
     def tower_shaft(tx0, tz0, tx1, tz1, top_h, spire_h, helipad=False, dark=False):
+        """Sleek modern full-glass curtain-wall skyscraper with crisp vertical steel mullions and floor spandrels."""
         y_base = G + 14
-        wall_mat = TOWER_DARK if dark else TOWER_CONCRETE
-        w.fill(tx0, y_base, tz0, tx1, G + top_h, tz1, wall_mat)
-        # Curtain-wall horizontal glass ribbons
-        for y in range(y_base + 2, G + top_h - 1, 4):
-            for px in range(tx0 + 2, tx1 - 1, 3):
-                w.fill(px, y, tz0, px + 1, y + 2, tz0, GLASS_CLEAN)
-                w.fill(px, y, tz1, px + 1, y + 2, tz1, GLASS_CLEAN)
-            for pz in range(tz0 + 2, tz1 - 1, 3):
-                w.fill(tx0, y, pz, tx0, y + 2, pz + 1, GLASS_CLEAN)
-                w.fill(tx1, y, pz, tx1, y + 2, pz + 1, GLASS_CLEAN)
-        w.clear(tx0 + 2, y_base, tz0 + 2, tx1 - 2, G + top_h - 2, tz1 - 2)
+        top_y = G + top_h
+        frame_mat = "steel_plate" if dark else "whitewashed_brick"
+        # Full modern glass curtain wall shell!
+        w.walls(tx0, y_base, tz0, tx1, top_y, tz1, GLASS_CLEAN)
+        # Clear hollow upper core
+        w.clear(tx0 + 1, y_base, tz0 + 1, tx1 - 1, top_y - 1, tz1 - 1)
+        # Crisp thin corner columns
+        for cx_c in (tx0, tx1):
+            for cz_c in (tz0, tz1):
+                w.fill(cx_c, y_base, cz_c, cx_c, top_y, cz_c, frame_mat)
+        # Sleek vertical mullions every 4 blocks
+        for px in range(tx0 + 4, tx1 - 1, 4):
+            w.fill(px, y_base, tz0, px, top_y, tz0, frame_mat)
+            w.fill(px, y_base, tz1, px, top_y, tz1, frame_mat)
+        for pz in range(tz0 + 4, tz1 - 1, 4):
+            w.fill(tx0, y_base, pz, tx0, top_y, pz, frame_mat)
+            w.fill(tx1, y_base, pz, tx1, top_y, pz, frame_mat)
+        # Thin horizontal floor spandrels every 5 blocks + recessed sky-lobby slab every 35 blocks
+        for y in range(y_base + 5, top_y, 5):
+            spandrel = "steel_plate" if ((y - y_base) % 35 == 0) else frame_mat
+            w.walls(tx0, y, tz0, tx1, y, tz1, spandrel)
+            if (y - y_base) % 35 == 0:
+                w.fill(tx0 + 1, y, tz0 + 1, tx1 - 1, y, tz1 - 1, "stained_concrete")
+        # Roof cap
+        w.fill(tx0, top_y, tz0, tx1, top_y, tz1, "steel_plate")
         if helipad:
-            rooftop_details(tx0, tz0, tx1, tz1, G + top_h, helipad=True, skylights=False)
+            rooftop_details(tx0, tz0, tx1, tz1, top_y, helipad=True, skylights=False, parapet_mat="steel_plate")
             mx, mz = tx0 + 3, tz0 + 3
-            w.fill(mx, G + top_h + 1, mz, mx, G + spire_h, mz, state("steel_beam", axis="y"))
+            w.fill(mx, top_y + 1, mz, mx, G + spire_h, mz, state("steel_beam", axis="y"))
             w.set(mx, G + spire_h + 1, mz, state("emergency_light", facing="north"))
         else:
-            # Stepped crown setbacks
-            s1_y = G + top_h + 1
-            w.fill(tx0 + 2, s1_y, tz0 + 2, tx1 - 2, s1_y + 10, tz1 - 2, TOWER_DARK)
-            w.walls(tx0, s1_y, tz0, tx1, s1_y, tz1, TOWER_CONCRETE)
-            for y in range(s1_y + 2, s1_y + 9, 3):
-                for px in range(tx0 + 4, tx1 - 3, 3):
-                    w.set(px, y, tz0 + 2, "industrial_window")
-                    w.set(px, y, tz1 - 2, "industrial_window")
-                for pz in range(tz0 + 4, tz1 - 3, 3):
-                    w.set(tx0 + 2, y, pz, "industrial_window")
-                    w.set(tx1 - 2, y, pz, "industrial_window")
-            cap_y = s1_y + 11
-            w.fill(tx0 + 5, cap_y, tz0 + 5, tx1 - 5, cap_y + 6, tz1 - 5, TOWER_CONCRETE)
-            w.walls(tx0 + 2, cap_y, tz0 + 2, tx1 - 2, cap_y, tz1 - 2, "steel_plate")
+            # Stepped modern glass crown setbacks
+            s1_y = top_y + 1
+            w.walls(tx0 + 2, s1_y, tz0 + 2, tx1 - 2, s1_y + 16, tz1 - 2, GLASS_CLEAN)
+            for cx_c in (tx0 + 2, tx1 - 2):
+                for cz_c in (tz0 + 2, tz1 - 2):
+                    w.fill(cx_c, s1_y, cz_c, cx_c, s1_y + 16, cz_c, frame_mat)
+            for y in (s1_y + 5, s1_y + 10, s1_y + 16):
+                w.walls(tx0 + 2, y, tz0 + 2, tx1 - 2, y, tz1 - 2, frame_mat)
+            w.walls(tx0, s1_y, tz0, tx1, s1_y, tz1, "steel_plate")
+            cap_y = s1_y + 17
+            w.fill(tx0 + 2, cap_y - 1, tz0 + 2, tx1 - 2, cap_y - 1, tz1 - 2, "steel_plate")
+            w.walls(tx0 + 5, cap_y, tz0 + 5, tx1 - 5, cap_y + 10, tz1 - 5, GLASS_CLEAN)
+            w.fill(tx0 + 5, cap_y + 10, tz0 + 5, tx1 - 5, cap_y + 10, tz1 - 5, "steel_plate")
             mx, mz = (tx0 + tx1) // 2, (tz0 + tz1) // 2
-            w.fill(mx, cap_y + 7, mz, mx, G + spire_h, mz, state("steel_beam", axis="y"))
+            w.fill(mx, cap_y + 11, mz, mx, G + spire_h, mz, state("steel_beam", axis="y"))
             w.set(mx, G + spire_h + 1, mz, state("emergency_light", facing="north"))
-            w.set(mx + 2, cap_y + 7, mz, state("steel_beam", axis="y"))
-            w.set(mx + 2, cap_y + 8, mz, state("work_light", facing="north"))
+            w.set(mx + 2, cap_y + 11, mz, state("steel_beam", axis="y"))
+            w.set(mx + 2, cap_y + 12, mz, state("work_light", facing="north"))
 
-    # North Wing: shorter with rooftop helipad
-    tower_shaft(280, 156, 308, 184, 44, 62, helipad=True, dark=False)
-    # South Flagship Wing: taller stepped spire up to y=158
-    tower_shaft(308, 186, 336, 214, 58, 94, helipad=False, dark=True)
+    # North Wing: sleek supertall modern glass tower to y=200 + helipad & spire to y=226
+    tower_shaft(280, 156, 308, 184, 136, 162, helipad=True, dark=False)
+    # South Flagship Wing: taller stepped modern glass tower to y=232 + crown & spires to y=264
+    tower_shaft(308, 186, 336, 214, 168, 200, helipad=False, dark=True)
 
-    # High-altitude glass skybridge between the twin shafts
-    w.fill(304, G + 34, 182, 314, G + 34, 190, "steel_plate")
-    w.fill(304, G + 38, 182, 314, G + 38, 190, "steel_plate")
-    for px in (304, 314):
-        w.fill(px, G + 35, 182, px, G + 37, 190, GLASS_CLEAN)
+    # TWO sleek glass skybridges between the twin glass towers!
+    for by_off in (56, 108):
+        w.fill(304, G + by_off, 182, 314, G + by_off, 190, "steel_plate")
+        w.fill(304, G + by_off + 4, 182, 314, G + by_off + 4, 190, "steel_plate")
+        for px in (304, 314):
+            w.fill(px, G + by_off + 1, 182, px, G + by_off + 3, 190, GLASS_CLEAN)
 
     ROOMS.extend([("twin spire lobby", 308, G, 186), ("twin spire gallery", 284, G + 7, 186)])
 
@@ -740,12 +777,14 @@ def brick_apartments():
     # East Terrace Flats (L-shaped)
     quarters(368, 254, 434, 286, 3, "ochre_plaster", HOME, ("west", "north", "south"))
     quarters(402, 286, 434, 322, 2, "factory_brick", HOME, ("west", "south"))
+    opening(368, 268, 368, 274, 3, G)
+    opening(396, 254, 404, 254, 3, G)
     add_awnings_and_balconies(368, 254, 434, 286, 3, sides=("west", "south"))
     rooftop_details(368, 254, 434, 286, G + 18, water_tower=True, parapet_mat=PLASTER_OCHRE)
     # Small brick courtyard
     w.fill(368, G - 1, 287, 401, G - 1, 320, PLAZA_STONE)
     park_tree(382, G, 304, autumn=True, tall=6)
-    ROOMS.append(("east terrace flats", 400, G, 270))
+    ROOMS.append(("east terrace flats", 372, G, 271))
 
     # North-East commercial brick building
     hall(254, 58, 332, 116, 10, BRICK_WARM, [("south", 288, 294, True), ("east", 84, 90, True)], OFFICE, JUNK, 48, windows=((3, 4),))
@@ -982,40 +1021,289 @@ def service_alleys():
             w.vehicle("dumpster", x0 + 4, G, z0 + 1, "south")
 
 
+def infill_blocks():
+    """Dense urban infill buildings, storefronts, narrow alleys & awnings hugging tightened avenues and plaza."""
+    # Storefront / walk-up buildings filling the open strips beside West Ave (north & south)
+    storefront_specs = [
+        # (x0, z0, x1, z1, floors, mat, doors_sides, label)
+        (48, 214, 72, 228, 2, "factory_brick", ("south", "east"), "west ave deli"),
+        (75, 214, 96, 228, 3, "ochre_plaster", ("south", "west"), "west ave pharmacy"),
+        (99, 214, 117, 228, 2, "whitewashed_brick", ("south", "east"), "west ave corner"),
+        (48, 245, 70, 266, 3, "rose_plaster", ("north", "east"), "west ave bakery"),
+        (73, 245, 95, 266, 2, "factory_brick", ("north", "west"), "west ave tailor"),
+        (98, 245, 127, 266, 3, "painted_brick", ("north", "east"), "west ave flats"),
+        # Tightening the gap between West Plaza U-Tower / Collapsed Atrium and West Ave
+        (142, 245, 166, 266, 2, "ochre_plaster", ("north", "east"), "plaza west cafe"),
+        (169, 245, 195, 266, 2, "factory_brick", ("north", "west"), "plaza west bankette"),
+        # Tightening East Blvd north & south aprons (x=264..345)
+        (264, 245, 286, 258, 2, "factory_brick", ("north", "east"), "east blvd kiosk row"),
+        (289, 245, 318, 258, 2, "whitewashed_brick", ("north", "west"), "east blvd market"),
+        (321, 245, 346, 258, 3, "rose_plaster", ("north", "east"), "east blvd corner"),
+        # East Blvd further east (behind Civic Bank & East Terrace Flats)
+        (362, 245, 386, 252, 2, "ochre_plaster", ("north", "west"), "bank row annex"),
+        (390, 245, 430, 252, 2, "painted_brick", ("north", "south"), "terrace shopfront"),
+        # South Ave flanking dense urban rowhouses (west side & east side)
+        (142, 332, 166, 353, 3, "factory_brick", ("east", "south"), "south row west a"),
+        (169, 332, 218, 353, 2, "ochre_plaster", ("south", "east"), "south row west b"),
+        (236, 270, 258, 294, 3, "rose_plaster", ("west", "north"), "south plaza east a"),
+        (236, 297, 258, 328, 2, "whitewashed_brick", ("west", "south"), "south plaza east b"),
+        (236, 344, 245, 392, 2, "factory_brick", ("west", "north"), "site frontage"),
+        # North Ave tight flanking townhouses (east side; west side reserved for moved metro headhouse)
+        (241, 62, 252, 118, 3, "rose_plaster", ("west", "south"), "north ave east strip"),
+        (241, 147, 272, 174, 3, "factory_brick", ("west", "south"), "spire approach shops"),
+        (241, 177, 272, 206, 3, "whitewashed_brick", ("west", "north"), "spire corner plaza"),
+        # Closing the huge empty concrete lot west of North Ave (between U-Tower and the street!)
+        (198, 152, 214, 198, 3, "ochre_plaster", ("east", "south"), "north plaza west block"),
+        # Additional dense blocks filling remaining SW/NW/SE concrete gaps
+        (142, 370, 150, 424, 2, "painted_brick", ("east", "north"), "arcade west alley"),
+        (142, 134, 172, 149, 2, "factory_brick", ("north", "south"), "nw cross shops"),
+        (175, 134, 222, 149, 2, "ochre_plaster", ("north", "east"), "nw corner shops"),
+        (241, 119, 278, 133, 2, "painted_brick", ("south", "west"), "ne cross annex"),
+        (281, 119, 344, 133, 2, "whitewashed_brick", ("south", "east"), "ne market hall"),
+        (52, 246, 114, 268, 3, "factory_brick", ("north", "east"), "westgate tower base"),
+        (366, 290, 398, 326, 2, "rose_plaster", ("west", "north"), "east terrace annex"),
+        (142, 272, 146, 328, 2, "factory_brick", ("east", "south"), "atrium west alley"),
+        (242, 62, 250, 118, 2, "painted_brick", ("west", "south"), "north lane strip"),
+        (306, 262, 340, 292, 3, "ochre_plaster", ("west", "north"), "tech courtyard infill"),
+        (214, 62, 222, 118, 3, "ochre_plaster", ("east", "south"), "north ave west strip"),
+    ]
+    for x0, z0, x1, z1, floors, mat, sides, label in storefront_specs:
+        # Leave clear space around moved sidewalk garage descents (north x=217..222, south x=235..240)
+        if (x0 <= 223 and x1 >= 216 and z0 <= 171 and z1 >= 156) or (x0 <= 241 and x1 >= 234 and z0 <= 324 and z1 >= 309):
+            continue
+        if (x0 <= 156 and x1 >= 134 and z0 <= 228 and z1 >= 222) or (x0 <= 337 and x1 >= 313 and z0 <= 252 and z1 >= 246):
+            continue
+        if (x1 - x0) < 13 or (z1 - z0) < 13:
+            # Narrow storefront strip: build directly as a walkable 2-story shopfront with windows, interior & roof
+            h_top = G + floors * 4 + 1
+            w.fill(x0, G - 1, z0, x1, G - 1, z1, TILE)
+            w.clear(x0, G, z0, x1, h_top, z1)
+            w.walls(x0, G, z0, x1, h_top - 1, z1, [(mat, 0), ("cracked_concrete", .08)])
+            w.fill(x0, h_top, z0, x1, h_top, z1, ROOF_DARK)
+            w.walls(x0, h_top + 1, z0, x1, h_top + 1, z1, [(mat, 0), ("cracked_concrete", .08)])
+            # Glazed shopfront windows
+            for px in range(x0 + 2, x1 - 1, 4):
+                w.fill(px, G + 1, z0, min(px + 1, x1 - 1), G + 2, z0, GLASS_CLEAN)
+                w.fill(px, G + 1, z1, min(px + 1, x1 - 1), G + 2, z1, GLASS_CLEAN)
+            for pz in range(z0 + 2, z1 - 1, 4):
+                w.fill(x0, G + 1, pz, x0, G + 2, min(pz + 1, z1 - 1), GLASS_CLEAN)
+                w.fill(x1, G + 1, pz, x1, G + 2, min(pz + 1, z1 - 1), GLASS_CLEAN)
+            if "west" in sides:
+                opening(x0, (z0 + z1) // 2 - 1, x0, (z0 + z1) // 2 + 1, 3, G)
+            if "east" in sides:
+                opening(x1, (z0 + z1) // 2 - 1, x1, (z0 + z1) // 2 + 1, 3, G)
+            if "north" in sides:
+                opening((x0 + x1) // 2 - 1, z0, (x0 + x1) // 2 + 1, z0, 3, G)
+            if "south" in sides:
+                opening((x0 + x1) // 2 - 1, z1, (x0 + x1) // 2 + 1, z1, 3, G)
+            scatter(x0 + 1, z0 + 1, x1 - 1, z1 - 1, G, ["shelf", "wooden_crate", "cardboard_boxes", "office_desk"], 10)
+            add_awnings_and_balconies(x0, z0, x1, z1, 1, sides=sides[:1])
+            ROOMS.append((label, (x0 + x1) // 2, G, (z0 + z1) // 2))
+            continue
+        quarters(x0, z0, x1, z1, floors, mat, STORE if floors == 2 else HOME, sides)
+        add_awnings_and_balconies(x0, z0, x1, z1, floors, sides=sides[:1])
+        rooftop_details(x0, z0, x1, z1, G + floors * 5, skylights=(x1 - x0 >= 16 and z1 - z0 >= 14), water_tower=(floors >= 3 and chance(0.45)), parapet_mat=[(mat, 0), ("cracked_concrete", .08)])
+        ROOMS.append((label, (x0 + x1) // 2, G, (z0 + z1) // 2))
+
+    # Plaza-facing street furniture & planter barriers closing wide gaps
+    for px, pz, face in ((210, 212, "south"), (252, 212, "south"), (210, 258, "north"), (252, 258, "north")):
+        w.fill(px, G, pz, px + 3, G, pz, state("concrete_barrier", facing=face))
+        prop(px + 1, G, pz + (1 if face == "south" else -1), "trash_bin", face)
+
+    # TALL SKYSCRAPER SHAFTS — turn downtown into a true vertical urban skyline (y=108..154)!
+    def skyscraper_shaft(x0, z0, x1, z1, base_y, top_y, dark=False, stepped=True, spire_h=12):
+        wall_mat = TOWER_DARK if dark else TOWER_CONCRETE
+        w.fill(x0, base_y, z0, x1, top_y, z1, wall_mat)
+        # Curtain-wall horizontal glass ribbons
+        for y in range(base_y + 2, top_y - 1, 4):
+            for px in range(x0 + 2, x1 - 1, 3):
+                w.fill(px, y, z0, min(px + 1, x1 - 1), y + 2, z0, GLASS_CLEAN)
+                w.fill(px, y, z1, min(px + 1, x1 - 1), y + 2, z1, GLASS_CLEAN)
+            for pz in range(z0 + 2, z1 - 1, 3):
+                w.fill(x0, y, pz, x0, y + 2, min(pz + 1, z1 - 1), GLASS_CLEAN)
+                w.fill(x1, y, pz, x1, y + 2, min(pz + 1, z1 - 1), GLASS_CLEAN)
+        w.clear(x0 + 2, base_y, z0 + 2, x1 - 2, top_y - 2, z1 - 2)
+        if stepped and (x1 - x0) >= 16 and (z1 - z0) >= 16:
+            s1 = top_y + 1
+            w.fill(x0 + 3, s1, z0 + 3, x1 - 3, s1 + 10, z1 - 3, TOWER_CONCRETE if dark else TOWER_DARK)
+            w.walls(x0, s1, z0, x1, s1, z1, "steel_plate")
+            for y in range(s1 + 2, s1 + 9, 3):
+                for px in range(x0 + 5, x1 - 4, 3):
+                    w.set(px, y, z0 + 3, "industrial_window")
+                    w.set(px, y, z1 - 3, "industrial_window")
+                for pz in range(z0 + 5, z1 - 4, 3):
+                    w.set(x0 + 3, y, pz, "industrial_window")
+                    w.set(x1 - 3, y, pz, "industrial_window")
+            cap = s1 + 11
+            w.fill(x0 + 6, cap, z0 + 6, x1 - 6, cap + 5, z1 - 6, TOWER_CONCRETE)
+            mx, mz = (x0 + x1) // 2, (z0 + z1) // 2
+            w.fill(mx, cap + 6, mz, mx, cap + 6 + spire_h, mz, state("steel_beam", axis="y"))
+            w.set(mx, cap + 7 + spire_h, mz, state("emergency_light", facing="north"))
+        else:
+            rooftop_details(x0, z0, x1, z1, top_y, mast=True, skylights=False, parapet_mat=wall_mat)
+
+    skyscrapers = [
+        # (x0, z0, x1, z1, base_y, top_y, dark, stepped, spire_h)
+        # Central & North supertall skyline (G+72 to G+132 = y=136..196+ spires!)
+        (244, 150, 270, 174, G + 15, G + 118, True, True, 20),     # Grand Central North Supertall (~y=214 spire)
+        (244, 180, 270, 204, G + 15, G + 92, False, True, 14),     # Grand Central South Tower (~y=182)
+        (148, 66, 186, 108, G + 18, G + 112, True, True, 22),      # North Office Supertall (~y=210 spire)
+        (258, 62, 294, 96, G + 10, G + 124, False, True, 20),      # Mercantile Spire NE (~y=220 spire)
+        (56, 144, 92, 180, G + 18, G + 106, False, True, 18),      # Varga Financial Tower NW (~y=200 spire)
+        (58, 316, 94, 344, G + 18, G + 86, True, True, 14),        # SW Residential High-Rise (~y=176)
+        (372, 256, 404, 284, G + 18, G + 102, True, True, 18),     # East Exchange Tower (~y=196)
+        (158, 384, 198, 422, G + 18, G + 90, False, True, 14),     # South Arcade Tower (~y=180)
+        (278, 264, 302, 296, G + 18, G + 82, False, False, 12),    # Tech Campus High-Rise
+        (376, 154, 428, 210, G + 16, G + 74, False, True, 14),     # Civic Bank Upper Tower
+        (144, 156, 168, 174, G + 18, G + 78, True, False, 12),     # Plaza U-Tower West Peak
+        (288, 120, 324, 132, G + 10, G + 60, False, False, 10),    # NE Market Tower
+    ]
+    for spec in skyscrapers:
+        skyscraper_shaft(*spec)
+
+    # EXTENDED SOUTH MIDTOWN DISTRICT (z=440..616) — fills the taller 480x640 city footprint!
+    # Extended cross streets & arterials
+    w.fill(44, G - 1, 496, 434, G - 1, 504, ROAD)
+    w.fill(44, G - 1, 566, 434, G - 1, 574, ROAD)
+    w.fill(130, G - 1, 434, 138, G - 1, 610, ROAD)
+    w.fill(349, G - 1, 404, 357, G - 1, 610, ROAD)
+
+    midtown_bases = [
+        (52, 438, 122, 490, 3, "factory_brick", ("east", "south"), "midtown sw north"),
+        (146, 438, 214, 490, 3, "ochre_plaster", ("east", "south"), "midtown plaza w"),
+        (240, 438, 342, 490, 3, "rose_plaster", ("west", "south"), "midtown plaza e"),
+        (364, 438, 428, 490, 3, "whitewashed_brick", ("west", "south"), "midtown se north"),
+        (52, 510, 122, 560, 3, "whitewashed_brick", ("east", "north"), "midtown sw mid"),
+        (146, 510, 214, 560, 3, "factory_brick", ("east", "north"), "midtown center w"),
+        (240, 510, 342, 560, 3, "ochre_plaster", ("west", "north"), "midtown center e"),
+    ]
+    for x0, z0, x1, z1, floors, mat, sides, label in midtown_bases:
+        quarters(x0, z0, x1, z1, floors, mat, HOME, sides)
+        add_awnings_and_balconies(x0, z0, x1, z1, floors, sides=sides[:1])
+        rooftop_details(x0, z0, x1, z1, G + floors * 5, skylights=True, water_tower=chance(0.5), parapet_mat=[(mat, 0), ("cracked_concrete", .08)])
+        ROOMS.append((label, (x0 + x1) // 2, G, (z0 + z1) // 2))
+
+    # VARGA CENTRAL PARK — lush 66x92 urban park with pond, bridge, pavilion, winding paths & trees!
+    px0, pz0, px1, pz1 = 364, 510, 430, 602
+    pcx, pcz = (px0 + px1) // 2, (pz0 + pz1) // 2
+    w.fill(px0, G - 1, pz0, px1, G - 1, pz1, "dead_turf")
+    w.clear(px0, G, pz0, px1, G + 14, pz1)
+    # Low stone park perimeter wall with open entrances on all 4 sides
+    w.walls(px0, G, pz0, px1, G, pz1, "town_stone")
+    w.clear(pcx - 4, G, pz0, pcx + 4, G + 2, pz0)
+    w.clear(pcx - 4, G, pz1, pcx + 4, G + 2, pz1)
+    w.clear(px0, G, pcz - 4, px0, G + 2, pcz + 4)
+    w.clear(px1, G, pcz - 4, px1, G + 2, pcz + 4)
+    # Winding cross stone walkways + inner loop around the pond
+    w.fill(pcx - 2, G - 1, pz0, pcx + 2, G - 1, pz1, PLAZA_STONE)
+    w.fill(px0, G - 1, pcz - 2, px1, G - 1, pcz + 2, PLAZA_STONE)
+    for a in range(-22, 23):
+        for b in range(-26, 27):
+            d = math.hypot(a / 1.0, b / 1.2)
+            if 16.0 <= d <= 19.0:
+                w.set(pcx + a, G - 1, pcz + b, pick(["town_stone", "cobbled_street"]))
+    # Scenic central pond (sealed stone rim so zero water leaks)
+    for a in range(-14, 15):
+        for b in range(-17, 18):
+            d = math.hypot(a / 1.0, b / 1.25)
+            if 11.2 <= d <= 12.6:
+                w.set(pcx + a, G - 1, pcz + b, "town_stone")
+                w.set(pcx + a, G, pcz + b, pick(["town_stone", "mossy_concrete"]))
+            elif d < 11.2:
+                w.set(pcx + a, G - 2, pcz + b, "mossy_concrete")
+                w.set(pcx + a, G - 1, pcz + b, "water[level=0]")
+    # Wooden footbridge crossing E-W over the pond
+    w.fill(pcx - 13, G, pcz - 2, pcx + 13, G, pcz + 2, "weathered_planks")
+    rail(pcx - 12, pcz - 2, pcx + 12, pcz - 2, G + 1, "south")
+    rail(pcx - 12, pcz + 2, pcx + 12, pcz + 2, G + 1, "north")
+    # Park pavilion / gazebo on the north lawn
+    gx0, gz0, gx1, gz1 = pcx - 5, pz0 + 9, pcx + 5, pz0 + 19
+    w.fill(gx0, G - 1, gz0, gx1, G - 1, gz1, CIVIC_STONE)
+    for cx_g in (gx0, gx1):
+        for cz_g in (gz0, gz1):
+            w.fill(cx_g, G, cz_g, cx_g, G + 4, cz_g, CIVIC_STONE)
+    w.fill(gx0 - 1, G + 5, gz0 - 1, gx1 + 1, G + 5, gz1 + 1, ROOF_TILE)
+    w.fill(gx0 + 1, G + 6, gz0 + 1, gx1 - 1, G + 6, gz1 - 1, ROOF_TILE)
+    prop(pcx, G, gz0 + 5, "dining_table", "north")
+    # Lush groves of tall autumn & green trees
+    park_tree_spots = [
+        (px0 + 9, pz0 + 10, True), (px0 + 20, pz0 + 14, False), (px1 - 9, pz0 + 12, False), (px1 - 20, pz0 + 16, True),
+        (px0 + 8, pz0 + 28, False), (px1 - 8, pz0 + 30, True), (px0 + 11, pcz - 10, True), (px1 - 11, pcz - 10, False),
+        (px0 + 10, pcz + 12, False), (px1 - 10, pcz + 14, True), (px0 + 14, pz1 - 14, True), (px1 - 14, pz1 - 12, False),
+        (pcx - 16, pz1 - 18, False), (pcx + 16, pz1 - 18, True), (pcx - 6, pz1 - 9, True), (pcx + 6, pz1 - 9, False),
+    ]
+    for tx, tz, aut in park_tree_spots:
+        park_tree(tx, G, tz, autumn=aut, tall=int(w.r.integers(7, 11)))
+    # Benches, bins, lamp posts & tactical cover along the walkways
+    for bx, bz, face in ((pcx - 8, pz0 + 24, "east"), (pcx + 8, pz0 + 24, "west"),
+                         (pcx - 8, pz1 - 22, "east"), (pcx + 8, pz1 - 22, "west"),
+                         (px0 + 16, pcz - 4, "south"), (px1 - 16, pcz + 4, "north")):
+        prop(bx, G, bz, "park_bench", face)
+        prop(bx + 2, G, bz, "trash_bin", face)
+    for lz in (pz0 + 14, pz0 + 34, pz1 - 34, pz1 - 14):
+        w.fill(pcx - 3, G, lz, pcx - 3, G + 4, lz, state("lamp_post", facing="east"))
+        w.set(pcx - 2, G + 4, lz, state("street_lamp" if chance(0.7) else "broken_street_lamp", facing="east"))
+    ROOMS.append(("varga central park", pcx, G, pz0 + 22))
+
+    # 6 supertall South Midtown skyscrapers (y=164..228!)
+    midtown_towers = [
+        (60, 444, 108, 484, G + 15, G + 104, True, True, 18),      # Midtown West Tower
+        (154, 444, 206, 484, G + 15, G + 128, False, True, 20),    # South Avenue Spire
+        (248, 444, 304, 484, G + 15, G + 138, True, True, 24),     # Midtown Flagship Supertall (~y=238 spire!)
+        (372, 444, 420, 484, G + 15, G + 98, False, True, 16),     # East Midtown Tower
+        (154, 516, 206, 554, G + 15, G + 114, True, True, 18),     # Lower West Supertall
+        (250, 516, 300, 554, G + 15, G + 108, False, True, 18),    # Lower East Supertall
+    ]
+    for spec in midtown_towers:
+        skyscraper_shaft(*spec)
+
+
 def streetscape():
-    # Jersey barriers & chicanes around major intersections
-    chicane(222, 184, 242, 194, "x")
-    chicane(220, 282, 234, 292, "x")
-    chicane(180, 228, 190, 244, "z")
-    chicane(280, 226, 290, 244, "z")
-    # Street cover along major avenues
-    cover(220, 44, 244, 188, 14)
-    cover(218, 284, 236, 430, 12)
-    cover(48, 226, 192, 246, 12)
-    cover(270, 224, 440, 246, 14)
+    # Jersey barriers & chicanes around tightened major intersections
+    chicane(226, 198, 238, 206, "x")
+    chicane(222, 266, 232, 274, "x")
+    chicane(194, 231, 202, 241, "z")
+    chicane(262, 230, 270, 240, "z")
+    # Denser tactical cover along tightened avenues
+    cover(226, 44, 238, 204, 18)
+    cover(222, 268, 232, 430, 16)
+    cover(48, 230, 202, 242, 16)
+    cover(262, 229, 440, 241, 18)
+    cover(119, 56, 127, 226, 10)
+    cover(130, 246, 138, 426, 10)
+    cover(349, 64, 357, 396, 14)
 
 
 def wrecks():
     for box, n in (
-        ((221, 44, 243, 188), 6),
-        ((219, 286, 235, 430), 5),
-        ((48, 227, 190, 245), 5),
-        ((272, 225, 436, 245), 6),
-        ((117, 56, 129, 222), 4),
-        ((347, 68, 361, 396), 6),
-        ((48, 121, 214, 133), 3),
-        ((248, 135, 432, 144), 3),
+        ((227, 44, 237, 202), 7),
+        ((223, 270, 231, 430), 6),
+        ((48, 231, 200, 241), 6),
+        ((264, 230, 436, 240), 7),
+        ((120, 56, 126, 224), 4),
+        ((350, 68, 356, 396), 7),
+        ((48, 124, 218, 130), 4),
+        ((242, 137, 432, 142), 4),
     ):
         park(*box, n)
 
 
 def lights():
-    for pz in range(44, 186, 24):
-        w.fill(219, G, pz, 219, G + 4, pz, state("lamp_post", facing="east"))
-        w.set(220, G + 4, pz, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="east"))
-    for px in range(278, 436, 26):
-        w.fill(px, G, 223, px, G + 4, 223, state("lamp_post", facing="south"))
-        w.set(px, G + 4, 224, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="south"))
+    for pz in range(44, 204, 20):
+        w.fill(225, G, pz, 225, G + 4, pz, state("lamp_post", facing="east"))
+        w.set(226, G + 4, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
+        if pz % 40 == 4:
+            w.fill(239, G, pz + 10, 239, G + 4, pz + 10, state("lamp_post", facing="west"))
+            w.set(238, G + 4, pz + 10, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="west"))
+    for px in range(268, 436, 22):
+        w.fill(px, G, 228, px, G + 4, 228, state("lamp_post", facing="south"))
+        w.set(px, G + 4, 229, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
+    for px in range(52, 200, 24):
+        w.fill(px, G, 229, px, G + 4, 229, state("lamp_post", facing="south"))
+        w.set(px, G + 4, 230, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
+    for pz in range(64, 392, 26):
+        w.fill(348, G, pz, 348, G + 4, pz, state("lamp_post", facing="east"))
+        w.set(349, G + 4, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
 
 
 def perimeter_and_objectives():
@@ -1066,36 +1354,40 @@ def perimeter_and_objectives():
         (446, 235, 90),
         (438, 336, 90),
         (354, 396, 180),
-        (228, 422, 180),
-        (134, 422, 180),
-        (68, 424, -155),
+        (228, 592, 180),
+        (134, 592, 180),
+        (354, 592, 180),
         (46, 360, -90),
+        (46, 500, -90),
+        (134, 500, 0),
+        (228, 498, 180),
+        (354, 500, 90),
     )
     for sx, sz, yaw in spawns:
         spawn(sx, sz, yaw, G)
 
 
 def clear_garage_entries():
-    """Deterministically keep all 4 garage stair heads and landings clear of wrecks & street cover."""
-    # North ramp head (x=228..231, z=157..170)
-    w.clear(227, G, 156, 232, G + 4, 160)
-    w.clear(228, GARAGE_Y, 170, 231, GARAGE_Y + 4, 179)
-    # South ramp head (x=226..229, z=310..323)
-    w.clear(225, G, 319, 230, G + 4, 324)
-    w.clear(226, GARAGE_Y, 301, 229, GARAGE_Y + 4, 310)
+    """Deterministically keep all 4 sidewalk garage stair heads and landings clear of wrecks & street cover."""
+    # North ramp head (WEST sidewalk x=218..221, z=157..170)
+    w.clear(217, G, 156, 222, G + 3, 160)
+    w.clear(218, GARAGE_Y, 170, 221, GARAGE_Y + 4, 179)
+    # South ramp head (EAST sidewalk x=236..239, z=310..323)
+    w.clear(235, G, 319, 240, G + 3, 324)
+    w.clear(236, GARAGE_Y, 301, 239, GARAGE_Y + 4, 310)
     # West stair head (x=135..140, z=223..227)
-    w.clear(134, G, 222, 139, G + 4, 228)
+    w.clear(134, G, 222, 139, G + 3, 228)
     w.clear(147, GARAGE_Y, 223, 155, GARAGE_Y + 4, 227)
     # East stair head (x=331..336, z=247..251)
-    w.clear(331, G, 246, 336, G + 4, 252)
+    w.clear(331, G, 246, 336, G + 3, 252)
     w.clear(313, GARAGE_Y, 247, 323, GARAGE_Y + 4, 251)
     # Ensure the descent stair steps themselves have full headroom
     for i in range(G - GARAGE_Y):
         y = G - 1 - i
-        w.clear(228, y + 1, 160 + i, 231, max(y + 4, G + 2), 160 + i)
-        w.clear(226, y + 1, 320 - i, 229, max(y + 4, G + 2), 320 - i)
-        w.clear(138 + i, y + 1, 224, 138 + i, max(y + 4, G + 2), 226)
-        w.clear(332 - i, y + 1, 248, 332 - i, max(y + 4, G + 2), 250)
+        w.clear(218, y + 1, 160 + i, 221, max(y + 3, G + 2), 160 + i)
+        w.clear(236, y + 1, 320 - i, 239, max(y + 3, G + 2), 320 - i)
+        w.clear(138 + i, y + 1, 224, 138 + i, max(y + 3, G + 2), 226)
+        w.clear(332 - i, y + 1, 248, 332 - i, max(y + 3, G + 2), 250)
 
 
 if __name__ == "__main__":

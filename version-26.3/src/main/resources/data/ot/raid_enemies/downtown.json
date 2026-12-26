@@ -1,0 +1,91 @@
+{
+  "strays": {
+    "least": 24,
+    "most": 34,
+    "band": 3,
+    "around": 7,
+    "respawn": 15
+  },
+  "wardens": {
+    "least": 12,
+    "most": 16,
+    "small": 3,
+    "band": 4,
+    "around": 0,
+    "respawn": 480,
+    "places": [
+      "bank",
+      "office",
+      "bunker",
+      "checkpoint",
+      "weapon_crate",
+      "server_room"
+    ]
+  },
+  "crows": {
+    "least": 8,
+    "most": 12,
+    "small": 3,
+    "band": 4,
+    "around": 0,
+    "respawn": 600,
+    "places": [
+      "bank",
+      "office",
+      "shop",
+      "safe",
+      "weapon_crate",
+      "supply_crate"
+    ]
+  },
+  "black_guard": {
+    "least": 4,
+    "most": 5,
+    "small": 4,
+    "band": 5,
+    "around": 0,
+    "respawn": 0,
+    "arrives": {
+      "chance": 0.25,
+      "from": 18,
+      "until": 24,
+      "at": [
+        [232, 64, 48],
+        [438, 64, 235]
+      ]
+    }
+  },
+  "varga": {
+    "least": 5,
+    "most": 7,
+    "small": 1,
+    "band": 7,
+    "around": 0,
+    "respawn": 0,
+    "arrives": {
+      "chance": 0.35,
+      "at": [
+        [308, 64, 186]
+      ]
+    }
+  },
+  "hunters": {
+    "least": 2,
+    "most": 4,
+    "small": 1,
+    "band": 1,
+    "around": 0,
+    "respawn": 0,
+    "arrives": {
+      "chance": 0.5,
+      "at": [
+        [232, 64, 248],
+        [353, 76, 181],
+        [175, 70, 132],
+        [33, 72, 235],
+        [164, 71, 314],
+        [260, 74, 364]
+      ]
+    }
+  }
+}

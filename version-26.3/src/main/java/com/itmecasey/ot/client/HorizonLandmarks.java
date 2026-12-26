@@ -106,15 +106,15 @@ public final class HorizonLandmarks {
         boolean night = nightFactor > 0.35F;
         float pulse = 0.65F + 0.35F * (float) Math.sin((System.currentTimeMillis() % 4000L) * (Math.PI * 2.0 / 4000.0));
 
-        // Hazy horizon-blended opaque silhouette RGB; smoothly darkens toward charcoal/midnight blue at night
-        int bodyR = lerpInt(96, 15, nightFactor);
-        int bodyG = lerpInt(94, 18, nightFactor);
-        int bodyB = lerpInt(96, 25, nightFactor);
+        // Hazy atmospheric blue-gray opaque silhouette RGB; smoothly darkens toward charcoal/midnight blue at night
+        int bodyR = lerpInt(118, 12, nightFactor);
+        int bodyG = lerpInt(128, 15, nightFactor);
+        int bodyB = lerpInt(142, 22, nightFactor);
         int bodyA = 255;
 
-        int accentR = lerpInt(114, 21, nightFactor);
-        int accentG = lerpInt(110, 25, nightFactor);
-        int accentB = lerpInt(112, 34, nightFactor);
+        int accentR = lerpInt(134, 18, nightFactor);
+        int accentG = lerpInt(144, 22, nightFactor);
+        int accentB = lerpInt(158, 30, nightFactor);
 
         collector.submitCustomGeometry(poseStack, SILHOUETTE_RENDER_TYPE, (pose, buffer) -> {
             Matrix4f base = new Matrix4f(pose.pose());
@@ -137,11 +137,11 @@ public final class HorizonLandmarks {
                 float scale = (float) Math.max(0.7, Math.min(1.9, view.heightScale())) * distFactor * 16.0F;
                 float baseY = BASE_Y;
 
-                // Fade slightly toward horizon haze tint by distance during day; keep deep moody dark at night
+                // Fade slightly toward sky-blue horizon haze tint by distance during day; keep deep moody dark at night
                 float distHaze = Math.min(0.45F, (float) view.distance() * 0.35F);
-                int br = night ? bodyR : lerpInt(bodyR, 138, distHaze);
-                int bg = night ? bodyG : lerpInt(bodyG, 136, distHaze);
-                int bb = night ? bodyB : lerpInt(bodyB, 140, distHaze);
+                int br = night ? bodyR : lerpInt(bodyR, 168, distHaze);
+                int bg = night ? bodyG : lerpInt(bodyG, 184, distHaze);
+                int bb = night ? bodyB : lerpInt(bodyB, 204, distHaze);
 
                 drawLandmark(base, buffer, view.kind(), cx, baseY, cz, rx, rz, fx, fz, scale,
                     br, bg, bb, bodyA, accentR, accentG, accentB, night, pulse);
@@ -161,9 +161,9 @@ public final class HorizonLandmarks {
         }
 
         // Softer, slightly hazier opaque tint than the iconic landmarks so the 6 landmarks stand out unmistakably
-        int baseR = lerpInt(118, 11, nightFactor);
-        int baseG = lerpInt(116, 13, nightFactor);
-        int baseB = lerpInt(120, 19, nightFactor);
+        int baseR = lerpInt(138, 9, nightFactor);
+        int baseG = lerpInt(150, 12, nightFactor);
+        int baseB = lerpInt(164, 18, nightFactor);
         int baseA = 255;
 
         for (AmbientBox b : ring.boxes()) {

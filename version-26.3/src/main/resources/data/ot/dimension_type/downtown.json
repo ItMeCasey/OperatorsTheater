@@ -1,13 +1,13 @@
 {
   "ambient_light": 0.0,
   "attributes": {
-    "minecraft:visual/ambient_light_color": "#171412",
-    "minecraft:visual/fog_color": "#b09a86",
-    "minecraft:visual/sky_color": "#9c8f8c",
-    "minecraft:visual/fog_start_distance": 30.0,
-    "minecraft:visual/fog_end_distance": 200.0,
-    "minecraft:visual/sky_fog_end_distance": 200.0,
-    "minecraft:visual/sky_light_color": "#f0dcc4"
+    "minecraft:visual/ambient_light_color": "#14181e",
+    "minecraft:visual/fog_color": "#c2d4e8",
+    "minecraft:visual/sky_color": "#78a7ff",
+    "minecraft:visual/fog_start_distance": 220.0,
+    "minecraft:visual/fog_end_distance": 560.0,
+    "minecraft:visual/sky_fog_end_distance": 560.0,
+    "minecraft:visual/sky_light_color": "#fffef8"
   },
   "cardinal_light": "default",
   "coordinate_scale": 1.0,
@@ -15,9 +15,9 @@
   "has_ender_dragon_fight": false,
   "has_fixed_time": true,
   "has_skylight": true,
-  "height": 192,
+  "height": 320,
   "min_y": 0,
-  "logical_height": 192,
+  "logical_height": 320,
   "infiniburn": "#minecraft:infiniburn_overworld",
   "monster_spawn_block_light_limit": 0,
   "monster_spawn_light_level": 0,

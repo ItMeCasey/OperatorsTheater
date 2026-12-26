@@ -241,6 +241,79 @@ public final class Tour {
         quit();
     }
 
+    private static void flythrough(Path file) {
+        int cx = Plots.mapX(0) * 16;
+        int cz = Plots.mapZ(0) * 16;
+        int stepsPerSeg = 20;
+        then(1, () -> {
+            command("gamemode spectator");
+            Minecraft.getInstance().options.renderDistance().set(20);
+        });
+        try {
+            java.util.LinkedHashMap<String, java.util.ArrayList<double[]>> routes = new java.util.LinkedHashMap<>();
+            for (String line : Files.readAllLines(file)) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                String[] v = trimmed.split("\\s+");
+                routes.computeIfAbsent(v[0], k -> new java.util.ArrayList<>()).add(new double[] {
+                    Double.parseDouble(v[1]), Double.parseDouble(v[2]), Double.parseDouble(v[3]),
+                    Double.parseDouble(v[4]), Double.parseDouble(v[5])
+                });
+            }
+            for (var entry : routes.entrySet()) {
+                String map = entry.getKey();
+                var pts = entry.getValue();
+                if (pts.size() < 2) {
+                    continue;
+                }
+                double[] start = pts.get(0);
+                then(5, () -> {
+                    command("execute in ot:" + map + " run tp @s " + (cx + start[0]) + " " + start[1] + " " + (cz + start[2]) + " " + start[3] + " " + start[4]);
+                    System.out.println("OT-TOUR fly start " + map + " (" + pts.size() + " waypoints)");
+                });
+                // Let chunks load cleanly before capturing frame 0
+                then(240, () -> { });
+                int frame = 0;
+                for (int seg = 0; seg < pts.size() - 1; seg++) {
+                    double[] a = pts.get(seg);
+                    double[] b = pts.get(seg + 1);
+                    double dyaw = ((b[3] - a[3] + 540.0) % 360.0) - 180.0;
+                    for (int s = 0; s < stepsPerSeg; s++) {
+                        double t = s / (double) stepsPerSeg;
+                        // Smoothstep easing across each segment
+                        double e = t * t * (3.0 - 2.0 * t);
+                        double fx = cx + a[0] + (b[0] - a[0]) * e;
+                        double fy = a[1] + (b[1] - a[1]) * e;
+                        double fz = cz + a[2] + (b[2] - a[2]) * e;
+                        double fyaw = a[3] + dyaw * e;
+                        double fpitch = a[4] + (b[4] - a[4]) * e;
+                        int idx = frame++;
+                        then(2, () -> command(String.format(java.util.Locale.ROOT,
+                            "execute in ot:%s run tp @s %.2f %.2f %.2f %.2f %.2f", map, fx, fy, fz, fyaw, fpitch)));
+                        then(2, () -> {
+                            Minecraft mc = Minecraft.getInstance();
+                            Screenshot.grab(mc.gameDirectory, String.format("ot_fly_%s_%04d.png", map, idx), mc.gameRenderer.mainRenderTarget(), 1, msg -> { });
+                        });
+                    }
+                }
+                double[] end = pts.get(pts.size() - 1);
+                int lastIdx = frame++;
+                then(2, () -> command(String.format(java.util.Locale.ROOT,
+                    "execute in ot:%s run tp @s %.2f %.2f %.2f %.2f %.2f", map, cx + end[0], end[1], cz + end[2], end[3], end[4])));
+                then(2, () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    Screenshot.grab(mc.gameDirectory, String.format("ot_fly_%s_%04d.png", map, lastIdx), mc.gameRenderer.mainRenderTarget(), 1, msg -> { });
+                    System.out.println("OT-TOUR fly done " + map + " frames=" + (lastIdx + 1));
+                });
+            }
+        } catch (IOException e) {
+            System.out.println("OT-TOUR no flythrough views: " + e);
+        }
+        quit();
+    }
+
     private static void quit() {
         then(20, () -> {
             System.out.println("OT-TOUR done");
@@ -255,6 +328,7 @@ public final class Tour {
             case "wardens" -> people("wardens", OtContent.WARDEN, 6);
             case "crows" -> people("crows", OtContent.CROW, 6);
             case "maps" -> views(Path.of(System.getenv("OT_VIEWS")));
+            case "flythrough" -> flythrough(Path.of(System.getenv("OT_VIEWS")));
             default -> raid();
         }
     }
