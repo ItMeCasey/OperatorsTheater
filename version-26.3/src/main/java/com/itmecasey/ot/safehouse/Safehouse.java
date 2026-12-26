@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.Ids;
+import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.api.Theater;
@@ -52,6 +53,7 @@ public final class Safehouse {
         BarelyCorePayloads.playToClient(DeskPayload.TYPE, DeskPayload.CODEC, (payload, player) -> Desk.onScreen.accept(payload));
         BarelyCorePayloads.playToServer(DeskAction.TYPE, DeskAction.CODEC, Desk::act);
         StashMenu.init();
+        registerArmorySidePanel();
         BarelyCorePayloads.playToServer(StashSortAction.TYPE, StashSortAction.CODEC, StashMenu::handleSort);
         BarelyCorePayloads.playToServer(StashUpgradeAction.TYPE, StashUpgradeAction.CODEC, StashMenu::handleUpgrade);
         BarelyCoreEvents.serverTick(Safehouse::tick);
@@ -285,6 +287,48 @@ public final class Safehouse {
             }
         }
         Desk.tick(server);
+    }
+
+    private static void registerArmorySidePanel() {
+        if (!BarelyCoreMods.isLoaded("oa")) {
+            return;
+        }
+        try {
+            Class<?> gearMenu = Class.forName("com.itmecasey.oa.bench.GearMenu");
+            Class<?> providerType = Class.forName("com.itmecasey.oa.bench.GearMenu$SidePanelProvider");
+            Class<?> panelType = Class.forName("com.itmecasey.oa.bench.GearMenu$SidePanel");
+            var panelCtor = panelType.getConstructor(Component.class, net.minecraft.world.inventory.AbstractContainerMenu.class);
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
+                providerType.getClassLoader(),
+                new Class<?>[] { providerType },
+                (ignored, method, args) -> {
+                    if (!"supply".equals(method.getName()) || args == null || args.length != 1 || !(args[0] instanceof ServerPlayer player)) {
+                        return null;
+                    }
+                    if (!inside(player)) {
+                        return null;
+                    }
+                    MinecraftServer server = player.level().getServer();
+                    Houses.House house = Houses.of(server).get(player.getUUID());
+                    if (house == null) {
+                        house = Houses.of(server).atPlot(plotAt(player.blockPosition()));
+                    }
+                    if (house == null || !house.owner.equals(player.getUUID())) {
+                        return null;
+                    }
+                    Catalog.Station storage = SafehouseData.catalog().stations().get(Home.STORAGE);
+                    int tier = Math.max(1, house.home.tier(Home.STORAGE));
+                    int slots = storage == null
+                        ? StashSort.DEFAULT_SLOTS
+                        : StashSort.roundSlots(Math.max(StashSort.DEFAULT_SLOTS, (int) storage.tier(tier).effect("slots", StashSort.DEFAULT_SLOTS)));
+                    StashMenu menu = new StashMenu(0, player.getInventory(), slots, house, player, null, false);
+                    return panelCtor.newInstance(Component.translatable("gui." + ModInfo.ID + ".stash.title"), menu);
+                });
+            gearMenu.getMethod("registerSidePanel", net.minecraft.resources.Identifier.class, providerType)
+                .invoke(null, Ids.id("stash"), proxy);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            com.mojang.logging.LogUtils.getLogger().warn("Could not register Safehouse Stash side panel with Operator's Armory: {}", e.toString());
+        }
     }
 
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {

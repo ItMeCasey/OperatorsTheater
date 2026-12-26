@@ -54,7 +54,10 @@ final class StarterLoadout {
             Houses.of(player.level().getServer()).setDirty();
         }
         if (given > 0) {
+            LOG.info("Granted starter loadout to {} in Safehouse Stash: {} item stacks (capacity={})", player.getScoreboardName(), given, capacity);
             player.sendSystemMessage(Component.translatable("ot.safehouse.starter_granted_stash"));
+        } else {
+            LOG.warn("Starter loadout granted 0 items to {} (kit.size={}, capacity={})", player.getScoreboardName(), kit.size(), capacity);
         }
     }
 
@@ -143,6 +146,8 @@ final class StarterLoadout {
         ItemStack stack = resolve(id, count);
         if (!stack.isEmpty()) {
             items.add(stack);
+        } else {
+            LOG.warn("Starter loadout item not found in registry: {} x{}", id, count);
         }
     }
 
