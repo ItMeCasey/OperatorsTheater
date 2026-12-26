@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-25
+Updated: 2026-12-26
 Summary: Raid maps with loot, scavs, bosses and extracts, played against the clock.
 Spend: ElevenLabs credits (voice lines)
 
@@ -82,7 +82,7 @@ Spend: ElevenLabs credits (voice lines)
 - [~] A Raid world starts every player in their Safehouse; compiled and unit tested only, no Raid world opened (w:2)
 
 ## Branding and listing
-- [ ] Icon picked, banners, description and listing (w:2)
+- [x] Icon picked, banners, description and listing (w:2)
 - [ ] CurseForge project created and id recorded (w:1)
 - [ ] Wiki built (w:2)
 - [ ] Wiki live (w:1)

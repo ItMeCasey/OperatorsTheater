@@ -1,0 +1,30 @@
+{
+  "curseforgeProject": null,
+  "mediaPage": null,
+  "images": [
+    {
+      "file": "maps.png",
+      "title": "Seven maps",
+      "description": "The raid maps seen from above.",
+      "uploaded": null
+    },
+    {
+      "file": "furniture.png",
+      "title": "Furnished buildings",
+      "description": "Flats, offices and stores are fitted out room by room.",
+      "uploaded": null
+    },
+    {
+      "file": "industry.png",
+      "title": "Industrial ground",
+      "description": "Drums, pipes and machines clutter the factory and the harbor.",
+      "uploaded": null
+    },
+    {
+      "file": "keys.png",
+      "title": "Keys",
+      "description": "Locked rooms on every map open only with their own key.",
+      "uploaded": null
+    }
+  ]
+}

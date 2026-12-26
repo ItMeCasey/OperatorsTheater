@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- The Operator's series banners. The asset is picked by the URL hash; render_banners.py screenshots each one. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { overflow: hidden; background: #0b1c22; font-family: "Bahnschrift", "Segoe UI", sans-serif; }
+  .stage { position: relative; overflow: hidden; background: linear-gradient(160deg, #12303a, #081418); }
+  .art { position: absolute; object-fit: cover; }
+  .fade { position: absolute; inset: 0; }
+  canvas { position: absolute; image-rendering: pixelated; }
+  .tag { position: absolute; color: #cfe0dc; }
+  .line { position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ff9a3c, #b4512a 45%, transparent); }
+</style>
+</head>
+<body>
+<div id="stage" class="stage"></div>
+<script>
+const TITLE = "Theater", TAG = "Raid maps with loot, enemies, bosses and extracts, played against the clock.", HEADERS = {"h_maps": "Seven maps", "h_enemies": "Who is out there", "h_safehouse": "Your Safehouse", "h_more": "More", "h_compat": "Compatibility", "h_faq": "FAQ"};
+const stage = document.getElementById('stage');
+function add(tag, cls, style) { const e = document.createElement(tag); e.className = cls || ''; e.style.cssText = style || ''; stage.appendChild(e); return e; }
+function art(style) { const img = add('img', 'art', style); img.src = 'icon_source.png'; return img; }
+// Text drawn small, cut to hard pixels and scaled up.
+function pixels(text, size, scale, color, x, y) {
+  const c = add('canvas'), g = c.getContext('2d'), font = `700 ${size}px Bahnschrift, "Segoe UI"`;
+  g.font = font; const w = Math.ceil(g.measureText(text).width) + 3, h = Math.ceil(size * 1.3);
+  c.width = w; c.height = h; g.font = font; g.textBaseline = 'top'; g.fillStyle = '#fff'; g.fillText(text, 1, 1);
+  const d = g.getImageData(0, 0, w, h), on = [];
+  for (let i = 0; i < w * h; i++) on.push(d.data[i * 4 + 3] > 110);
+  g.clearRect(0, 0, w, h);
+  const paint = (dx, dy, fill) => { g.fillStyle = fill; on.forEach((v, i) => { if (v) g.fillRect(i % w + dx, Math.floor(i / w) + dy, 1, 1); }); };
+  paint(1, 1, '#05090b'); paint(0, 0, color);
+  c.style.cssText = `left:${x}px;top:${y}px;width:${w * scale}px;height:${h * scale}px`;
+}
+const id = location.hash.slice(1) || 'banner';
+if (id === 'banner') {
+  stage.style.cssText = 'width:800px;height:150px';
+  art('right:0;top:-70px;width:360px;height:360px');
+  add('div', 'fade', 'background:linear-gradient(90deg,#0b1c22 52%,rgba(11,28,34,.35) 66%,transparent)');
+  pixels("OPERATOR'S", 13, 2, '#ff9a3c', 26, 20);
+  pixels(TITLE.toUpperCase(), 17, 3, '#f4ead7', 24, 50);
+  add('div', 'tag', 'left:27px;top:118px;font-size:16px').textContent = TAG;
+  add('div', 'line', 'bottom:0');
+} else if (id === 'thumbnail') {
+  stage.style.cssText = 'width:460px;height:215px';
+  art('left:0;top:-110px;width:460px;height:460px');
+  add('div', 'fade', 'background:linear-gradient(0deg,#081418 8%,transparent 55%)');
+  pixels(TITLE.toUpperCase(), 15, 3, '#f4ead7', 16, 152);
+  add('div', 'line', 'bottom:0');
+} else {
+  stage.style.cssText = 'width:800px;height:46px';
+  art('left:0;top:0;width:46px;height:46px');
+  pixels(HEADERS[id].toUpperCase(), 13, 2, '#f4ead7', 62, 7);
+  add('div', 'line', 'bottom:0');
+}
+</script>
+</body>
+</html>
