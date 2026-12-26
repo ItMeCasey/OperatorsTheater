@@ -1,10 +1,11 @@
 {
-  "stage": "created",
+  "stage": "tested",
   "id": "ot",
   "name": "Operator's Theater",
   "repo": "ItMeCasey/OperatorsTheater",
   "private": false,
   "approved": "Create it",
   "module": "neoforge-26.3",
-  "core": true
+  "core": true,
+  "tested_commit": "0960045a25ecbdce267714b077f426d42ce44fba"
 }
