@@ -8,6 +8,8 @@ import com.itmecasey.ot.OtConfig;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.api.Theater;
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,6 +37,10 @@ public final class Safehouse {
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, Ids.id("safehouse"));
 
     private static final double RANGE_REACH = 40;
+    /** 30 minutes: refreshed while inside the Safehouse and re-applied when deploying into a raid. */
+    private static final int PASSIVE_BUFF_TICKS = 30 * 60 * 20;
+    private static final Map<UUID, Integer> RANGE_STREAKS = new HashMap<>();
+    private static final Map<UUID, Double> ENERGY_ACCUM = new HashMap<>();
 
     private Safehouse() {
     }
@@ -167,10 +173,65 @@ public final class Safehouse {
         }
         double xp = house.home.effect(SafehouseData.catalog(), "range", "xp_per_hit", 0);
         double daily = house.home.effect(SafehouseData.catalog(), "range", "daily", 0);
-        double given = house.home.shoot(System.currentTimeMillis(), xp, daily);
+        int rangeTier = house.home.works(SafehouseData.catalog(), "range");
+        int streak = RANGE_STREAKS.merge(player.getUUID(), 1, Integer::sum);
+        double hitMult = StationBonuses.rangeHitBonus(rangeTier, streak);
+        double given = house.home.shoot(System.currentTimeMillis(), xp * hitMult, daily);
         if (given > 0) {
             houses.setDirty();
             Theater.train(player.level().getServer(), player.getUUID(), kind, given);
+            if (hitMult > 1.0) {
+                player.sendOverlayMessage(Component.translatable("ot.safehouse.range_streak", streak, String.format(java.util.Locale.ROOT, "%.1f", hitMult)));
+            }
+        }
+    }
+
+    /** Number of bonus raid intel markers revealed by the player's Radio station (T2: 1, T3: 9). */
+    public static int radioMarks(ServerPlayer player) {
+        Houses.House house = Houses.of(player.level().getServer()).get(player.getUUID());
+        if (house == null) {
+            return 0;
+        }
+        return StationBonuses.radioMarks(house.home.effect(SafehouseData.catalog(), "radio", "marks", 0));
+    }
+
+    /** Applies Bed, Gym, and Range passive bonuses from the player's Safehouse via OA's {@code Armory.affect}. */
+    public static void applyRaidBonuses(ServerPlayer player) {
+        Houses.House house = Houses.of(player.level().getServer()).get(player.getUUID());
+        if (house == null) {
+            return;
+        }
+        Catalog catalog = SafehouseData.catalog();
+        Home home = house.home;
+        applyStationEffects(player, home, catalog);
+    }
+
+    private static void applyStationEffects(ServerPlayer player, Home home, Catalog catalog) {
+        double comfort = home.comfort(catalog);
+        // Bed: stamina return bonus carried into the next raid
+        if (home.works(catalog, "bed") > 0) {
+            double rested = home.effect(catalog, "bed", "rested", 1.0);
+            double staminaBack = home.effect(catalog, "bed", "stamina_back", 1.0);
+            double back = StationBonuses.bedStaminaReturn(rested, staminaBack, comfort);
+            if (back > 1.0) {
+                StationLinks.affect(player, "ot:bed_rest", 1.0f, 1.0f, (float) back, 1.0f, 0.0f, PASSIVE_BUFF_TICKS);
+            }
+        }
+        // Gym: daily training reduces leg/arm effort cost
+        if (home.works(catalog, "gym") > 0) {
+            double most = home.effect(catalog, "gym", "most", 1.0);
+            double perDay = home.effect(catalog, "gym", "per_day", 0.0);
+            double costFactor = StationBonuses.gymCostFactor(most, perDay, home.gymSessions());
+            if (costFactor < 1.0) {
+                StationLinks.affect(player, "ot:gym_bonus", (float) costFactor, (float) costFactor, 1.0f, 1.0f, 0.0f, PASSIVE_BUFF_TICKS);
+            }
+        }
+        // Range: steadier aim sway
+        if (home.works(catalog, "range") > 0) {
+            double steady = StationBonuses.rangeSteady(home.effect(catalog, "range", "steady", 1.0));
+            if (steady < 1.0) {
+                StationLinks.affect(player, "ot:range_steady", 1.0f, 1.0f, 1.0f, (float) steady, 0.0f, PASSIVE_BUFF_TICKS);
+            }
         }
     }
 
@@ -194,9 +255,28 @@ public final class Safehouse {
                 FloorBuilder.build(level(server), plot, SafehouseData.catalog(), house.home);
             }
             // the Sick Room heals, so many hearts a minute, faster when it is warm
-            double hearts = house.home.effect(SafehouseData.catalog(), "sick", "heal_per_minute", 0) * house.home.comfort(SafehouseData.catalog());
+            Catalog catalog = SafehouseData.catalog();
+            double comfort = house.home.comfort(catalog);
+            double hearts = house.home.effect(catalog, "sick", "heal_per_minute", 0) * comfort;
             if (hearts > 0 && player.getHealth() < player.getMaxHealth()) {
                 player.heal((float) (hearts * 2 / 60));
+            }
+            // Bed passive energy and Water passive hydration (only for the owner inside their own Safehouse)
+            if (house.owner.equals(player.getUUID())) {
+                double energyPerMin = StationBonuses.bedEnergyPerMinute(house.home.effect(catalog, "bed", "energy_per_minute", 0), comfort);
+                double hydrationPerMin = StationBonuses.waterHydrationPerMinute(house.home.effect(catalog, Home.WATER, "hydration_per_minute", 0));
+                if (energyPerMin > 0 || hydrationPerMin > 0) {
+                    if (BarelyCoreMods.isLoaded("oi")) {
+                        StationLinks.restoreNeeds(player, energyPerMin / 60.0, hydrationPerMin / 60.0);
+                    } else if (energyPerMin > 0) {
+                        double acc = ENERGY_ACCUM.merge(player.getUUID(), energyPerMin / 60.0, Double::sum);
+                        if (acc >= 1.0) {
+                            ENERGY_ACCUM.put(player.getUUID(), acc - Math.floor(acc));
+                            StationLinks.restoreNeeds(player, Math.floor(acc), 0.0);
+                        }
+                    }
+                }
+                applyStationEffects(player, house.home, catalog);
             }
         }
         Desk.tick(server);

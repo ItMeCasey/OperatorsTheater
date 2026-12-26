@@ -83,6 +83,15 @@ public final class MapScreen extends CoreScreen {
             canvas.fill(textX - 2, textY - 1, textX + wide + 2, textY + 9, 0xA0101210);
             canvas.text(name, textX, textY, color);
         }
+        int intel = RaidView.intelMarks();
+        if (intel > 0) {
+            Component badge = Component.translatable("gui.ot.map.intel", intel);
+            int bw = canvas.textWidth(badge);
+            int bx = left + Math.round(map.width() * scale) - bw - 6;
+            int by = panelTop() + 6;
+            canvas.fill(bx - 3, by - 1, bx + bw + 3, by + 9, 0xA0101210);
+            canvas.text(badge, bx, by, 0xFFE8B45A);
+        }
         double px = Math.clamp(player.getX() - map.cornerX(), 0, map.width());
         double pz = Math.clamp(player.getZ() - map.cornerZ(), 0, map.length());
         int x = left + (int) Math.round(px * scale);

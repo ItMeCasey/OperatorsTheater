@@ -53,6 +53,11 @@ public final class RaidView {
         return inRaid() ? now.map() : "";
     }
 
+    /** Bonus raid intel marker count granted by the player's Safehouse Radio station. */
+    static int intelMarks() {
+        return inRaid() ? now.intelMarks() : 0;
+    }
+
     static void clear() {
         now = RaidPayload.OVER;
         tap.clear();

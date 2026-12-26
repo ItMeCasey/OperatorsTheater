@@ -49,7 +49,8 @@ final class Houses extends SavedData {
     private static final Codec<Home.Work> WORK = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("job").forGetter(Home.Work::job), Codec.LONG.fieldOf("done").forGetter(Home.Work::done))
         .apply(i, Home.Work::new));
     private static final Codec<Home.Training> TRAINING = RecordCodecBuilder.create(i -> i.group(Codec.LONG.fieldOf("gym").forGetter(Home.Training::gym),
-        Codec.LONG.fieldOf("range_from").forGetter(Home.Training::rangeFrom), Codec.DOUBLE.fieldOf("range").forGetter(Home.Training::range)).apply(i, Home.Training::new));
+        Codec.LONG.fieldOf("range_from").forGetter(Home.Training::rangeFrom), Codec.DOUBLE.fieldOf("range").forGetter(Home.Training::range),
+        Codec.INT.optionalFieldOf("gym_sessions", 0).forGetter(Home.Training::gymSessions)).apply(i, Home.Training::new));
     private static final Codec<Home> HOME = RecordCodecBuilder.create(i -> i.group(
         Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("tiers").forGetter(Home::tiers),
         Codec.unboundedMap(Codec.STRING, Codec.LONG).fieldOf("building").forGetter(Home::building),

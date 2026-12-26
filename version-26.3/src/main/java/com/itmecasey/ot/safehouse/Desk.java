@@ -229,7 +229,8 @@ public final class Desk {
                 rows.add(row(text("tiers"), Component.literal(Math.min(home.built(), home.tiersNeeded(catalog)) + "/" + home.tiersNeeded(catalog)), ""));
                 costs(rows, player, house, flat.cost());
                 boolean can = owner && home.canOpen(catalog) == Answer.OK && affords(player, house, flat.cost());
-                rows.add(row(text("open"), time(Math.round(flat.minutes() * 60_000L * OtConfig.buildTime.get())), can ? "open" : ""));
+                double radioSpeed = StationBonuses.radioWorkSpeed(home.effect(catalog, "radio", "work_speed", 1));
+                rows.add(row(text("open"), time(Math.round(flat.minutes() * 60_000L * OtConfig.buildTime.get() / radioSpeed)), can ? "open" : ""));
             }
             return new DeskPayload(open, title, rows);
         }
@@ -296,7 +297,8 @@ public final class Desk {
             Catalog.Tier next = s.tier(tier + 1);
             Answer answer = home.canBuild(catalog, station);
             boolean can = owner && answer == Answer.OK && affords(player, house, next.cost());
-            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(Math.round(next.minutes() * 60_000L * OtConfig.buildTime.get())), can ? "build" : ""));
+            double radioSpeed = StationBonuses.radioWorkSpeed(home.effect(catalog, "radio", "work_speed", 1));
+            rows.add(row(Component.translatable("safehouse.ot.station." + station + "." + (tier + 1)), time(Math.round(next.minutes() * 60_000L * OtConfig.buildTime.get() / radioSpeed)), can ? "build" : ""));
             if (!home.open(catalog, next.room())) {
                 rows.add(row(text("room"), Component.translatable("safehouse.ot.room." + next.room()), ""));
             }
@@ -379,6 +381,19 @@ public final class Desk {
                     // no room: it lies at their feet
                     player.spawnAtLocation(player.level(), made);
                 }
+                if (station.equals("kitchen")) {
+                    double mealFactor = StationBonuses.kitchenMealFactor(home.effect(catalog, "kitchen", "meal", 1.0));
+                    if (mealFactor > 1.0) {
+                        double recover = 10.0 * mealFactor;
+                        StationLinks.restoreNeeds(player, recover, recover * 0.5);
+                    }
+                    StationBonuses.RaidBuff buff = StationBonuses.kitchenRaidBuff(
+                        home.effect(catalog, "kitchen", "raid_stamina", 1.0),
+                        home.effect(catalog, "kitchen", "raid_minutes", 0.0));
+                    if (buff.active()) {
+                        StationLinks.affect(player, "ot:kitchen_meal", 1.0f, 1.0f, buff.backMultiplier(), 1.0f, 0.0f, buff.ticks());
+                    }
+                }
             }
         } else if (what.equals("fuel") && station.equals(Home.GENERATOR) && have(player, house, "ot:fuel_can") > 0 && home.addFuel(catalog) == Answer.OK) {
             pay(player, house, Map.of("ot:fuel_can", 1));
@@ -410,6 +425,7 @@ public final class Desk {
         double xp = home.effect(catalog, GYM, "xp", 0);
         Theater.train(player.level().getServer(), player.getUUID(), "endurance", xp);
         Theater.train(player.level().getServer(), player.getUUID(), "strength", xp);
+        Safehouse.applyRaidBonuses(player);
     }
 
     private static int storageSlots(Catalog.Station station, int tier) {

@@ -12,8 +12,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
  * empty, and {@code leaveTicks} what is left until it takes them.
  */
 // core-bypass: the payload type BarelyCorePayloads takes
-public record RaidPayload(String map, int ticksLeft, List<Way> ways, String leaving, int leaveTicks) implements CustomPacketPayload {
-    public static final RaidPayload OVER = new RaidPayload("", -1, List.of(), "", 0);
+public record RaidPayload(String map, int ticksLeft, List<Way> ways, String leaving, int leaveTicks, int intelMarks) implements CustomPacketPayload {
+    public static final RaidPayload OVER = new RaidPayload("", -1, List.of(), "", 0, 0);
+
+    public RaidPayload(String map, int ticksLeft, List<Way> ways, String leaving, int leaveTicks) {
+        this(map, ticksLeft, ways, leaving, leaveTicks, 0);
+    }
 
     public enum State {
         OPEN, UNKNOWN, NO_POWER, NEEDS_KEY, NEEDS_PRICE, WAITING, GONE
@@ -28,7 +32,7 @@ public record RaidPayload(String map, int ticksLeft, List<Way> ways, String leav
     public static final Type<RaidPayload> TYPE = new Type<>(Ids.id("raid"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RaidPayload> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, RaidPayload::map,
         ByteBufCodecs.INT, RaidPayload::ticksLeft, Way.CODEC.apply(ByteBufCodecs.list()), RaidPayload::ways, ByteBufCodecs.STRING_UTF8, RaidPayload::leaving,
-        ByteBufCodecs.VAR_INT, RaidPayload::leaveTicks, RaidPayload::new);
+        ByteBufCodecs.VAR_INT, RaidPayload::leaveTicks, ByteBufCodecs.VAR_INT, RaidPayload::intelMarks, RaidPayload::new);
 
     @Override
     public Type<RaidPayload> type() {

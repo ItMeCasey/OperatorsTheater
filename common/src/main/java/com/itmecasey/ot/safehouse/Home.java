@@ -24,9 +24,13 @@ public final class Home {
     public record Work(String job, long done) {
     }
 
-    /** When the gym was last used, and the range experience given since {@code rangeFrom}. */
-    public record Training(long gym, long rangeFrom, double range) {
-        public static final Training NONE = new Training(0, 0, 0);
+    /** When the gym was last used, completed gym sessions, and the range experience given since {@code rangeFrom}. */
+    public record Training(long gym, long rangeFrom, double range, int gymSessions) {
+        public static final Training NONE = new Training(0, 0, 0, 0);
+
+        public Training(long gym, long rangeFrom, double range) {
+            this(gym, rangeFrom, range, 0);
+        }
     }
 
     /** A day of training: a little short of a real one, so that the same hour of the next evening counts. */
@@ -138,7 +142,11 @@ public final class Home {
     }
 
     public void workedOut(long now) {
-        training = new Training(now, training.rangeFrom(), training.range());
+        training = new Training(now, training.rangeFrom(), training.range(), training.gymSessions() + 1);
+    }
+
+    public int gymSessions() {
+        return training.gymSessions();
     }
 
     public double rangeToday(long now) {
@@ -150,7 +158,7 @@ public final class Home {
         double had = rangeToday(now);
         double given = Math.clamp(daily - had, 0, xp);
         if (given > 0) {
-            training = new Training(training.gym(), had == 0 ? now : training.rangeFrom(), had + given);
+            training = new Training(training.gym(), had == 0 ? now : training.rangeFrom(), had + given, training.gymSessions());
         }
         return given;
     }
@@ -267,9 +275,11 @@ public final class Home {
         return met ? Answer.OK : Answer.NEEDS;
     }
 
-    /** The parts must have been paid. */
+    /** The parts must have been paid. Radio {@code work_speed} speeds up station construction. */
     public void build(Catalog catalog, String station, long now) {
-        building.put(station, now + Math.round(catalog.stations().get(station).tier(tier(station) + 1).minutes() * MINUTE * buildFactor.getAsDouble()));
+        double speed = StationBonuses.radioWorkSpeed(effect(catalog, "radio", "work_speed", 1));
+        long duration = Math.max(1, Math.round(catalog.stations().get(station).tier(tier(station) + 1).minutes() * MINUTE * buildFactor.getAsDouble() / speed));
+        building.put(station, now + duration);
         tick(catalog, now);
     }
 
@@ -293,7 +303,8 @@ public final class Home {
     }
 
     public void openNext(Catalog catalog, long now) {
-        flatDone = now + Math.max(1, Math.round(catalog.flats().get(flats).minutes() * MINUTE * buildFactor.getAsDouble()));
+        double speed = StationBonuses.radioWorkSpeed(effect(catalog, "radio", "work_speed", 1));
+        flatDone = now + Math.max(1, Math.round(catalog.flats().get(flats).minutes() * MINUTE * buildFactor.getAsDouble() / speed));
         tick(catalog, now);
     }
 
@@ -311,7 +322,7 @@ public final class Home {
 
     /** How long a job takes here: the Radio Corner speeds up all work, a better Ammo Bench its own. */
     public long duration(Catalog catalog, String station, Catalog.Job job) {
-        double speed = effect(catalog, "radio", "work_speed", 1) * (station.equals("ammo") ? new double[] {1, 1, 1.2, 1.5}[works(catalog, station)] : 1)
+        double speed = StationBonuses.radioWorkSpeed(effect(catalog, "radio", "work_speed", 1)) * (station.equals("ammo") ? new double[] {1, 1, 1.2, 1.5}[works(catalog, station)] : 1)
             * (station.equals("grow") ? effect(catalog, "grow", "growth", 1) : 1);
         return Math.round(job.minutes() * MINUTE * craftFactor.getAsDouble() / speed);
     }

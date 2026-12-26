@@ -558,9 +558,16 @@ final class Raid {
 
     /** Players are told when something changed and now and then to keep the clock right, not every tick. */
     void tell(Member member, ServerPlayer player) {
-        // a flare can be seen, so ways that are not there every time stay unknown until somebody looks
+        int intelMarks = com.itmecasey.ot.safehouse.Safehouse.radioMarks(player);
+        int[] revealed = {0};
+        // a flare can be seen, so ways that are not there every time stay unknown until somebody looks (or Radio intel reveals them)
         List<RaidPayload.Way> list = ways.stream().map(way -> {
-            State state = way.extract.chance() < 1 && way != member.in && !way.gone && !known(way, player) ? State.UNKNOWN : state(way, player);
+            boolean unknown = way.extract.chance() < 1 && way != member.in && !way.gone && !known(way, player);
+            if (unknown && revealed[0] < intelMarks) {
+                revealed[0]++;
+                unknown = false;
+            }
+            State state = unknown ? State.UNKNOWN : state(way, player);
             return switch (state) {
                 case NEEDS_KEY -> new RaidPayload.Way(way.extract.id(), state, BuiltInRegistries.ITEM.getKey(way.extract.key().orElseThrow()).toString(), 1);
                 case NEEDS_PRICE -> scrip(way.extract.price().orElseThrow()) ? new RaidPayload.Way(way.extract.id(), state, SCRIP, price(player, way.extract.price().orElseThrow().scrip()))
@@ -569,8 +576,8 @@ final class Raid {
             };
         }).toList();
         String leaving = member.in == null ? "" : member.in.extract.id();
-        if (ticksLeft % RESEND == 0 || !list.equals(member.sent.ways()) || !leaving.equals(member.sent.leaving()) || member.sent.ticksLeft() < 0) {
-            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member, player)));
+        if (ticksLeft % RESEND == 0 || !list.equals(member.sent.ways()) || !leaving.equals(member.sent.leaving()) || intelMarks != member.sent.intelMarks() || member.sent.ticksLeft() < 0) {
+            member.sent = new RaidPayload(map.toString(), ticksLeft, list, leaving, member.in == null ? 0 : Math.max(0, left(member, player)), intelMarks);
             BarelyCorePayloads.sendToPlayer(player, member.sent);
         }
     }
@@ -622,6 +629,7 @@ final class Raid {
             beside = at;
         }
         player.teleportTo(level, beside.x, beside.y, beside.z, Set.of(), yaw(member), 0, true);
+        com.itmecasey.ot.safehouse.Safehouse.applyRaidBonuses(player);
         player.sendSystemMessage(Component.translatable("ot.raid.deployed", name(map)));
         sendMap(player);
         sendWeather(player);
