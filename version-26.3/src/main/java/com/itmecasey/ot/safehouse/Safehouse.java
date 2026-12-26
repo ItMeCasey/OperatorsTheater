@@ -127,6 +127,11 @@ public final class Safehouse {
         if (player.gameMode() == GameType.SURVIVAL) {
             player.setGameMode(GameType.ADVENTURE);
         }
+        if (StarterPolicy.shouldGrant(RaidWorld.is(server), owner.equals(player.getUUID()), house.starterGiven)) {
+            house.starterGiven = true;
+            houses.setDirty();
+            StarterLoadout.grant(player, house);
+        }
         return true;
     }
 

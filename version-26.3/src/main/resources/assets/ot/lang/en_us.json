@@ -742,6 +742,8 @@
   "ot.safehouse.invited": "%s invited you to their Safehouse.",
   "ot.safehouse.not_invited": "You are not invited.",
   "ot.safehouse.range_streak": "Moving target streak x%s (%sx XP)",
+  "ot.safehouse.starter_granted": "Starter loadout issued to your inventory.",
+  "ot.safehouse.starter_granted_stash": "Starter loadout issued to your inventory (overflow placed in Stash).",
   "ot.skill.up": "%s %s",
   "raid_map.ot.dam": "Dam",
   "raid_map.ot.dam.way.drain": "Drain",

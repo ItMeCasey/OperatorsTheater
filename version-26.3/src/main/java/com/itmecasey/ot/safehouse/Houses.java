@@ -38,6 +38,7 @@ final class Houses extends SavedData {
         /** The stored things by their place in the whole storage. */
         final Map<Integer, net.minecraft.world.item.ItemStack> items = new HashMap<>();
         final Set<UUID> invited = new HashSet<>();
+        boolean starterGiven;
 
         House(UUID owner, int plot, Home home) {
             this.owner = owner;
@@ -73,11 +74,13 @@ final class Houses extends SavedData {
         HOME.fieldOf("home").forGetter((House h) -> h.home),
         ItemStackWithSlot.CODEC.listOf().fieldOf("items").forGetter((House h) -> h.items.entrySet().stream().filter(e -> !e.getValue().isEmpty())
             .map(e -> new ItemStackWithSlot(e.getKey(), e.getValue())).toList()),
-        UUIDUtil.CODEC.listOf().fieldOf("invited").forGetter((House h) -> List.copyOf(h.invited))
-    ).apply(i, (owner, plot, home, items, invited) -> {
+        UUIDUtil.CODEC.listOf().fieldOf("invited").forGetter((House h) -> List.copyOf(h.invited)),
+        Codec.BOOL.optionalFieldOf("starter_given", false).forGetter((House h) -> h.starterGiven)
+    ).apply(i, (owner, plot, home, items, invited, starterGiven) -> {
         House house = new House(owner, plot, home);
         items.forEach(item -> house.items.put(item.slot(), item.stack()));
         house.invited.addAll(invited);
+        house.starterGiven = starterGiven;
         return house;
     }));
     private record Visit(UUID player, Back back) {
