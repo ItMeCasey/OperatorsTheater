@@ -247,7 +247,7 @@ def rooftop_details(x0, z0, x1, z1, y, helipad=False, water_tower=False, mast=Fa
 
 def add_awnings_and_balconies(x0, z0, x1, z1, floors, tall=5, sides=("south", "east"), balcony_mat="steel_plate"):
     """Add ground-floor storefront awnings and protruding upper balconies."""
-    awning_slab = state(pick(["blue_corrugated_metal", "rusted_corrugated_metal", "corrugated_metal"]) + "_slab", type="top", waterlogged=False)
+    awning_slab = state(pick(["rusted_corrugated_metal", "corrugated_metal"]) + "_slab", type="top", waterlogged=False)
     for side in sides:
         if side in ("north", "south"):
             z_edge = z0 - 1 if side == "north" else z1 + 1

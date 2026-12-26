@@ -4,11 +4,17 @@ import com.itmecasey.ot.raid.Landmarks;
 import com.itmecasey.ot.raid.Landmarks.LandmarkView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
@@ -22,6 +28,20 @@ public final class HorizonLandmarks {
     private static final float RING_RADIUS = 175.0F;
     private static final float AMBIENT_RADIUS = 202.0F;
     private static final float BASE_Y = -12.0F;
+    /** Deep downward skirt relative to BASE_Y so rooftops never reveal floating skyline bases. */
+    private static final float SKIRT_Y = -64.0F;
+
+    /** Opaque, depth-tested, depth-writing quad pipeline so distant silhouettes occlude cleanly with zero X-ray seams. */
+    private static final RenderPipeline SILHOUETTE_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation("ot/pipeline/horizon_silhouettes")
+        .withColorTargetState(ColorTargetState.DEFAULT)
+        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+        .withCull(false)
+        .build();
+    private static final RenderType SILHOUETTE_RENDER_TYPE = RenderType.create(
+        "ot_horizon_silhouettes",
+        RenderSetup.builder(SILHOUETTE_PIPELINE).createRenderSetup()
+    );
 
     private HorizonLandmarks() {
     }
@@ -37,25 +57,35 @@ public final class HorizonLandmarks {
             return;
         }
 
-        // Time-of-day factor for subtle dusk/night beacon glints and atmospheric silhouette tint
+        // Smooth dusk/night factor: 0.0 in bright day, 1.0 in deep night
         long dayTime = minecraft.level.getOverworldClockTime() % 24000L;
-        boolean night = dayTime >= 12500L && dayTime <= 23500L;
+        float nightFactor;
+        if (dayTime >= 13500L && dayTime <= 22500L) {
+            nightFactor = 1.0F;
+        } else if (dayTime >= 11800L && dayTime < 13500L) {
+            nightFactor = (dayTime - 11800L) / 1700.0F;
+        } else if (dayTime > 22500L) {
+            nightFactor = (24000L - dayTime) / 1500.0F;
+        } else {
+            nightFactor = 0.0F;
+        }
+        boolean night = nightFactor > 0.35F;
         float pulse = 0.65F + 0.35F * (float) Math.sin((System.currentTimeMillis() % 4000L) * (Math.PI * 2.0 / 4000.0));
 
-        // Hazy horizon-blended silhouette RGB
-        int bodyR = night ? 28 : 96;
-        int bodyG = night ? 32 : 94;
-        int bodyB = night ? 40 : 96;
-        int bodyA = night ? 185 : 145;
+        // Hazy horizon-blended opaque silhouette RGB; smoothly darkens toward charcoal/midnight blue at night
+        int bodyR = lerpInt(96, 15, nightFactor);
+        int bodyG = lerpInt(94, 18, nightFactor);
+        int bodyB = lerpInt(96, 25, nightFactor);
+        int bodyA = 255;
 
-        int accentR = night ? 38 : 114;
-        int accentG = night ? 44 : 110;
-        int accentB = night ? 54 : 112;
+        int accentR = lerpInt(114, 21, nightFactor);
+        int accentG = lerpInt(110, 25, nightFactor);
+        int accentB = lerpInt(112, 34, nightFactor);
 
-        collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
+        collector.submitCustomGeometry(poseStack, SILHOUETTE_RENDER_TYPE, (pose, buffer) -> {
             Matrix4f base = new Matrix4f(pose.pose());
-            // Draw ambient per-map skyline ring first so the 6 iconic landmarks always read clearly in front
-            drawAmbientRing(base, buffer, mapId, night, pulse);
+            // Draw ambient per-map skyline ring behind landmarks (depth-tested)
+            drawAmbientRing(base, buffer, mapId, night, nightFactor, pulse);
 
             for (LandmarkView view : views) {
                 float distFactor = (float) Math.min(1.15, Math.max(0.75, 1.15 - view.distance() * 0.45));
@@ -73,26 +103,31 @@ public final class HorizonLandmarks {
                 float scale = (float) Math.max(0.7, Math.min(1.9, view.heightScale())) * distFactor * 16.0F;
                 float baseY = BASE_Y;
 
-                int alpha = (int) (bodyA * Math.max(0.45F, 1.0F - (float) view.distance() * 0.38F));
-                int br = night ? bodyR : Math.min(145, bodyR + (int) (view.distance() * 30));
-                int bg = night ? bodyG : Math.min(140, bodyG + (int) (view.distance() * 26));
-                int bb = night ? bodyB : Math.min(142, bodyB + (int) (view.distance() * 28));
+                // Fade slightly toward horizon haze tint by distance during day; keep deep moody dark at night
+                float distHaze = Math.min(0.45F, (float) view.distance() * 0.35F);
+                int br = night ? bodyR : lerpInt(bodyR, 138, distHaze);
+                int bg = night ? bodyG : lerpInt(bodyG, 136, distHaze);
+                int bb = night ? bodyB : lerpInt(bodyB, 140, distHaze);
 
                 drawLandmark(base, buffer, view.kind(), cx, baseY, cz, rx, rz, fx, fz, scale,
-                    br, bg, bb, alpha, accentR, accentG, accentB, night, pulse);
+                    br, bg, bb, bodyA, accentR, accentG, accentB, night, pulse);
             }
         });
     }
 
-    private static void drawAmbientRing(Matrix4f m, VertexConsumer vc, String mapId, boolean night, float pulse) {
+    private static int lerpInt(int a, int b, float t) {
+        return Math.round(a + (b - a) * Math.max(0.0F, Math.min(1.0F, t)));
+    }
+
+    private static void drawAmbientRing(Matrix4f m, VertexConsumer vc, String mapId, boolean night, float nightFactor, float pulse) {
         String id = mapId.contains(":") ? mapId.substring(mapId.indexOf(':') + 1) : mapId;
         Random rng = new Random(id.hashCode() * 31L + 0x5EEDL);
 
-        // Softer, slightly hazier tint than the iconic landmarks so the 6 landmarks stand out unmistakably
-        int baseR = night ? 22 : 108;
-        int baseG = night ? 26 : 106;
-        int baseB = night ? 34 : 108;
-        int baseA = night ? 132 : 98;
+        // Softer, slightly hazier opaque tint than the iconic landmarks so the 6 landmarks stand out unmistakably
+        int baseR = lerpInt(118, 11, nightFactor);
+        int baseG = lerpInt(116, 13, nightFactor);
+        int baseB = lerpInt(120, 19, nightFactor);
+        int baseA = 255;
 
         switch (id) {
             case "downtown", "old_town", "metro" -> {
@@ -119,7 +154,7 @@ public final class HorizonLandmarks {
                     int b = clampByte(baseB + shade);
                     int a = clampByte(baseA + rng.nextInt(26) - 10);
 
-                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -halfW, halfW, 0.0F, h, 2.0F, r, g, b, a);
+                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -halfW, halfW, SKIRT_Y, h, 2.0F, r, g, b, a);
                     if (pitched && rng.nextFloat() < 0.72F) {
                         pyramid(m, vc, cx, BASE_Y, cz, rx, rz, -halfW * 1.03F, halfW * 1.03F, h, h + 3.2F + rng.nextFloat() * 2.5F,
                             clampByte(r + 6), clampByte(g + 4), clampByte(b + 4), a);
@@ -162,7 +197,7 @@ public final class HorizonLandmarks {
                         // Wide low industrial warehouse hall
                         float hw = 8.0F + rng.nextFloat() * 6.5F;
                         float h = 6.5F + rng.nextFloat() * 5.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 0.0F, h, 2.2F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.2F, r, g, b, a);
                         // Optional pipe bridge or low vent stack
                         if (rng.nextFloat() < 0.55F) {
                             float sx = (rng.nextFloat() - 0.5F) * hw;
@@ -173,13 +208,13 @@ public final class HorizonLandmarks {
                         // Fuel tank silhouette
                         float hw = 4.0F + rng.nextFloat() * 3.0F;
                         float h = 7.0F + rng.nextFloat() * 6.0F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 0.0F, h, 2.0F, clampByte(r + 6), clampByte(g + 4), clampByte(b + 2), a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, clampByte(r + 6), clampByte(g + 4), clampByte(b + 2), a);
                         box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw * 0.88F, hw * 0.88F, h, h + 1.0F, 1.8F, clampByte(r + 10), clampByte(g + 8), clampByte(b + 6), a);
                     } else {
                         // Elevated pipe bridge connecting two piers
                         float hw = 7.0F + rng.nextFloat() * 4.0F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.8F, 0.0F, 9.0F, 1.6F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.8F, hw, 0.0F, 9.0F, 1.6F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.8F, SKIRT_Y, 9.0F, 1.6F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.8F, hw, SKIRT_Y, 9.0F, 1.6F, r, g, b, a);
                         box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 7.2F, 8.8F, 1.2F, clampByte(r + 8), clampByte(g + 6), clampByte(b + 5), a);
                     }
                     if (night && rng.nextFloat() < 0.35F) {
@@ -213,21 +248,21 @@ public final class HorizonLandmarks {
                         // Port shed
                         float hw = 8.0F + rng.nextFloat() * 5.0F;
                         float h = 6.0F + rng.nextFloat() * 4.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 0.0F, h, 2.0F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h, 2.0F, r, g, b, a);
                     } else if (kind == 1) {
                         // Stepped container stack
                         float hw = 4.5F + rng.nextFloat() * 3.5F;
                         int tiers = 2 + rng.nextInt(3);
                         for (int t = 0; t < tiers; t++) {
                             float tw = hw * (1.0F - t * 0.14F);
-                            box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -tw, tw, t * 2.4F, (t + 1) * 2.4F, 1.8F,
+                            box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -tw, tw, t == 0 ? SKIRT_Y : t * 2.4F, (t + 1) * 2.4F, 1.8F,
                                 clampByte(r + (t % 2) * 8), clampByte(g + (t % 2) * 5), clampByte(b + 2), a);
                         }
                     } else {
                         // Distant gantry frame
                         float hw = 5.5F;
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.2F, 0.0F, 15.0F, 1.2F, r, g, b, a);
-                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.2F, hw, 0.0F, 15.0F, 1.2F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, -hw + 1.2F, SKIRT_Y, 15.0F, 1.2F, r, g, b, a);
+                        box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, hw - 1.2F, hw, SKIRT_Y, 15.0F, 1.2F, r, g, b, a);
                         box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw - 3.0F, hw + 4.5F, 12.2F, 13.6F, 1.2F, clampByte(r + 8), clampByte(g + 8), clampByte(b + 8), a);
                     }
                 }
@@ -252,7 +287,7 @@ public final class HorizonLandmarks {
                     // Low rocky ridge / mountain silhouette
                     float hw = 14.0F + rng.nextFloat() * 10.0F;
                     float h = 8.0F + rng.nextFloat() * 11.0F;
-                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, 0.0F, h * 0.45F, 2.5F, r, g, b, a);
+                    box(m, vc, cx, BASE_Y, cz, rx, rz, fx, fz, -hw, hw, SKIRT_Y, h * 0.45F, 2.5F, r, g, b, a);
                     pyramid(m, vc, cx, BASE_Y, cz, rx, rz, -hw * 0.92F, hw * 0.92F, h * 0.45F, h, clampByte(r + 5), clampByte(g + 5), clampByte(b + 5), a);
 
                     // Sparse utility / transmission tower along the ridge
@@ -282,8 +317,8 @@ public final class HorizonLandmarks {
     ) {
         switch (kind) {
             case TWIN_SPIRE -> {
-                // Podium lobby
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.62F * s, 0.62F * s, 0.0F, 0.52F * s, 0.25F * s, r, g, b, a);
+                // Podium lobby (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.62F * s, 0.62F * s, SKIRT_Y, 0.52F * s, 0.25F * s, r, g, b, a);
                 // North tower (stepped)
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.52F * s, -0.06F * s, 0.52F * s, 1.85F * s, 0.22F * s, r, g, b, a);
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.44F * s, -0.14F * s, 1.85F * s, 2.25F * s, 0.18F * s, ar, ag, ab, a);
@@ -301,8 +336,8 @@ public final class HorizonLandmarks {
                 }
             }
             case CLOCK_TOWER -> {
-                // Wide nave base
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.78F * s, 0.78F * s, 0.0F, 0.62F * s, 0.24F * s, r, g, b, a);
+                // Wide nave base (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.78F * s, 0.78F * s, SKIRT_Y, 0.62F * s, 0.24F * s, r, g, b, a);
                 // Tall belfry tower
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.24F * s, 0.24F * s, 0.62F * s, 2.05F * s, 0.22F * s, r, g, b, a);
                 // Upper clock crown & spire
@@ -313,11 +348,11 @@ public final class HorizonLandmarks {
                 }
             }
             case DAM_WALL -> {
-                // Wide concrete dam crest
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.55F * s, 1.55F * s, 0.0F, 1.18F * s, 0.28F * s, r, g, b, a);
+                // Wide concrete dam crest (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.55F * s, 1.55F * s, SKIRT_Y, 1.18F * s, 0.28F * s, r, g, b, a);
                 // Spillway notch accent & side buttresses
                 for (float o : new float[]{-1.15F, -0.60F, 0.60F, 1.15F}) {
-                    box(m, vc, cx, by, cz, rx, rz, fx, fz, (o - 0.10F) * s, (o + 0.10F) * s, 0.0F, 1.12F * s, 0.34F * s, ar, ag, ab, a);
+                    box(m, vc, cx, by, cz, rx, rz, fx, fz, (o - 0.10F) * s, (o + 0.10F) * s, SKIRT_Y, 1.12F * s, 0.34F * s, ar, ag, ab, a);
                 }
                 // Intake tower silhouette on crest
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.95F * s, -0.68F * s, 1.18F * s, 1.72F * s, 0.18F * s, r, g, b, a);
@@ -326,8 +361,8 @@ public final class HorizonLandmarks {
                 }
             }
             case SMOKESTACKS -> {
-                // Broad industrial hall
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.10F * s, 0.90F * s, 0.0F, 0.78F * s, 0.30F * s, r, g, b, a);
+                // Broad industrial hall (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.10F * s, 0.90F * s, SKIRT_Y, 0.78F * s, 0.30F * s, r, g, b, a);
                 // Sawtooth roofline ridges
                 pyramid(m, vc, cx, by, cz, rx, rz, -1.05F * s, -0.45F * s, 0.78F * s, 1.05F * s, ar, ag, ab, a);
                 pyramid(m, vc, cx, by, cz, rx, rz, -0.45F * s, 0.15F * s, 0.78F * s, 1.05F * s, ar, ag, ab, a);
@@ -340,22 +375,24 @@ public final class HorizonLandmarks {
                 }
             }
             case EXCAVATOR_CRANE -> {
-                // Heavy quarry rim base + gantry cab
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.82F * s, 0.42F * s, 0.0F, 0.55F * s, 0.28F * s, r, g, b, a);
+                // Heavy quarry rim base + gantry cab (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.82F * s, 0.42F * s, SKIRT_Y, 0.55F * s, 0.28F * s, r, g, b, a);
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.58F * s, -0.04F * s, 0.55F * s, 1.15F * s, 0.24F * s, ar, ag, ab, a);
-                // Diagonal crane boom extending up-right
+                // Diagonal crane boom extending up-right (tip spans u = 0.90..1.02 at y = 2.38)
                 diagQuad(m, vc, cx, by, cz, rx, rz, -0.10F * s, 0.90F * s, 1.15F * s, 2.38F * s, 0.12F * s, r, g, b, a);
-                // Counterweight & cable drop
+                // Counterweight & continuous vertical cable dropping straight from boom tip into dragline bucket
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.88F * s, -0.56F * s, 0.75F * s, 1.05F * s, 0.18F * s, r, g, b, a);
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, 1.12F * s, 1.16F * s, 0.95F * s, 2.35F * s, 0.04F * s, ar, ag, ab, a);
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, 0.94F * s, 0.98F * s, 0.28F * s, 2.38F * s, 0.04F * s, ar, ag, ab, a);
+                // Suspended dragline bucket connected directly to cable end
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, 0.80F * s, 1.10F * s, 0.0F, 0.34F * s, 0.16F * s, r, g, b, a);
                 if (night) {
-                    beacon(m, vc, cx, by, cz, rx, rz, 1.14F * s, 2.40F * s, 0.06F * s, 255, 162, 56, (int) (220 * pulse));
+                    beacon(m, vc, cx, by, cz, rx, rz, 0.96F * s, 2.42F * s, 0.06F * s, 255, 162, 56, (int) (220 * pulse));
                 }
             }
             case TRANSIT_ARCH -> {
-                // Flanking station headhouse piers
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.15F * s, -0.68F * s, 0.0F, 0.88F * s, 0.26F * s, r, g, b, a);
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, 0.68F * s, 1.15F * s, 0.0F, 0.88F * s, 0.26F * s, r, g, b, a);
+                // Flanking station headhouse piers (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -1.15F * s, -0.68F * s, SKIRT_Y, 0.88F * s, 0.26F * s, r, g, b, a);
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, 0.68F * s, 1.15F * s, SKIRT_Y, 0.88F * s, 0.26F * s, r, g, b, a);
                 // Wide arched canopy beam spanning portal
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.95F * s, 0.95F * s, 0.88F * s, 1.18F * s, 0.22F * s, ar, ag, ab, a);
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.60F * s, 0.60F * s, 1.18F * s, 1.38F * s, 0.20F * s, r, g, b, a);
@@ -364,8 +401,8 @@ public final class HorizonLandmarks {
                 }
             }
             case LIGHTHOUSE -> {
-                // Coastal headland base
-                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.72F * s, 0.72F * s, 0.0F, 0.42F * s, 0.30F * s, r, g, b, a);
+                // Coastal headland base (deep base skirt)
+                box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.72F * s, 0.72F * s, SKIRT_Y, 0.42F * s, 0.30F * s, r, g, b, a);
                 // Tapered lighthouse tower
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.22F * s, 0.22F * s, 0.42F * s, 1.48F * s, 0.20F * s, r, g, b, a);
                 box(m, vc, cx, by, cz, rx, rz, fx, fz, -0.17F * s, 0.17F * s, 1.48F * s, 2.25F * s, 0.16F * s, ar, ag, ab, a);
