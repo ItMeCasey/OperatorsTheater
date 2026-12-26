@@ -4952,5 +4952,19 @@
         "stream": true
       }
     ]
+  },
+  "move.turn_gear": {
+    "sounds": [
+      {
+        "name": "ot:movement/turn_gear"
+      }
+    ]
+  },
+  "move.turn_scuff": {
+    "sounds": [
+      {
+        "name": "ot:movement/turn_scuff"
+      }
+    ]
   }
 }

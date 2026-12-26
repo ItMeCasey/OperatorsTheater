@@ -60,13 +60,20 @@ public final class AfterScreen extends CoreScreen {
         return rows;
     }
 
-    /** Two rows for each hit: where, with what and how much; then who, with which round and from how far. */
+    /** Two rows for each hit: where, with what and how much; then who, with which round/detail and from how far. */
     private List<RowList.Row> hits() {
         List<RowList.Row> rows = new ArrayList<>();
         for (Hit hit : after.hits()) {
             Component damage = hit.through() ? Component.literal(String.format(Locale.ROOT, "%.1f", hit.damage())) : text("stopped");
             rows.add(new RowList.Row(Component.empty().append(zone(hit.zone())).append(" - ").append(hit.weapon()), damage, true, true));
-            rows.add(row(Component.empty().append(hit.attacker()).append(" - ").append(hit.round()), Component.literal(hit.distance() + " m")));
+            boolean hasAttacker = !hit.attacker().getString().isEmpty();
+            boolean hasRound = !hit.round().getString().isEmpty();
+            Component meta = hasAttacker && hasRound ? Component.empty().append(hit.attacker()).append(" - ").append(hit.round())
+                : hasAttacker ? hit.attacker()
+                : hasRound ? hit.round()
+                : Component.empty();
+            Component dist = hasAttacker || hit.distance() > 0 ? Component.literal(hit.distance() + " m") : Component.empty();
+            rows.add(row(meta, dist));
         }
         return rows;
     }

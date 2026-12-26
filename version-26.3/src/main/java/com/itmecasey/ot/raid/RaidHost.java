@@ -236,6 +236,43 @@ public final class RaidHost {
         }
     }
 
+    /** Records non-bullet damage (falls, explosions, melee, bleeding, environmental) on the raid death-report diagram. */
+    public static void damaged(LivingEntity victim, DamageSource source, float amount) {
+        if (amount <= 0 || victim.level().isClientSide()) {
+            return;
+        }
+        UUID owner;
+        if (victim instanceof ServerPlayer player) {
+            owner = player.getUUID();
+        } else if (Bodies.of(victim) instanceof Bodies.Body body && body.alive()) {
+            owner = body.owner();
+        } else {
+            return;
+        }
+        Raid raid = raidOf(owner);
+        if (raid == null || victim.level() != raid.level) {
+            return;
+        }
+        Member member = raid.members.get(owner);
+        if (member == null || !member.there) {
+            return;
+        }
+        if (com.itmecasey.ot.progress.ArmoryHooks.isBulletHit(victim)) {
+            return;
+        }
+        Entity attacker = source.getEntity();
+        boolean hasAttacker = attacker != null && attacker != victim;
+        DamageReport.Classified info = DamageReport.classify(source.type().msgId(), hasAttacker);
+        Component sourceLabel = Component.translatable(info.sourceKey());
+        if (info.sourceKey().equals("gui.ot.after.damage.melee") && attacker instanceof LivingEntity living && !living.getMainHandItem().isEmpty()) {
+            sourceLabel = living.getMainHandItem().getHoverName();
+        }
+        Component detailLabel = info.detailKey().isEmpty() ? Component.empty() : Component.translatable(info.detailKey());
+        int distance = hasAttacker ? (int) Math.round(attacker.distanceTo(victim)) : 0;
+        Component attackerName = hasAttacker ? attacker.getDisplayName() : Component.empty();
+        member.log.struckNonBullet(info.zone(), amount, sourceLabel, detailLabel, distance, attackerName);
+    }
+
     /** Something a player did that their report counts. */
     public static void tally(UUID player, String key, double amount) {
         Raid raid = raidOf(player);

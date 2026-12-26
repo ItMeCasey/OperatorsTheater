@@ -74,6 +74,18 @@ public final class ArmoryHooks {
         return at != null && victim.level().getGameTime() - at <= 1;
     }
 
+    /** True when Operator's Armory is currently applying a bullet hit to this victim. */
+    public static boolean isBulletHit(LivingEntity victim) {
+        try {
+            Object hit = current == null ? null : current.invoke(null);
+            return hit != null && read(hit, "target") == victim;
+        } catch (ReflectiveOperationException e) {
+            LOG.warn("Operator's Armory would not say what hit", e);
+            current = null;
+            return false;
+        }
+    }
+
     /**
      * Puts the bullet that is killing this player into their report, since Armory tells of it only afterwards. False when no bullet
      * is.

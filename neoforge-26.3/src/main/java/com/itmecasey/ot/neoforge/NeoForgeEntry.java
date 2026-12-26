@@ -11,6 +11,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.VanillaGameEvent; // core-bypass: Core has no hook for game events
 import net.neoforged.neoforge.common.NeoForge; // core-bypass: Core has no hook that stops damage
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent; // core-bypass: Core has no hook for applied damage
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent; // core-bypass: Core has no hook that stops damage
 
 @Mod(ModInfo.ID)
@@ -21,6 +22,13 @@ public final class NeoForgeEntry {
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, event -> {
             if (!event.getEntity().level().isClientSide() && !RaidHost.mayHurt(event.getSource().getEntity(), event.getEntity())) {
                 event.setCanceled(true);
+            }
+        });
+        // record non-bullet damage (falls, explosions, melee, DoT, environmental) on the death-report body diagram
+        // core-bypass: Core has no hook for applied damage
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, event -> {
+            if (!event.getEntity().level().isClientSide()) {
+                RaidHost.damaged(event.getEntity(), event.getSource(), event.getInflictedDamage());
             }
         });
         // what enemies hear

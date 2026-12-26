@@ -50,6 +50,13 @@ final class RaidLog {
             shooter == null ? Component.empty() : shooter.getDisplayName()));
     }
 
+    void struckNonBullet(String zone, double damage, Component source, Component detail, int distance, Component attacker) {
+        if (hits.size() >= HITS) {
+            hits.removeFirst();
+        }
+        hits.add(new AfterPayload.Hit(zone, (float) damage, true, source, detail, distance, attacker));
+    }
+
     /** The name of the item with this id, or the id itself when there is none. */
     private static Component name(String id) {
         Identifier at = Identifier.tryParse(id);
