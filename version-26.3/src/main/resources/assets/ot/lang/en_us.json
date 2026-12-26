@@ -7,6 +7,8 @@
   "gui.ot.menu.mods": "Mods",
   "gui.ot.menu.accessibility": "Accessibility Settings",
   "gui.ot.menu.exit_game": "Exit Game",
+  "gui.ot.menu.copyright_pack": "Copyright © 2026 ItMeCasey Studios. All rights reserved.",
+  "gui.ot.menu.copyright_mojang": "Copyright Mojang AB. Do not distribute!",
   "gui.ot.menu.return": "Return to Raid",
   "gui.ot.menu.leave": "Leave Raid",
   "gui.ot.menu.settings": "Settings",

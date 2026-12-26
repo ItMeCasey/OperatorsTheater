@@ -51,6 +51,7 @@ public final class VargaTitleScreen extends Screen {
 
     private static final int TEXT_NORMAL = 0xFFEAECE8;
     private static final int TEXT_HOVER = 0xFFFFFFFF;
+    private static final int TEXT_COPYRIGHT = 0xFFD0D4CE;
     private static final int PANEL_NORMAL = 0xB8141614;
     private static final int PANEL_HOVER = 0xD8222622;
     private static final int PANEL_BORDER = 0xFF3E443E;
@@ -202,6 +203,18 @@ public final class VargaTitleScreen extends Screen {
 
         // Live 3D operator preview in the right-center area (clear of left buttons and right workbench)
         drawCharacter(graphics, mouseX, mouseY);
+
+        drawCopyright(graphics);
+    }
+
+    private void drawCopyright(GuiGraphicsExtractor graphics) {
+        Component packLine = Component.translatable("gui.ot.menu.copyright_pack");
+        Component mojangLine = Component.translatable("gui.ot.menu.copyright_mojang");
+        int right = width - 6;
+        int topY = height - 20;
+        int bottomY = height - 10;
+        graphics.text(font, packLine, right - font.width(packLine), topY, TEXT_COPYRIGHT, true);
+        graphics.text(font, mojangLine, right - font.width(mojangLine), bottomY, TEXT_COPYRIGHT, true);
     }
 
     private void drawCharacter(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
