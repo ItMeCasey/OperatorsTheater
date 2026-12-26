@@ -48,6 +48,7 @@ public final class StashMenu extends AbstractContainerMenu {
     private final Houses.@Nullable House house;
     private final @Nullable ServerPlayer owner;
     private final @Nullable BlockPos stationPos;
+    private boolean loading;
     private final DataSlot canUpgradeData = addDataSlot(DataSlot.standalone());
 
     /** Ensures the static {@link #MENU} field is initialized during mod setup. */
@@ -71,15 +72,22 @@ public final class StashMenu extends AbstractContainerMenu {
             @Override
             public void setChanged() {
                 super.setChanged();
-                flushToHouse();
+                if (!loading) {
+                    flushToHouse();
+                }
             }
         };
         if (house != null) {
-            for (int i = 0; i < this.stashSlots; i++) {
-                ItemStack stored = house.items.get(i);
-                if (stored != null && !stored.isEmpty()) {
-                    stash.setItem(i, stored);
+            this.loading = true;
+            try {
+                for (int i = 0; i < this.stashSlots; i++) {
+                    ItemStack stored = house.items.get(i);
+                    if (stored != null && !stored.isEmpty()) {
+                        stash.setItem(i, stored);
+                    }
                 }
+            } finally {
+                this.loading = false;
             }
         }
         // Stash slots sit off-screen from vanilla's fixed-position hit testing; StashScreen renders and clicks the visible 6x9 window.
