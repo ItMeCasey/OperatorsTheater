@@ -81,6 +81,8 @@ public final class OtClient {
         ArmoryLights.init();
         BarelyCoreClient.tick(KeyProfiles::tick);
         BarelyCoreClient.clientLeave(KeyProfiles::leave);
+        BarelyCoreClient.tick(MenuCharacter::tick);
+        BarelyCoreClient.clientLeave(MenuCharacter::leave);
         BarelyCoreClient.clientLeave(RaidWorld::left);
         FactionDesk.onScreen = FactionScreen::show;
         // core-bypass: the key that BarelyCoreClient.keyMapping takes

@@ -3,6 +3,10 @@ package com.itmecasey.ot;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.ot.raid.RaidHost;
 import com.itmecasey.ot.safehouse.Safehouse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * A player of a Raid world starts in their Safehouse. Whoever plays is in adventure mode, so nothing is mined, and nothing of vanilla's comes by.
@@ -39,6 +44,13 @@ final class RaidStart {
     private static void started(MinecraftServer server) {
         if (!RaidWorld.is(server)) {
             return;
+        }
+        try {
+            Path marker = server.getWorldPath(LevelResource.ROOT).resolve(RaidWorld.MARKER_FILE);
+            if (!Files.exists(marker)) {
+                Files.writeString(marker, "ot:raid\n", StandardCharsets.UTF_8);
+            }
+        } catch (IOException ignored) {
         }
         ServerLevel level = server.overworld();
         if (!level.getBlockState(TERMINAL).is(OtContent.TERMINAL)) {

@@ -19,6 +19,8 @@ import org.slf4j.Logger;
  */
 public final class RaidWorld {
     private static final Logger LOG = LogUtils.getLogger();
+    /** Marker file written into the root folder of every Raid world save. */
+    public static final String MARKER_FILE = "ot-raid-world";
     /** The ground of a Raid world is all of this biome, which nothing else uses. */
     private static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME, Ids.id("raid_world"));
 

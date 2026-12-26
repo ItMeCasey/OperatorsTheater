@@ -2,16 +2,24 @@ package com.itmecasey.ot.neoforge;
 
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.client.AfterScreen;
+import com.itmecasey.ot.client.MenuCharacter;
 import com.itmecasey.ot.client.OtClient;
 import com.itmecasey.ot.client.RaidInteract;
 import com.itmecasey.ot.client.RaidMenu;
+import com.itmecasey.ot.client.VargaMenu;
+import com.itmecasey.ot.client.VargaTitleScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ProgressScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.neoforge.client.event.InputEvent; // core-bypass: Core cannot intercept the mouse wheel for the raid interact menu
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent; // core-bypass: Core cannot hide vanilla HUD layers
 import net.neoforged.neoforge.client.event.ScreenEvent; // core-bypass: Core has nothing that replaces the game's own screens
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers; // core-bypass: Core cannot hide vanilla HUD layers
+import net.neoforged.neoforge.client.gui.modlist.ModListScreen; // core-bypass: Core has no helper to open NeoForge's ModListScreen
 import com.itmecasey.ot.client.RaidView;
 import com.itmecasey.ot.client.WatchView;
 import com.itmecasey.ot.client.SkyView;
@@ -29,6 +37,7 @@ final class NeoForgeClient {
 
     static void init(IEventBus bus) {
         OtClient.init();
+        VargaMenu.modListOpener = ModListScreen::create;
         // core-bypass: Core registers keys but not their category
         bus.addListener(RegisterKeyMappingsEvent.class, event -> event.registerCategory(OtClient.KEYS));
         // no black outline around what is looked at, anywhere in a Raid world
@@ -47,10 +56,13 @@ final class NeoForgeClient {
                 event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), sees * .15F));
             }
         });
-        // Escape offers only to go back or to give the raid up; death skips vanilla DeathScreen straight to AfterScreen or WatchView
+        // Escape offers only to go back or to give the raid up; death skips vanilla DeathScreen straight to AfterScreen or WatchView;
+        // TitleScreen swaps to VargaTitleScreen when the Escape from Varga wallpaper resource is present.
         // core-bypass: Core has nothing that replaces the game's own screens
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, event -> {
-            if (RaidView.inRaid() && event.getNewScreen() instanceof PauseScreen) {
+            if (event.getNewScreen() instanceof TitleScreen && VargaMenu.active()) {
+                event.setNewScreen(new VargaTitleScreen());
+            } else if (RaidView.inRaid() && event.getNewScreen() instanceof PauseScreen) {
                 event.setNewScreen(new RaidMenu());
             } else if (event.getNewScreen() instanceof DeathScreen
                 && (RaidView.inRaid() || WatchView.watching() || RaidWorld.current() || AfterScreen.hasPending())) {
@@ -64,6 +76,33 @@ final class NeoForgeClient {
                 if (player != null && !player.isAlive()) {
                     player.respawn();
                 }
+            }
+        });
+        // Replace vanilla panorama/menu background on all main-menu sub-screens when Escape from Varga assets are present
+        // core-bypass: Core has no event for replacing sub-screen backgrounds
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Background.class, event -> {
+            var screen = event.getScreen();
+            if (Minecraft.getInstance().level == null
+                && VargaMenu.active()
+                && !(screen instanceof VargaTitleScreen)) {
+                VargaMenu.drawBackdrop(event.getGuiGraphics(), screen.width, screen.height, 0x99);
+                if (VargaMenu.hasWordmark()
+                    && (screen instanceof LevelLoadingScreen
+                        || screen instanceof GenericMessageScreen
+                        || screen instanceof ProgressScreen)) {
+                    int w = Math.min(260, Math.max(140, Math.round(screen.width * 0.48F)));
+                    int h = Math.round(w / VargaMenu.WORDMARK_ASPECT);
+                    int x = (screen.width - w) / 2;
+                    int y = Math.max(16, (screen.height - h) / 2 - 42);
+                    VargaMenu.drawWordmark(event.getGuiGraphics(), x, y, w, h);
+                }
+            }
+        });
+        // Refresh the saved Raid menu character preview when closing the gear screen
+        // core-bypass: Core has no screen-closing event
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Closing.class, event -> {
+            if (RaidWorld.current() && event.getScreen().getClass().getSimpleName().contains("GearScreen")) {
+                MenuCharacter.saveNow();
             }
         });
         // in a raid nobody shows their name: the squad is marked by the mod and everybody else is a stranger
