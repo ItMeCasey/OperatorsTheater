@@ -65,7 +65,8 @@ public final class Terminals {
     /** Where a raid runs is decided here. For now that is always this server. */
     private static void launch(MinecraftServer server, String map, List<List<UUID>> squads) {
         RaidTime time = RaidTime.fromKey(map);
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, time.night(), false, time))) {
+        int startMinute = RaidTime.slotMinute(time.ordinal(), System.currentTimeMillis());
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), Identifier.parse(Ticket.map(map)), squads, RaidTime.night(startMinute), false, time, startMinute))) {
             squads.stream().flatMap(List::stream).map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
                 .forEach(player -> player.sendSystemMessage(Component.translatable("ot.raid.cannot_start")));
         }
@@ -147,7 +148,8 @@ public final class Terminals {
         VIEWERS.remove(id);
         Identifier map = Identifier.parse(Ticket.map(squad.map()));
         RaidTime time = RaidTime.fromKey(squad.map());
-        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), time.night(), true, time))) {
+        int startMinute = RaidTime.slotMinute(time.ordinal(), System.currentTimeMillis());
+        if (!RaidHost.start(server, new Ticket(UUID.randomUUID(), map, List.of(List.of(id)), RaidTime.night(startMinute), true, time, startMinute))) {
             player.sendSystemMessage(Component.translatable("ot.raid.cannot_start"));
         }
     }

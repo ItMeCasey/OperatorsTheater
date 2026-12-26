@@ -158,17 +158,17 @@ public final class TerminalScreen extends CoreScreen {
         int x = panelLeft();
         int y = panelTop();
 
-        // 4 tactical time presets under the map
-        RaidTime[] presets = RaidTime.values();
-        timeButtons = new TextButton[presets.length];
+        // 2 side-by-side live ticking clock slots (always exactly 12 hours apart)
+        RaidTime[] slots = RaidTime.values();
+        timeButtons = new TextButton[slots.length];
         int gap = 4;
-        int tw = (MAP_W - gap * (presets.length - 1)) / presets.length;
-        for (int i = 0; i < presets.length; i++) {
-            final RaidTime preset = presets[i];
+        int tw = (MAP_W - gap) / 2;
+        for (int i = 0; i < slots.length; i++) {
+            final RaidTime slot = slots[i];
             int bx = x + MAP_X + i * (tw + gap);
-            int bw = i == presets.length - 1 ? (MAP_X + MAP_W - (bx - x)) : tw;
-            timeButtons[i] = addRenderableWidget(new TextButton(bx, y + TIME_Y, bw, Component.literal(preset.label()),
-                () -> pick(pickedMap(), preset)));
+            int bw = i == slots.length - 1 ? (MAP_X + MAP_W - (bx - x)) : tw;
+            timeButtons[i] = addRenderableWidget(new TextButton(bx, y + TIME_Y, bw, Component.empty(),
+                () -> pick(pickedMap(), slot)));
         }
 
         // Utility row: Safehouse, Scav Run, Insure, Claim
@@ -207,31 +207,15 @@ public final class TerminalScreen extends CoreScreen {
     @Override
     protected void updateWidgets() {
         MapInfo map = picked();
-        RaidTime chosen = selectedTime();
+        updateLiveClocks(map, System.currentTimeMillis());
 
         if (map != null) {
-            if (isReady()) {
-                ready.setMessage(text("not_ready"));
-            } else {
-                String label = "DEPLOY \u00B7 " + RaidView.mapName(map.id()).getString().toUpperCase(Locale.ROOT)
-                    + " \u00B7 " + chosen.name() + " " + chosen.clock();
-                ready.setMessage(Component.literal(label).withStyle(ChatFormatting.BOLD));
-            }
             ready.active = now.squad().size() <= map.squadSize();
             ready.visible = true;
         } else {
             ready.setMessage(text("select_map"));
             ready.active = false;
             ready.visible = true;
-        }
-
-        RaidTime[] presets = RaidTime.values();
-        for (int i = 0; i < presets.length; i++) {
-            RaidTime preset = presets[i];
-            Component label = Component.literal(preset.label());
-            timeButtons[i].setMessage(preset == chosen ? label.copy().withStyle(ChatFormatting.UNDERLINE, ChatFormatting.GOLD) : label);
-            timeButtons[i].visible = map != null;
-            timeButtons[i].active = map != null && leader();
         }
 
         TerminalPayload.Cover cover = now.cover();
@@ -252,6 +236,37 @@ public final class TerminalScreen extends CoreScreen {
 
         leave.visible = now.squad().size() > 1;
         leave.active = leave.visible;
+    }
+
+    private void updateLiveClocks(MapInfo map, long epochMs) {
+        RaidTime chosen = selectedTime();
+        RaidTime[] slots = RaidTime.values();
+        for (int i = 0; i < slots.length; i++) {
+            RaidTime slot = slots[i];
+            int sec = slot.secondOfDay(epochMs);
+            int min = sec / 60;
+            String phase = RaidTime.phase(min);
+            String cue = RaidTime.night(min) ? "\u263D" : "\u2600";
+            String clock = RaidTime.formatClockWithSeconds(sec);
+            Component label = Component.literal(cue + " " + clock + "  " + phase);
+            if (slot == chosen) {
+                label = label.copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+            } else if (RaidTime.night(min)) {
+                label = label.copy().withStyle(ChatFormatting.GRAY);
+            }
+            timeButtons[i].setMessage(label);
+            timeButtons[i].visible = map != null;
+            timeButtons[i].active = map != null && leader();
+        }
+        if (map != null) {
+            if (isReady()) {
+                ready.setMessage(text("not_ready"));
+            } else {
+                String clock = RaidTime.formatClock(chosen.minuteOfDay(epochMs));
+                String label = "DEPLOY \u00B7 " + RaidView.mapName(map.id()).getString().toUpperCase(Locale.ROOT) + " \u00B7 " + clock;
+                ready.setMessage(Component.literal(label).withStyle(ChatFormatting.BOLD));
+            }
+        }
     }
 
     @Override
@@ -301,15 +316,18 @@ public final class TerminalScreen extends CoreScreen {
 
         drawRegionMap(canvas, x + MAP_X, y + MAP_Y, mouseX, mouseY);
 
+        MapInfo map = picked();
+        updateLiveClocks(map, System.currentTimeMillis());
+
         canvas.text(text("time_select"), x + MAP_X + 1, y + TIME_LABEL_Y, muted);
         RaidTime chosen = selectedTime();
-        if (picked() != null) {
-            // Subtle accent underline bar under the active time preset button
+        if (map != null) {
+            // Subtle accent underline bar under the active live clock button
             int gap = 4;
-            int tw = (MAP_W - gap * 3) / 4;
+            int tw = (MAP_W - gap) / 2;
             int idx = chosen.ordinal();
             int bx = x + MAP_X + idx * (tw + gap);
-            int bw = idx == 3 ? (MAP_X + MAP_W - (bx - x)) : tw;
+            int bw = idx == 1 ? (MAP_X + MAP_W - (bx - x)) : tw;
             canvas.fill(bx, y + TIME_Y + TextButton.HEIGHT + 1, bx + bw, y + TIME_Y + TextButton.HEIGHT + 3, AMBER);
         }
 

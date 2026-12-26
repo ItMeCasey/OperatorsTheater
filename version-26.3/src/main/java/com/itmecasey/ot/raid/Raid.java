@@ -196,11 +196,11 @@ final class Raid {
     Raid(Ticket ticket, ServerLevel level, MapSettings settings, int plot) {
         this.id = ticket.raid();
         this.scav = ticket.scav();
-        this.time = ticket.time() == null ? (ticket.night() ? RaidTime.NIGHT : RaidTime.DAY) : ticket.time();
+        this.time = ticket.time() == null ? (ticket.night() ? RaidTime.SLOT_B : RaidTime.SLOT_A) : ticket.time();
         this.level = level;
         this.map = MapGenerator.mapOf(level);
         this.night = Night.of(map);
-        this.started = this.time.minuteOfDay();
+        this.started = Math.floorMod(ticket.startMinute(), RaidTime.MINUTES_PER_DAY);
         this.settings = settings;
         this.cornerX = Plots.mapX(plot) * 16;
         this.cornerZ = Plots.mapZ(plot) * 16;
@@ -387,7 +387,7 @@ final class Raid {
     /** The sky of this raid, to one player alone. */
     private void sendClock(ServerPlayer player) {
         int rate = OtConfig.raidClockRate.get();
-        long dayTicks = ticksLeft == duration ? time.dayTick() : RaidClock.dayTicks(minute());
+        long dayTicks = ticksLeft == duration ? RaidTime.dayTickForMinute(started) : RaidClock.dayTicks(minute());
         float dayRate = frozen() ? 0F : RaidClock.dayRate(rate);
         level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).get(Ids.id("raid")).ifPresent(clock -> player.connection.send(
             new ClientboundSetTimePacket(level.getServer().overworld().getGameTime(), Map.of(clock, new ClockNetworkState(dayTicks, 0, dayRate)))));
