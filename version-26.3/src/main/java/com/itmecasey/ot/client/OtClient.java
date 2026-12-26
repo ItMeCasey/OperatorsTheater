@@ -107,6 +107,7 @@ public final class OtClient {
         BarelyCoreClient.clientLeave(RaidInteract::clear);
         BarelyCoreClient.hudLayer(Ids.id("interact"), RaidInteract::draw);
         BarelyCoreClient.hudLayer(Ids.id("hotbar"), RaidHotbar::draw);
+        BarelyCoreClient.hudLayer(Ids.id("stance"), RaidStanceHud::draw);
         BarelyCoreClient.tick(TaskRadar::tick);
         BarelyCoreClient.clientLeave(TaskRadar::clear);
         BarelyCoreClient.hudLayer(Ids.id("radar"), TaskRadar::draw);
