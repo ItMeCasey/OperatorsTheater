@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Project ID | not created yet |
+| Project ID | 1905888 |
 | Name | Operator's Theater |
 | Slug | operators-theater |
 | Summary | Raid maps with loot, enemies, bosses and extracts, played against the clock. |
