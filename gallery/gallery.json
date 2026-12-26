@@ -3,9 +3,21 @@
   "mediaPage": "https://authors.curseforge.com/#/projects/1905888/media",
   "images": [
     {
-      "file": "maps.png",
-      "title": "Seven maps",
-      "description": "The raid maps seen from above.",
+      "file": "factions.png",
+      "title": "Factions and bosses",
+      "description": "Three player contractor factions, four AI factions, Hunters, and six map bosses across Varga.",
+      "uploaded": null
+    },
+    {
+      "file": "safehouse.png",
+      "title": "Safehouse Theater",
+      "description": "Upgrade your hideout with a cot, generator, radio desk, ammo crates and lockers between raids.",
+      "uploaded": null
+    },
+    {
+      "file": "raid_cover.png",
+      "title": "Raid Sector Cover",
+      "description": "Barriers, sandbags, drums and flood lights shape sightlines across every raid map.",
       "uploaded": null
     },
     {
@@ -24,6 +36,60 @@
       "file": "keys.png",
       "title": "Keys",
       "description": "Locked rooms on every map open only with their own key.",
+      "uploaded": null
+    },
+    {
+      "file": "maps.png",
+      "title": "Seven maps",
+      "description": "The raid maps seen from above.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_strays.png",
+      "title": "Faction: Strays",
+      "description": "Locals who never left Varga. Mismatched clothes, worn guns, no armor plates.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_wardens.png",
+      "title": "Faction: Wardens",
+      "description": "The garrison that stopped taking orders. Woodland camo, red left armband, ballistic helmets.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_crows.png",
+      "title": "Faction: Carrion Company (Crows)",
+      "description": "Outsiders who came to strip the region bare. Gray gear, black shemaghs, painted crow emblem.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_black_guard.png",
+      "title": "Faction: Black Guard",
+      "description": "Nobody knows who sends them. All black, face shields, no patches. They never speak.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_hunters.png",
+      "title": "Faction: Hunters",
+      "description": "Lone marksmen of no side, perched high above the map in three ghillie suit variants.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_longstone.png",
+      "title": "Faction: Longstone Group",
+      "description": "Corporate contractors \u2014 polished and expensive. Tan desert camouflage, field caps, ballistic glasses.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_rubezh.png",
+      "title": "Faction: Rubezh",
+      "description": "Former border troops who know the region well. Olive woodland camouflage and balaclavas.",
+      "uploaded": null
+    },
+    {
+      "file": "faction_kuroshio.png",
+      "title": "Faction: Kuroshio",
+      "description": "Pan-Asian maritime security firm. Clean, matching navy and urban camouflage with goggles.",
       "uploaded": null
     }
   ]
