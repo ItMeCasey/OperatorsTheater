@@ -387,6 +387,9 @@ public final class RaidHost {
         vault.close(player);
         BarelyCorePayloads.sendToPlayer(player, RaidPayload.OVER);
         player.sendSystemMessage(Component.translatable("ot.raid.extracted", Raid.name(raid.map)));
+        if (member.in != null) {
+            com.itmecasey.ot.progress.ExchangeHooks.exited(member.id, raid.map, member.in.extract.id());
+        }
         RaidEvents.extracted(member.id, raid.map);
     }
 

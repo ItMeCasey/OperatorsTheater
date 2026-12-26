@@ -85,6 +85,8 @@ final class Raid {
         @Nullable UUID standIn;
         @Nullable Way in;
         int stood;
+        /** Named extract zones this member has already entered in this raid, to throttle {@code ExchangeHooks.reached}. */
+        final Set<String> reached = new HashSet<>();
         /** How it ended for them, or null while it has not, and where they were last seen. */
         SquadPayload.@Nullable State fate;
         Vec3 seen;
@@ -458,6 +460,9 @@ final class Raid {
         if (in != member.in) {
             member.in = in;
             member.stood = 0;
+            if (in != null && member.reached.add(in.extract.id())) {
+                com.itmecasey.ot.progress.ExchangeHooks.reached(member.id, in.extract.id(), map);
+            }
         }
         if (in == null) {
             return;

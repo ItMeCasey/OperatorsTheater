@@ -128,13 +128,18 @@ public final class Tracker {
             return;
         }
         UUID id = player.getUUID();
+        double distance = player.distanceTo(victim);
+        ItemStack mainHand = player.getMainHandItem();
+        Identifier weaponId = mainHand.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(mainHand.getItem());
+        Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        String exchangeGroup = victim instanceof Boss ? "boss" : group;
         add(id, "kills.total", 1);
         add(id, "kills." + group, 1);
         if (victim instanceof Boss) {
             add(id, "kills.bosses", 1);
         }
-        best(id, "best.kill_distance", player.distanceTo(victim));
-        String weapon = held(player.getMainHandItem());
+        best(id, "best.kill_distance", distance);
+        String weapon = held(mainHand);
         if (!weapon.isEmpty()) {
             add(id, "weapon." + weapon + ".kills", 1);
         }
@@ -142,8 +147,10 @@ public final class Tracker {
         if (GunKind.of(weapon).isEmpty()) {
             add(id, "kills.no_gun", 1);
         }
+        ExchangeHooks.range(id, exchangeGroup, entityId, weaponId, distance);
         if (ArmoryHooks.headshot(victim)) {
             add(id, "kills.headshot", 1);
+            ExchangeHooks.headshot(id, exchangeGroup, entityId, weaponId);
         }
     }
 
