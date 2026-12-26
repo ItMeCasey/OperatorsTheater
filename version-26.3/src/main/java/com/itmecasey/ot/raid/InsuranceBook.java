@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class InsuranceBook extends SavedData {
     private static final String MARK = "ot_insured";
+    private static final String RETURN_MINUTES = "ot_insured_minutes";
 
     record Claim(UUID owner, ItemStack stack, long due) {
         static final Codec<Claim> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -54,19 +55,44 @@ public final class InsuranceBook extends SavedData {
         return data == null ? null : data.copyTag().read(MARK, UUIDUtil.CODEC).orElse(null);
     }
 
+    /** Custom return delay in real minutes stored on the stack, or 0 when using the config default. */
+    public static int returnMinutes(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return 0;
+        }
+        int minutes = data.copyTag().getIntOr(RETURN_MINUTES, 0);
+        return minutes > 0 ? minutes : 0;
+    }
+
     /** Only what does not stack, so that a mark can never be split in two. */
     public static boolean insurable(ItemStack stack) {
         return !stack.isEmpty() && stack.getMaxStackSize() == 1 && insurer(stack) == null;
     }
 
     public static void mark(ItemStack stack, UUID owner) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.store(MARK, UUIDUtil.CODEC, owner));
+        mark(stack, owner, 0);
+    }
+
+    /** Marks a stack as insured with an optional per-policy return delay in real minutes (<= 0 uses the config default). */
+    public static void mark(ItemStack stack, UUID owner, int returnMinutes) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.store(MARK, UUIDUtil.CODEC, owner);
+            if (returnMinutes > 0) {
+                tag.putInt(RETURN_MINUTES, returnMinutes);
+            } else {
+                tag.remove(RETURN_MINUTES);
+            }
+        });
     }
 
     private static ItemStack unmarked(ItemStack stack) {
         ItemStack copy = stack.copy();
-        if (insurer(copy) != null) {
-            CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> tag.remove(MARK));
+        if (insurer(copy) != null || returnMinutes(copy) > 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> {
+                tag.remove(MARK);
+                tag.remove(RETURN_MINUTES);
+            });
         }
         return copy;
     }
@@ -85,11 +111,16 @@ public final class InsuranceBook extends SavedData {
 
     /** Insures the piece at this index of {@link #worn}. */
     public static boolean insureWorn(ServerPlayer player, int index) {
+        return insureWorn(player, index, 0);
+    }
+
+    /** Insures the piece at this index of {@link #worn} with an optional per-policy return delay in real minutes (<= 0 uses the config default). */
+    public static boolean insureWorn(ServerPlayer player, int index, int returnMinutes) {
         List<ItemStack> worn = worn(player);
         if (index < 0 || index >= worn.size() || !insurable(worn.get(index))) {
             return false;
         }
-        mark(worn.get(index), player.getUUID());
+        mark(worn.get(index), player.getUUID(), returnMinutes);
         Worn.set(player, index == 0 ? Worn.RIG : Worn.BACK, worn.get(index));
         return true;
     }
@@ -122,10 +153,11 @@ public final class InsuranceBook extends SavedData {
         }
     }
 
-    /** What of this gear its owner had insured comes back to them after the delay. */
-    void claim(UUID owner, List<ItemStack> gear, long due) {
+    /** What of this gear its owner had insured comes back to them after its policy's delay (or the config default). */
+    void claim(UUID owner, List<ItemStack> gear, long nowMillis, int defaultMinutes) {
         for (ItemStack stack : gear) {
             if (owner.equals(insurer(stack))) {
+                long due = InsurancePolicy.dueAt(nowMillis, returnMinutes(stack), defaultMinutes);
                 claims.add(new Claim(owner, unmarked(stack), due));
                 setDirty();
             }

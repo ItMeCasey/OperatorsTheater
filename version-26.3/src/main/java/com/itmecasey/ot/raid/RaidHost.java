@@ -315,9 +315,10 @@ public final class RaidHost {
     }
 
     private static void claim(Raid raid, UUID owner, List<ItemStackWithSlot> gear) {
-        long due = System.currentTimeMillis() + OtConfig.insuranceMinutes.get() * 60_000L;
         // what is in the secure container went home with them
-        InsuranceBook.of(raid.level.getServer()).claim(owner, gear.stream().filter(item -> item.slot() != Vault.WORN + Worn.SECURE).map(ItemStackWithSlot::stack).toList(), due);
+        InsuranceBook.of(raid.level.getServer()).claim(owner,
+            gear.stream().filter(item -> item.slot() != Vault.WORN + Worn.SECURE).map(ItemStackWithSlot::stack).toList(),
+            System.currentTimeMillis(), OtConfig.insuranceMinutes.get());
     }
 
     /** Those whose last way out of a raid was taken at night. */
@@ -374,7 +375,7 @@ public final class RaidHost {
         // in one's own world, closing the game is how one would get out of dying: it counts as never coming back
         if (raid == null && entry.fate() == Vault.Fate.AWAY && !entry.scav() && owner(player)) {
             InsuranceBook.of(server).claim(player.getUUID(), Vault.lootable(player).stream().map(ItemStackWithSlot::stack).toList(),
-                System.currentTimeMillis() + OtConfig.insuranceMinutes.get() * 60_000L);
+                System.currentTimeMillis(), OtConfig.insuranceMinutes.get());
             vault.lose(server, player.getUUID());
             entry = vault.get(player.getUUID());
         }

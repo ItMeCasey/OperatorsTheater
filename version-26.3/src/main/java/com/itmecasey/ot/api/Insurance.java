@@ -28,10 +28,18 @@ public final class Insurance {
 
     /** Insures a stack in the player's inventory for their next raid. False when it cannot be. The caller takes the price. */
     public static boolean insure(ServerPlayer player, ItemStack stack) {
+        return insure(player, stack, 0);
+    }
+
+    /**
+     * Insures a stack in the player's inventory for their next raid with a per-policy return delay in real minutes.
+     * Values {@code <= 0} fall back to the configured default. False when it cannot be insured. The caller takes the price.
+     */
+    public static boolean insure(ServerPlayer player, ItemStack stack, int returnMinutes) {
         if (!InsuranceBook.insurable(stack)) {
             return false;
         }
-        InsuranceBook.mark(stack, player.getUUID());
+        InsuranceBook.mark(stack, player.getUUID(), returnMinutes);
         return true;
     }
 
@@ -45,7 +53,15 @@ public final class Insurance {
 
     /** Insures the piece at this index of {@link #worn}. False when it cannot be. The caller takes the price. */
     public static boolean insureWorn(ServerPlayer player, int index) {
-        return InsuranceBook.insureWorn(player, index);
+        return insureWorn(player, index, 0);
+    }
+
+    /**
+     * Insures the piece at this index of {@link #worn} with a per-policy return delay in real minutes.
+     * Values {@code <= 0} fall back to the configured default. False when it cannot be insured. The caller takes the price.
+     */
+    public static boolean insureWorn(ServerPlayer player, int index, int returnMinutes) {
+        return InsuranceBook.insureWorn(player, index, returnMinutes);
     }
 
     public static boolean insured(ItemStack stack) {

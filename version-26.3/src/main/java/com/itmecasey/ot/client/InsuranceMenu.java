@@ -94,10 +94,7 @@ final class InsuranceMenu {
                 return List.of();
             }
             if (Insurance.provided()) {
-                Component label = Component.translatable("gui.ot.menu.insure_at_trader");
-                Consumer<Object> noop = ignored -> {
-                };
-                return List.of(actionCtor.newInstance(id, label, false, noop));
+                return List.of();
             }
             boolean scrip = BarelyCoreMods.isLoaded("oe");
             int cost = scrip ? OtConfig.insureScrip.get() : OtConfig.insureEmeralds.get();
