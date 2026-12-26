@@ -38,7 +38,7 @@ public final class SkyView {
     }
 
     static void tick(Minecraft minecraft) {
-        if (!RaidView.inRaid() || minecraft.level == null || minecraft.player == null) {
+        if (!(RaidView.inRaid() || WatchView.watching()) || minecraft.level == null || minecraft.player == null) {
             if (now != NONE || !clouds.equals("off")) {
                 clear();
             }

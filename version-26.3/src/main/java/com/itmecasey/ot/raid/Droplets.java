@@ -70,7 +70,7 @@ public final class Droplets {
             if (eyes.picture != null && !eyes.picture.equals(now)) {
                 player.removePostEffect(eyes.picture);
             }
-            if (now != null) {
+            if (now != null && !now.equals(eyes.picture)) {
                 player.addPostEffect(now);
             }
             eyes.picture = now;

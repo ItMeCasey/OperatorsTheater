@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload; // core
 // core-bypass: the payload type BarelyCorePayloads takes
 public record MarkerAction(String mode) implements CustomPacketPayload {
     public static final Type<MarkerAction> TYPE = new Type<>(Ids.id("marker_mode"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, MarkerAction> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, MarkerAction::mode, MarkerAction::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, MarkerAction> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), MarkerAction::mode, MarkerAction::new);
 
     @Override
     public Type<MarkerAction> type() {

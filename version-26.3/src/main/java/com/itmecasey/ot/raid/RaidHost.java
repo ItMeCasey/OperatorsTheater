@@ -514,7 +514,7 @@ public final class RaidHost {
                 Worn.strip(player);
                 Member member = raid.members.get(player.getUUID());
                 // the bullet that killed is only told about after the death, so it is asked for now
-                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player.getUUID(), player) ? member.log.hits.getLast().weapon() : null;
+                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player.getUUID(), player) && !member.log.hits.isEmpty() ? member.log.hits.getLast().weapon() : null;
                 AfterPayload report = after(raid, member, player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName(),
                     cause != null ? cause : source.getLocalizedDeathMessage(player));
                 lost(raid, player.getUUID());
@@ -530,7 +530,7 @@ public final class RaidHost {
             Raid raid = raidOf(body.owner());
             if (raid != null && standIn.getUUID().equals(raid.members.get(body.owner()).standIn)) {
                 Member member = raid.members.get(body.owner());
-                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(body.owner(), standIn) ? member.log.hits.getLast().weapon() : source.getLocalizedDeathMessage(standIn);
+                Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(body.owner(), standIn) && !member.log.hits.isEmpty() ? member.log.hits.getLast().weapon() : source.getLocalizedDeathMessage(standIn);
                 REPORTS.put(body.owner(), away(raid, member, AfterPayload.Outcome.KILLED, attacker == null ? Component.empty() : attacker.getDisplayName(), cause));
                 raid.bodies.put(body.owner(), Bodies.leave(raid.level, standIn, standIn.getProfile().partialProfile(), 20, false, body.gear()));
                 Bodies.undress(standIn);
