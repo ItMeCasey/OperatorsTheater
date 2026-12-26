@@ -4953,6 +4953,22 @@
       }
     ]
   },
+  "ambience.dam_turbine": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_dam_turbine",
+        "stream": true
+      }
+    ]
+  },
+  "ambience.dam_water": {
+    "sounds": [
+      {
+        "name": "ot:ambience/amb_dam_water",
+        "stream": true
+      }
+    ]
+  },
   "move.turn_gear": {
     "sounds": [
       {
