@@ -609,7 +609,8 @@ public final class EnemyTest {
             if (map.equals("factory")) {
                 standIn();
             }
-            RaidEnemies.Band band = raid.enemies.waiting.isEmpty() ? null : raid.enemies.waiting.getFirst();
+            // bosses wait ahead of ORDER, so pick the first Warden squad rather than getFirst()
+            RaidEnemies.Band band = raid.enemies.waiting.stream().filter(one -> one.group() == Group.WARDENS).findFirst().orElse(null);
             check(map + " waits with its people", band != null);
             start = band.count();
             Vec3 near = raid.world(band.at());

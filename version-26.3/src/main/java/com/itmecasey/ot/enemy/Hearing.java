@@ -111,20 +111,20 @@ public final class Hearing {
     public static void gameEvent(ServerLevel level, Holder<GameEvent> event, Vec3 at, @Nullable Entity source, @Nullable BlockState state) {
         LivingEntity from = source instanceof LivingEntity living ? living : null;
         double radius = 0;
-        if (event.is(GameEvent.STEP) || event.is(GameEvent.HIT_GROUND)) {
+        if (event.is(GameEvent.STEP.key()) || event.is(GameEvent.HIT_GROUND.key())) {
             if (!(from instanceof ServerPlayer player) || player.isCrouching() || level.getGameTime() - STEPPED.getOrDefault(player.getUUID(), -100L) < STEPS) {
                 return;
             }
             STEPPED.put(player.getUUID(), level.getGameTime());
             radius = OtConfig.footstepNoise.get() * surface(level, player.getOnPos()) * (player.isSprinting() ? OtConfig.sprintNoise.get() : 1);
-        } else if (event.is(GameEvent.BLOCK_OPEN) || event.is(GameEvent.BLOCK_CLOSE)) {
+        } else if (event.is(GameEvent.BLOCK_OPEN.key()) || event.is(GameEvent.BLOCK_CLOSE.key())) {
             radius = OtConfig.doorNoise.get();
-        } else if (event.is(GameEvent.BLOCK_DESTROY) && state != null && (state.getSoundType() == SoundType.GLASS || state.is(BlockTags.IMPERMEABLE))) {
+        } else if (event.is(GameEvent.BLOCK_DESTROY.key()) && state != null && (state.getSoundType() == SoundType.GLASS || state.is(BlockTags.IMPERMEABLE))) {
             radius = OtConfig.glassNoise.get();
-        } else if (event.is(GameEvent.EXPLODE)) {
+        } else if (event.is(GameEvent.EXPLODE.key())) {
             radius = OtConfig.explosionNoise.get();
             carry(level, from, at, radius, SoundEvents.GENERIC_EXPLODE.value(), 64);
-        } else if (event.is(GameEvent.PROJECTILE_SHOOT) && !(shots && from != null && Arms.isGun(from.getMainHandItem()))) {
+        } else if (event.is(GameEvent.PROJECTILE_SHOOT.key()) && !(shots && from != null && Arms.isGun(from.getMainHandItem()))) {
             radius = OtConfig.rifleShot.get();
         }
         noise(level, from, at, radius);

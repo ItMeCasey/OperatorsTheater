@@ -409,11 +409,8 @@ public final class RaidTest {
             BlockPos barrel = corner.offset(8, 1, 20);
             Vec3 floor = new Vec3(corner.getX() + 8.5, 1, corner.getZ() + 24.5);
             SimpleLoot.place(gray, List.of(new LootSpots.Container("toolbox", "house", "a", barrel, Direction.SOUTH, false)), List.of(new LootSpots.Loose("house", "a", floor)));
-            boolean full = gray.getBlockEntity(barrel) instanceof BarrelBlockEntity found && found.getLootTable() != null;
-            if (full) {
-                ((BarrelBlockEntity) gray.getBlockEntity(barrel)).unpackLootTable(who("Bob"));
-                full = !((BarrelBlockEntity) gray.getBlockEntity(barrel)).isEmpty();
-            }
+            // SimpleLoot unpacks barrels immediately so every item can be marked found-in-raid
+            boolean full = gray.getBlockEntity(barrel) instanceof BarrelBlockEntity found && !found.isEmpty();
             check("a free spot gets a barrel with something in it", full);
         });
         // what has just been dropped into a chunk that has just been loaded is not to be found yet
