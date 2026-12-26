@@ -5,6 +5,7 @@ import com.itmecasey.ot.safehouse.StashMenu;
 import com.itmecasey.ot.safehouse.StashSort;
 import com.itmecasey.ot.safehouse.StashSortAction;
 import com.itmecasey.ot.safehouse.StashUpgradeAction;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -227,21 +228,21 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() == 0 && insideUpgrade(mouseX, mouseY)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && insideUpgrade(mouseX, mouseY)) {
             BarelyCorePayloads.sendToServer(new StashUpgradeAction());
             if (minecraft != null) {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             }
             return true;
         }
-        if (event.button() == 0 && insideSort(mouseX, mouseY)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && insideSort(mouseX, mouseY)) {
             BarelyCorePayloads.sendToServer(new StashSortAction());
             if (minecraft != null) {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             }
             return true;
         }
-        if (event.button() == 0 && insideScrollbar(mouseX, mouseY) && StashSort.maxScrollRow(menu.stashSlots()) > 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && insideScrollbar(mouseX, mouseY) && StashSort.maxScrollRow(menu.stashSlots()) > 0) {
             int trackH = StashMenu.GRID_H;
             int thumbH = StashSort.thumbHeight(trackH, menu.stashSlots());
             int thumbTop = gridTop() + StashSort.thumbTop(scrollRow, trackH, thumbH, menu.stashSlots());
@@ -256,9 +257,14 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
         }
         int stashIndex = stashSlotAt(mouseX, mouseY);
         if (stashIndex >= 0) {
+            int clickButton = switch (event.button()) {
+                case InputConstants.MOUSE_BUTTON_LEFT -> 0;
+                case InputConstants.MOUSE_BUTTON_RIGHT -> 1;
+                default -> event.button();
+            };
             ContainerInput input = event.hasShiftDown() ? ContainerInput.QUICK_MOVE
-                : event.button() == 2 ? ContainerInput.CLONE : ContainerInput.PICKUP;
-            slotClicked(menu.getSlot(stashIndex), stashIndex, event.button(), input);
+                : event.button() == InputConstants.MOUSE_BUTTON_MIDDLE ? ContainerInput.CLONE : ContainerInput.PICKUP;
+            slotClicked(menu.getSlot(stashIndex), stashIndex, clickButton, input);
             return true;
         }
         return super.mouseClicked(event, doubleClick);

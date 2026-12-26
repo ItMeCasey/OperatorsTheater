@@ -12,6 +12,7 @@ import com.itmecasey.ot.raid.TerminalAction.Kind;
 import com.itmecasey.ot.raid.TerminalPayload;
 import com.itmecasey.ot.raid.TerminalPayload.MapInfo;
 import com.itmecasey.ot.raid.TerminalPayload.Person;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -300,7 +301,7 @@ public final class TerminalScreen extends CoreScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && leader()) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && leader()) {
             double mx = event.x();
             double my = event.y();
             int mapLeft = panelLeft() + MAP_X;
