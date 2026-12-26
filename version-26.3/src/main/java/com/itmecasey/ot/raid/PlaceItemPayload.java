@@ -14,8 +14,8 @@ import net.minecraft.world.entity.player.Player;
 public record PlaceItemPayload(String spotId, String itemId) implements CustomPacketPayload {
     public static final Type<PlaceItemPayload> TYPE = new Type<>(Ids.id("place_item"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PlaceItemPayload> CODEC = StreamCodec.composite(
-        ByteBufCodecs.STRING_UTF8, PlaceItemPayload::spotId,
-        ByteBufCodecs.STRING_UTF8, PlaceItemPayload::itemId,
+        ByteBufCodecs.stringUtf8(128), PlaceItemPayload::spotId,
+        ByteBufCodecs.stringUtf8(128), PlaceItemPayload::itemId,
         PlaceItemPayload::new
     );
 

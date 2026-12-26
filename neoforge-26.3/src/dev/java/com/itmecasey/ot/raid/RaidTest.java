@@ -141,8 +141,22 @@ public final class RaidTest {
         if (raid != null) {
             raid.members.values().forEach(member -> raid.level.getChunk(BlockPos.containing(raid.world(member.start))));
             raid.bring();
+            readyAll(raid);
         }
         return raid;
+    }
+
+    /** Fake test players never send client ot:raid_ready, so mark them ready to release DeploySync. */
+    private static void readyAll(Raid raid) {
+        if (raid == null) {
+            return;
+        }
+        for (UUID id : raid.members.keySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null) {
+                raid.memberReady(player);
+            }
+        }
     }
 
     private static List<Mannequin> bodies() {
@@ -331,6 +345,7 @@ public final class RaidTest {
         });
         then("the terminal launches the raid", () -> RaidHost.inRaid(IDS.get("Ann")) && List.of("Ann", "Bob", "Cal").stream().allMatch(name -> who(name).level() == gray), () -> {
             raid = RaidHost.raidOf(IDS.get("Ann"));
+            readyAll(raid);
             check("both squads are in one raid", RaidHost.raidOf(IDS.get("Bob")) == raid && RaidHost.raidOf(IDS.get("Cal")) == raid);
             check("they are on the map, in adventure mode", List.of("Ann", "Bob", "Cal").stream().allMatch(name -> who(name).level() == gray && who(name).gameMode() == GameType.ADVENTURE));
             check("squads start apart, a squad together", who("Ann").distanceTo(who("Bob")) < 2 && who("Ann").distanceTo(who("Cal")) > 20);

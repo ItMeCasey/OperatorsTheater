@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 
 /** Departures-themed monolithic scrollable Stash screen for the Safehouse storage station. */
-public final class StashScreen extends AbstractContainerScreen<StashMenu> {
+public final class StashScreen extends AbstractContainerScreen<StashMenu> { // core-bypass: custom monolithic scrollable stash layout
     private static final int BACK = 0xCC101210;
     private static final int BORDER = 0xFF3E443E;
     private static final int AMBER = 0xFFF0A020;
