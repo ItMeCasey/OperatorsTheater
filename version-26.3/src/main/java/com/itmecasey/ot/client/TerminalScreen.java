@@ -71,7 +71,7 @@ public final class TerminalScreen extends CoreScreen {
         new Pin("factory", 0.21f, 0.65f),
         new Pin("old_town", 0.52f, 0.50f),
         new Pin("metro", 0.52f, 0.84f),
-        new Pin("harbor", 0.79f, 0.58f));
+        new Pin("harbor", 0.74f, 0.62f));
 
     private TerminalPayload now;
     private TextButton ready;
