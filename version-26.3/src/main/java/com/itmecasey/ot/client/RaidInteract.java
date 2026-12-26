@@ -4,10 +4,15 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.ot.RaidWorld;
 import com.itmecasey.ot.block.LockedDoorBlock;
+import com.itmecasey.ot.raid.MapPayload;
+import com.itmecasey.ot.raid.PlaceItemPayload;
+import com.itmecasey.ot.raid.PlaceState;
 import com.itmecasey.ot.raid.TakeLootPayload;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -128,6 +133,7 @@ public final class RaidInteract {
             List<Action> found = new ArrayList<>();
             Component title = buildBlockActions(mc, player, level, pos, state, bhr, found);
             if (!found.isEmpty()) {
+                appendPlaceActions(player, found);
                 String key = "block:" + pos.asLong() + ":" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
                 if (!key.equals(lastTargetKey)) {
                     selected = 0;
@@ -140,7 +146,114 @@ public final class RaidInteract {
             }
         }
 
+        // 3. Check nearby designated placement spot (for active OE place tasks or held placeable/beacon items)
+        MapPayload.PlaceSpot spot = nearestPlaceSpot(player);
+        if (spot != null) {
+            List<Action> placeActions = buildPlaceActions(player, spot);
+            if (!placeActions.isEmpty()) {
+                String key = "place:" + spot.id();
+                if (!key.equals(lastTargetKey)) {
+                    selected = 0;
+                    lastTargetKey = key;
+                }
+                targetTitle = prettySpot(spot.id());
+                actions = placeActions;
+                clampSelection();
+                return;
+            }
+        }
+
         clear();
+    }
+
+    private static MapPayload.PlaceSpot nearestPlaceSpot(LocalPlayer player) {
+        MapPayload current = OtClient.currentMap();
+        if (current == null || current.placeSpots().isEmpty()) {
+            return null;
+        }
+        MapPayload.PlaceSpot best = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        for (MapPayload.PlaceSpot spot : current.placeSpots()) {
+            double wx = current.cornerX() + spot.x();
+            double wy = spot.y();
+            double wz = current.cornerZ() + spot.z();
+            if (!PlaceState.withinRadius(player.getX(), player.getY(), player.getZ(), wx, wy, wz, spot.radius())) {
+                continue;
+            }
+            double dx = player.getX() - wx;
+            double dy = player.getY() - wy;
+            double dz = player.getZ() - wz;
+            double d = dx * dx + dy * dy + dz * dz;
+            if (d < bestDistSqr) {
+                bestDistSqr = d;
+                best = spot;
+            }
+        }
+        return best;
+    }
+
+    private static void appendPlaceActions(LocalPlayer player, List<Action> out) {
+        MapPayload.PlaceSpot spot = nearestPlaceSpot(player);
+        if (spot != null) {
+            out.addAll(buildPlaceActions(player, spot));
+        }
+    }
+
+    private static List<Action> buildPlaceActions(LocalPlayer player, MapPayload.PlaceSpot spot) {
+        Map<String, Action> unique = new LinkedHashMap<>();
+        String spotNorm = spot.id().trim().toLowerCase(Locale.ROOT);
+        Inventory inv = player.getInventory();
+        ItemStack main = player.getMainHandItem();
+
+        // Active OE place task goals matching this spot (or any spot when goal.spot is empty)
+        for (TaskRadar.PlaceTarget target : TaskRadar.placeTargets()) {
+            if (!target.spotName().isEmpty() && !target.spotName().equals(spotNorm)) {
+                continue;
+            }
+            ItemStack match = findByDisplayName(main, inv, target.itemName());
+            if (match.isEmpty()) {
+                continue;
+            }
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(match.getItem());
+            String idStr = itemId.toString();
+            unique.putIfAbsent(idStr, placeAction(spot.id(), idStr, match.getHoverName()));
+        }
+
+        // Fallback when holding an item on an explicit map spot or holding a beacon/marker-like item
+        if (unique.isEmpty() && !main.isEmpty()) {
+            Identifier heldId = BuiltInRegistries.ITEM.getKey(main.getItem());
+            if (spot.explicit() || PlaceState.looksPlaceable(heldId.getPath())) {
+                String idStr = heldId.toString();
+                unique.put(idStr, placeAction(spot.id(), idStr, main.getHoverName()));
+            }
+        }
+        return new ArrayList<>(unique.values());
+    }
+
+    private static Action placeAction(String spotId, String itemId, Component itemName) {
+        return new Action(
+            Component.translatable("gui.ot.interact.place", itemName),
+            true,
+            () -> BarelyCorePayloads.sendToServer(new PlaceItemPayload(spotId, itemId))
+        );
+    }
+
+    private static ItemStack findByDisplayName(ItemStack main, Inventory inv, String lowerName) {
+        if (!main.isEmpty() && main.getHoverName().getString().trim().toLowerCase(Locale.ROOT).equals(lowerName)) {
+            return main;
+        }
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.isEmpty() && stack.getHoverName().getString().trim().toLowerCase(Locale.ROOT).equals(lowerName)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static Component prettySpot(String id) {
+        String pretty = id.replace('_', ' ');
+        return pretty.isEmpty() ? Component.literal(id) : Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
     }
 
     private static ItemEntity pickItemEntity(Level level, LocalPlayer player, Vec3 eye, Vec3 end) {

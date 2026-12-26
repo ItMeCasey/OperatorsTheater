@@ -8,7 +8,9 @@ import com.itmecasey.ot.progress.ProgressAsk;
 import com.itmecasey.ot.progress.ProgressPayload;
 import com.itmecasey.ot.progress.TaskLog;
 import com.itmecasey.ot.raid.RadarMath;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -28,7 +30,11 @@ public final class TaskRadar {
     private static final double BASE_RADIUS = 13.0;
     private static final int AMBER_RGB = 0x00E8B45A;
 
+    record PlaceTarget(String itemName, String spotName) {
+    }
+
     private static Set<String> targetNames = Set.of();
+    private static List<PlaceTarget> placeTargets = List.of();
     private static int scanTimer;
     private static int refreshTimer;
     private static boolean hasBlip;
@@ -39,8 +45,13 @@ public final class TaskRadar {
     private TaskRadar() {
     }
 
+    static List<PlaceTarget> placeTargets() {
+        return placeTargets;
+    }
+
     static void clear() {
         targetNames = Set.of();
+        placeTargets = List.of();
         scanTimer = 0;
         refreshTimer = 0;
         hasBlip = false;
@@ -49,9 +60,11 @@ public final class TaskRadar {
     static void update(ProgressPayload payload) {
         if (!BarelyCoreMods.isLoaded("oe")) {
             targetNames = Set.of();
+            placeTargets = List.of();
             return;
         }
         Set<String> names = new HashSet<>();
+        List<PlaceTarget> places = new ArrayList<>();
         for (TaskLog.Task task : payload.tasks()) {
             if (task.state() == TaskLog.State.DONE) {
                 continue;
@@ -60,13 +73,14 @@ public final class TaskRadar {
                 if (goal.have() >= goal.need()) {
                     continue;
                 }
-                extractItemName(goal.text(), names);
+                extractGoal(goal.text(), names, places);
             }
         }
         targetNames = names;
+        placeTargets = List.copyOf(places);
     }
 
-    private static void extractItemName(Component text, Set<String> out) {
+    private static void extractGoal(Component text, Set<String> names, List<PlaceTarget> places) {
         if (!(text.getContents() instanceof TranslatableContents tc)) {
             return;
         }
@@ -77,14 +91,27 @@ public final class TaskRadar {
         }
         // Unwrap night prefix ("gui.oe.goal.night", any)
         if (key.equals("gui.oe.goal.night") && args[0] instanceof Component inner) {
-            extractItemName(inner, out);
+            extractGoal(inner, names, places);
             return;
         }
         if (key.equals("gui.oe.goal.hand") || key.equals("gui.oe.goal.hand_found") || key.equals("gui.oe.goal.have")) {
             String raw = args[0] instanceof Component c ? c.getString() : String.valueOf(args[0]);
             String norm = raw.trim().toLowerCase(Locale.ROOT);
             if (!norm.isEmpty()) {
-                out.add(norm);
+                names.add(norm);
+            }
+            return;
+        }
+        if (key.equals("gui.oe.goal.place") || key.equals("gui.oe.goal.place_at")) {
+            String rawItem = args[0] instanceof Component c ? c.getString() : String.valueOf(args[0]);
+            String itemName = rawItem.trim().toLowerCase(Locale.ROOT);
+            String spotName = "";
+            if (key.equals("gui.oe.goal.place_at") && args.length >= 2) {
+                String rawSpot = args[1] instanceof Component c ? c.getString() : String.valueOf(args[1]);
+                spotName = rawSpot.trim().toLowerCase(Locale.ROOT);
+            }
+            if (!itemName.isEmpty()) {
+                places.add(new PlaceTarget(itemName, spotName));
             }
         }
     }

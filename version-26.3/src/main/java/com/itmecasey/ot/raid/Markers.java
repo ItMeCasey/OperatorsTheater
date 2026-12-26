@@ -243,7 +243,7 @@ public final class Markers {
             containers.add(new LootSpots.Container(mode, "industrial", containers.stream().filter(spot -> spot.pos().distSqr(at) < 256).map(LootSpots.Container::area).findFirst().orElse(""), at, facing, false));
         }
         MapSettings changed = new MapSettings(settings.minutes(), settings.squads(), settings.squadSize(), settings.players(), settings.countdown(), settings.pvp(), settings.friendlyFire(),
-            List.copyOf(spawns), List.copyOf(extracts), List.copyOf(locks));
+            List.copyOf(spawns), List.copyOf(extracts), List.copyOf(locks), settings.spots());
         if (save(server, map, new Marked(changed, new LootSpots(loot.areas(), List.copyOf(containers), List.copyOf(loose))))) {
             say(player, remove ? "removed" : "placed", Component.translatable("ot.marker.mode." + mode));
         } else {

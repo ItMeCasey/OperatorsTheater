@@ -31,6 +31,10 @@ public final class OtClient {
     static final KeyMapping MAP = new KeyMapping("key.ot.map", InputConstants.KEY_M, KEYS);
     private static MapPayload map;
 
+    static MapPayload currentMap() {
+        return map;
+    }
+
     private OtClient() {
     }
 

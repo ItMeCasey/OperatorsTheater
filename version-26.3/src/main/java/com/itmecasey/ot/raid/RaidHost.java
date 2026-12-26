@@ -472,6 +472,7 @@ public final class RaidHost {
         if (raid != null && player.level() == raid.level && player.isAlive() && raid.members.get(player.getUUID()).there) {
             Member member = raid.members.get(player.getUUID());
             member.in = null;
+            member.planting = null;
             leaving = player.getUUID();
             member.lines = member.log.lines(player);
             var standIn = Bodies.leave(raid.level, player, player.getGameProfile(), player.getHealth(), true, Vault.lootable(player));
@@ -554,6 +555,7 @@ public final class RaidHost {
                 // before Armory would drop the rig and the backpack: the body has them
                 Worn.strip(player);
                 Member member = raid.members.get(player.getUUID());
+                member.planting = null;
                 // the bullet that killed is only told about after the death, so it is asked for now
                 Component cause = com.itmecasey.ot.progress.ArmoryHooks.killing(player.getUUID(), player) && !member.log.hits.isEmpty() ? member.log.hits.getLast().weapon() : null;
                 AfterPayload report = after(raid, member, player, AfterPayload.Outcome.KILLED, attacker == null || attacker == player ? Component.empty() : attacker.getDisplayName(),
@@ -611,6 +613,13 @@ public final class RaidHost {
     static boolean used(ServerPlayer player, ItemStack held) {
         Raid raid = raidOf(player.getUUID());
         return raid != null && player.level() == raid.level && raid.pay(player, held);
+    }
+
+    static void startPlace(ServerPlayer player, String spotId, String itemId) {
+        Raid raid = raidOf(player.getUUID());
+        if (raid != null && player.level() == raid.level) {
+            raid.startPlace(player, spotId, itemId);
+        }
     }
 
     /** Whether the map lets one player hurt another. A body that stands in for a player counts as them. */

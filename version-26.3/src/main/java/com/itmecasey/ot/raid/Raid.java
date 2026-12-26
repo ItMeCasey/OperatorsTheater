@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -87,6 +88,10 @@ final class Raid {
         int stood;
         /** Named extract zones this member has already entered in this raid, to throttle {@code ExchangeHooks.reached}. */
         final Set<String> reached = new HashSet<>();
+        /** Normalized {@code spot|item} keys this member has already placed in this raid. */
+        final Set<String> placedKeys = new HashSet<>();
+        /** Currently active item/beacon placement, or null if not planting. */
+        @Nullable Planting planting;
         /** How it ended for them, or null while it has not, and where they were last seen. */
         SquadPayload.@Nullable State fate;
         Vec3 seen;
@@ -99,6 +104,31 @@ final class Raid {
             this.seen = start;
         }
     }
+
+    static final class Planting {
+        final String spotId;
+        final String itemId;
+        final Identifier itemKey;
+        final Vec3 worldPos;
+        final double cancelDistance;
+        int elapsed;
+        final int total;
+
+        Planting(String spotId, String itemId, Identifier itemKey, Vec3 worldPos, double cancelDistance, int total) {
+            this.spotId = spotId;
+            this.itemId = itemId;
+            this.itemKey = itemKey;
+            this.worldPos = worldPos;
+            this.cancelDistance = cancelDistance;
+            this.total = total;
+        }
+    }
+
+    record PlacedMarker(Vec3 worldPos, String spotId, String itemId) {
+    }
+
+    /** Spots where a player has successfully placed a task item/beacon in this raid. */
+    private final List<PlacedMarker> placedMarkers = new ArrayList<>();
 
     static final class Way {
         final Extract extract;
@@ -316,11 +346,17 @@ final class Raid {
             ServerPlayer player = member.done || !member.there ? null : player(member);
             if (player != null) {
                 keepInside(player);
+                tickPlanting(member, player);
                 leave(member, player);
                 if (!member.done) {
                     tell(member, player);
                 }
+            } else if (member.planting != null) {
+                member.planting = null;
             }
+        }
+        if (ticksLeft % 10 == 0 && !placedMarkers.isEmpty()) {
+            pulsePlacedMarkers();
         }
         for (Way way : ways) {
             if (way.leaves == 0) {
@@ -640,13 +676,152 @@ final class Raid {
         sendWeather(player);
     }
 
+    /** Begins a 5-second task-item or beacon placement at {@code spotId}. */
+    void startPlace(ServerPlayer player, String spotId, String itemId) {
+        Member member = members.get(player.getUUID());
+        if (member == null || member.done || !member.there || !player.isAlive()) {
+            return;
+        }
+        Identifier itemKey = Identifier.tryParse(itemId);
+        if (itemKey == null) {
+            return;
+        }
+        Item item = BuiltInRegistries.ITEM.getOptional(itemKey).orElse(null);
+        if (item == null) {
+            return;
+        }
+        MapSettings.PlaceSpot spot = settings.effectivePlaceSpots().stream()
+            .filter(candidate -> candidate.id().equalsIgnoreCase(spotId))
+            .findFirst().orElse(null);
+        if (spot == null) {
+            return;
+        }
+        Vec3 worldPos = world(spot.pos());
+        if (!PlaceState.withinRadius(player.getX(), player.getY(), player.getZ(), worldPos.x, worldPos.y, worldPos.z, spot.radius() + 1.0)) {
+            return;
+        }
+        String dedupKey = PlaceState.placementKey(spot.id(), itemKey.toString());
+        if (member.placedKeys.contains(dedupKey)) {
+            player.sendOverlayMessage(Component.translatable("ot.raid.place.already", new ItemStack(item).getHoverName()));
+            return;
+        }
+        if (!hasItem(player, item)) {
+            player.sendOverlayMessage(Component.translatable("ot.raid.place.missing", new ItemStack(item).getHoverName()));
+            return;
+        }
+        if (member.planting != null && PlaceState.placementKey(member.planting.spotId, member.planting.itemId).equals(dedupKey)) {
+            return;
+        }
+        double cancelDist = Math.max(PlaceState.CANCEL_DISTANCE, spot.radius() + 1.0);
+        member.planting = new Planting(spot.id(), itemKey.toString(), itemKey, worldPos, cancelDist, PlaceState.PLANT_TICKS);
+        sendPlantProgress(player, member.planting, item);
+    }
+
+    private void tickPlanting(Member member, ServerPlayer player) {
+        Planting planting = member.planting;
+        if (planting == null) {
+            return;
+        }
+        Item item = BuiltInRegistries.ITEM.getOptional(planting.itemKey).orElse(null);
+        boolean cancelled = item == null
+            || PlaceState.shouldCancel(player.getX(), player.getY(), player.getZ(),
+                planting.worldPos.x, planting.worldPos.y, planting.worldPos.z,
+                planting.cancelDistance, player.isAlive())
+            || !hasItem(player, item);
+        int nextElapsed = planting.elapsed + 1;
+        PlaceState.Step step = PlaceState.step(nextElapsed, planting.total, cancelled);
+        if (step == PlaceState.Step.CANCELLED) {
+            member.planting = null;
+            player.sendOverlayMessage(Component.translatable("ot.raid.place.cancelled"));
+            return;
+        }
+        planting.elapsed = nextElapsed;
+        if (step == PlaceState.Step.TICKING) {
+            if (planting.elapsed % 4 == 0) {
+                sendPlantProgress(player, planting, item);
+            }
+            return;
+        }
+        // Complete: consume 1 matching item (main hand first, then inventory)
+        if (!consumeOne(player, item)) {
+            member.planting = null;
+            player.sendOverlayMessage(Component.translatable("ot.raid.place.missing", new ItemStack(item).getHoverName()));
+            return;
+        }
+        member.planting = null;
+        member.placedKeys.add(PlaceState.placementKey(planting.spotId, planting.itemId));
+        placedMarkers.add(new PlacedMarker(planting.worldPos, planting.spotId, planting.itemId));
+        level.sendParticles(ParticleTypes.END_ROD, planting.worldPos.x, planting.worldPos.y + 0.6, planting.worldPos.z, 12, 0.25, 0.3, 0.25, 0.02);
+        level.playSound(null, planting.worldPos.x, planting.worldPos.y, planting.worldPos.z,
+            SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1.2f);
+        player.sendOverlayMessage(Component.translatable("ot.raid.place.done", new ItemStack(item).getHoverName(), prettySpot(planting.spotId)));
+        com.itmecasey.ot.progress.ExchangeHooks.placed(member.id, planting.itemKey, planting.spotId, map);
+    }
+
+    private void sendPlantProgress(ServerPlayer player, Planting planting, Item item) {
+        double pct = PlaceState.progress(planting.elapsed, planting.total);
+        String left = String.format(Locale.ROOT, "%.1f", PlaceState.secondsLeft(planting.elapsed, planting.total));
+        String bar = PlaceState.progressBar(pct, 10);
+        player.sendOverlayMessage(Component.translatable("ot.raid.place.planting", new ItemStack(item).getHoverName(), left, bar));
+    }
+
+    private void pulsePlacedMarkers() {
+        double angleOffset = (ticksLeft / 10.0) * 0.45;
+        for (PlacedMarker marker : placedMarkers) {
+            Vec3 pos = marker.worldPos();
+            if (level.getChunkSource().getChunkNow(Mth.floor(pos.x) >> 4, Mth.floor(pos.z) >> 4) == null) {
+                continue;
+            }
+            for (int i = 0; i < 6; i++) {
+                double a = angleOffset + (Math.PI * 2.0 * i) / 6.0;
+                double px = pos.x + Math.cos(a) * 0.75;
+                double pz = pos.z + Math.sin(a) * 0.75;
+                level.sendParticles(ParticleTypes.END_ROD, px, pos.y + 0.25, pz, 1, 0.0, 0.03, 0.0, 0.0);
+            }
+        }
+    }
+
+    private static boolean hasItem(ServerPlayer player, Item item) {
+        if (player.getMainHandItem().is(item)) {
+            return true;
+        }
+        return player.getInventory().contains(stack -> stack.is(item));
+    }
+
+    private static boolean consumeOne(ServerPlayer player, Item item) {
+        ItemStack main = player.getMainHandItem();
+        if (main.is(item) && !main.isEmpty()) {
+            main.shrink(1);
+            player.getInventory().setChanged();
+            return true;
+        }
+        Inventory inv = player.getInventory();
+        for (int slot = 0; slot < inv.getContainerSize(); slot++) {
+            ItemStack stack = inv.getItem(slot);
+            if (stack.is(item) && !stack.isEmpty()) {
+                stack.shrink(1);
+                inv.setChanged();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Component prettySpot(String id) {
+        String pretty = id.replace('_', ' ');
+        return pretty.isEmpty() ? Component.literal(id) : Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
+    }
+
     /** What the player's map screen needs. */
     void sendMap(ServerPlayer player) {
         List<MapPayload.Spot> spots = ways.stream().map(way -> {
             Vec3 middle = way.extract.middle();
             return new MapPayload.Spot(way.extract.id(), (int) middle.x, (int) middle.y, (int) middle.z);
         }).toList();
-        BarelyCorePayloads.sendToPlayer(player, new MapPayload(map.toString(), cornerX, cornerZ, width, length, spots));
+        List<MapPayload.PlaceSpot> placeSpots = settings.effectivePlaceSpots().stream()
+            .map(spot -> new MapPayload.PlaceSpot(spot.id(), spot.pos().x, spot.pos().y, spot.pos().z, spot.radius(), settings.isExplicitPlaceSpot(spot.id())))
+            .toList();
+        BarelyCorePayloads.sendToPlayer(player, new MapPayload(map.toString(), cornerX, cornerZ, width, length, spots, placeSpots));
     }
 
     static Component name(Identifier map) {
