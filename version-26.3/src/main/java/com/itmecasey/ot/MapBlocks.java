@@ -47,30 +47,39 @@ public final class MapBlocks {
     static {
         for (String name : List.of("stained_concrete", "cracked_concrete", "mossy_concrete", "oily_concrete", "factory_brick", "cracked_factory_brick", "painted_brick", "whitewashed_brick",
             "wall_tiles", "floor_tiles", "cracked_floor_tiles", "asphalt", "cracked_asphalt", "roof_felt", "office_plaster", "ceiling_panel",
-            "cliff_rock", "mossy_cliff_rock", "cut_stone", "cobbled_street", "town_stone", "ochre_plaster", "rose_plaster", "roof_tiles", "metro_tiles", "green_metro_tiles", "platform_edge")) {
+            "cliff_rock", "mossy_cliff_rock", "cut_stone", "cobbled_street", "town_stone", "ochre_plaster", "rose_plaster", "roof_tiles", "metro_tiles", "green_metro_tiles", "platform_edge",
+            "granite_paver", "limestone_curb", "dark_asphalt", "lane_stripe", "yellow_stripe", "architectural_white", "limestone_panel", "sandstone_panel", "roof_gravel")) {
             add(name, p -> new Block(stone(p)));
         }
+        for (String name : List.of("curtain_glass_teal", "curtain_glass_blue", "curtain_glass_smoke")) {
+            add(name, p -> new Block(p.strength(0.8F).sound(SoundType.GLASS)));
+        }
         for (String name : List.of("corrugated_metal", "blue_corrugated_metal", "rusted_corrugated_metal", "steel_plate", "rusted_plate", "diamond_plate", "hull_plate",
-            "red_conex", "red_conex_door", "blue_conex", "blue_conex_door", "green_conex", "green_conex_door", "gray_conex", "gray_conex_door")) {
+            "red_conex", "red_conex_door", "blue_conex", "blue_conex_door", "green_conex", "green_conex_door", "gray_conex", "gray_conex_door",
+            "charcoal_cladding", "slate_panel", "accent_teal", "accent_navy", "accent_amber", "accent_coral")) {
             add(name, p -> new Block(metal(p)));
         }
         add("wood_floor", p -> new Block(wood(p)));
         add("weathered_planks", p -> new Block(wood(p)));
+        add("timber_slats", p -> new Block(wood(p)));
+        add("timber_slats_slab", p -> new SlabBlock(wood(p)));
         add("pine_needles", p -> new Block(p.strength(0.2F).sound(SoundType.GRASS).noOcclusion()));
-        for (String name : List.of("bush", "hedge", "autumn_leaves", "green_leaves")) {
+        for (String name : List.of("bush", "hedge", "autumn_leaves", "green_leaves", "lush_leaves", "maple_leaves", "lush_hedge")) {
             add(name, p -> new Block(p.strength(0.2F).sound(SoundType.GRASS).noOcclusion()));
         }
         add("shingle", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
         add("mud", p -> new Block(p.strength(0.6F).sound(SoundType.MUD)));
         add("packed_dirt", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
         add("dead_turf", p -> new Block(p.strength(0.6F).sound(SoundType.GRASS)));
+        add("ornamental_grass", p -> new Block(p.strength(0.6F).sound(SoundType.GRASS)));
         add("ballast", p -> new Block(p.strength(0.6F).sound(SoundType.GRAVEL)));
-        for (String name : List.of("stained_concrete_slab", "factory_brick_slab", "roof_felt_slab", "roof_tiles_slab", "town_stone_slab", "cliff_rock_slab", "cobbled_street_slab", "asphalt_slab", "cracked_asphalt_slab")) {
+        for (String name : List.of("stained_concrete_slab", "factory_brick_slab", "roof_felt_slab", "roof_tiles_slab", "town_stone_slab", "cliff_rock_slab", "cobbled_street_slab", "asphalt_slab", "cracked_asphalt_slab",
+            "granite_paver_slab", "limestone_curb_slab", "architectural_white_slab", "limestone_panel_slab")) {
             add(name, p -> new SlabBlock(stone(p)));
         }
         add("dead_turf_slab", p -> new SlabBlock(p.strength(0.6F).sound(SoundType.GRASS)));
         add("packed_dirt_slab", p -> new SlabBlock(p.strength(0.6F).sound(SoundType.GRAVEL)));
-        for (String name : List.of("corrugated_metal_slab", "rusted_corrugated_metal_slab", "steel_plate_slab")) {
+        for (String name : List.of("corrugated_metal_slab", "rusted_corrugated_metal_slab", "steel_plate_slab", "charcoal_cladding_slab")) {
             add(name, p -> new SlabBlock(metal(p)));
         }
         add("weathered_planks_slab", p -> new SlabBlock(wood(p)));
@@ -82,6 +91,8 @@ public final class MapBlocks {
         add("factory_brick_stairs", p -> new StairBlock(get("factory_brick").defaultBlockState(), stone(p)));
         add("corrugated_metal_stairs", p -> new StairBlock(get("corrugated_metal").defaultBlockState(), metal(p)));
         add("rusted_corrugated_metal_stairs", p -> new StairBlock(get("rusted_corrugated_metal").defaultBlockState(), metal(p)));
+        add("granite_paver_stairs", p -> new StairBlock(get("granite_paver").defaultBlockState(), stone(p)));
+        add("limestone_curb_stairs", p -> new StairBlock(get("limestone_curb").defaultBlockState(), stone(p)));
 
         add("steel_beam", p -> new RotatedPillarBlock(metal(p).noOcclusion()));
         add("dead_log", p -> new RotatedPillarBlock(wood(p).noOcclusion()));

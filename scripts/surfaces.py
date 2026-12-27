@@ -355,7 +355,70 @@ CUBES = {
     "platform_edge": (2, lambda n: Surface(n, (186, 156, 74), 5, 8).grid(8, 8, 0, (130, 108, 58), 12, 6).stains(DIRT, 0.25)),
     "pine_needles": (2, needles),
     "wood_floor": (2, lambda n: wood(n, (112, 84, 58), 8).stains((74, 60, 46), 0.3)),
+    # Modern downtown architectural & streetscape palette
+    "granite_paver": (2, lambda n: Surface(n, (166, 164, 156), 3, 5).grid(16, 16, 8, (124, 122, 116), 6, 6).stains((150, 148, 140), 0.55, strength=0.25)),
+    "limestone_curb": (2, lambda n: Surface(n, (196, 192, 182), 3, 4).grid(32, 16, 0, (154, 150, 142), 5, 4)),
+    "dark_asphalt": (3, lambda n: Surface(n, (50, 52, 56), 4, 5).holes(28, (38, 40, 44), (1, 1)).stains((62, 64, 68), 0.45, strength=0.3)),
+    "lane_stripe": (1, lambda n: Surface(n, (224, 222, 212), 2, 3)),
+    "yellow_stripe": (1, lambda n: Surface(n, (212, 174, 66), 2, 3)),
+    "curtain_glass_teal": (2, lambda n: _curtain_glass(n, (76, 124, 138), (118, 168, 180), (42, 50, 56))),
+    "curtain_glass_blue": (2, lambda n: _curtain_glass(n, (66, 98, 136), (114, 148, 186), (38, 44, 52))),
+    "curtain_glass_smoke": (2, lambda n: _curtain_glass(n, (54, 60, 66), (92, 102, 112), (30, 34, 38))),
+    "architectural_white": (2, lambda n: Surface(n, (214, 212, 206), 2, 4).grid(32, 32, 0, (176, 174, 168), 4, 3)),
+    "limestone_panel": (2, lambda n: Surface(n, (198, 184, 156), 3, 5).grid(32, 16, 16, (158, 146, 122), 4, 5)),
+    "sandstone_panel": (2, lambda n: Surface(n, (182, 160, 128), 3, 5).grid(32, 16, 16, (142, 124, 98), 4, 5)),
+    "charcoal_cladding": (2, lambda n: Surface(n, (56, 60, 66), 2, 4).grid(32, 16, 0, (36, 38, 44), 4, 3)),
+    "slate_panel": (2, lambda n: Surface(n, (104, 116, 128), 2, 4).grid(32, 16, 0, (74, 84, 96), 4, 4)),
+    "timber_slats": (2, lambda n: _timber_slats(n)),
+    "roof_gravel": (2, lambda n: Surface(n, (134, 136, 138), 6, 7).grid(32, 32, 0, (106, 108, 112), 2, 3).holes(34, (112, 114, 116), (1, 1))),
+    "accent_teal": (1, lambda n: Surface(n, (54, 126, 128), 2, 3).grid(32, 32, 0, (38, 92, 96), 3, 2)),
+    "accent_navy": (1, lambda n: Surface(n, (44, 64, 96), 2, 3).grid(32, 32, 0, (30, 46, 70), 3, 2)),
+    "accent_amber": (1, lambda n: Surface(n, (198, 142, 56), 2, 3).grid(32, 32, 0, (154, 108, 40), 3, 2)),
+    "accent_coral": (1, lambda n: Surface(n, (176, 92, 74), 2, 3).grid(32, 32, 0, (138, 68, 54), 3, 2)),
+    "ornamental_grass": (2, lambda n: Surface(n, (66, 110, 56), 6, 9).holes(24, (50, 86, 44), (1, 2)).holes(16, (86, 128, 66), (1, 2))),
+    "lush_leaves": (2, lambda n: leaves(n, [(54, 104, 48), (44, 88, 40), (72, 124, 58), (82, 132, 64)], .22)),
+    "maple_leaves": (2, lambda n: leaves(n, [(186, 110, 44), (164, 84, 38), (206, 138, 52), (176, 96, 42)], .22)),
+    "lush_hedge": (2, lambda n: leaves(n, [(46, 86, 42), (38, 72, 34), (60, 102, 50)], .06)),
 }
+
+
+def _curtain_glass(n, base, highlight, mullion):
+    """Architectural curtain-wall glass panel with crisp anodized mullions and diagonal sky reflection."""
+    s = Surface(n, base, 2, 4)
+    yy, xx = np.mgrid[:N, :N]
+    # Subtle sky reflection band diagonally across each pane
+    diag = ((xx + yy) % 32).astype(float)
+    sheen = np.clip(1.0 - np.abs(diag - 10.0) / 7.0, 0.0, 1.0) * 0.42
+    s.blend(sheen, highlight)
+    # Horizontal & vertical mullions creating a sleek 2x2 architectural curtain wall grid
+    for k in (0, 31, 32, 63):
+        s.a[k, :] = mullion
+        s.a[:, k] = mullion
+    # Subtle secondary horizontal transom at quarter height
+    s.a[16, :] = np.array(mullion) * 0.8 + np.array(base) * 0.2
+    s.a[48, :] = np.array(mullion) * 0.8 + np.array(base) * 0.2
+    # Crisp glass inner edge highlight
+    for k in (1, 33):
+        s.a[k, 1:63] = np.minimum(255, s.a[k, 1:63] + 18)
+    return s
+
+
+def _timber_slats(n):
+    """Modern vertical architectural cedar/oak wood slats with dark shadow reveals."""
+    s = Surface(n, (148, 104, 68), 3, 6)
+    for x in range(N):
+        slot = x % 8
+        if slot == 0:
+            s.a[:, x] = (54, 38, 26)
+        elif slot == 1:
+            s.a[:, x] += 14
+        elif slot == 7:
+            s.a[:, x] -= 14
+        else:
+            # Fine vertical grain variation per slat
+            slat_id = x // 8
+            s.a[:, x] += ((slat_id * 17) % 13) - 6
+    return s
 
 
 def blank():

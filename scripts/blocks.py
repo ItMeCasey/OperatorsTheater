@@ -858,7 +858,7 @@ def build():
         for v in range(variants):
             key = name if v == 0 else f"{name}_{v}"
             image = maker(f"{name}{v}").image()
-            textures[key] = image if name in ("pine_needles", "bush", "hedge", "autumn_leaves", "green_leaves") else image.convert("RGB")
+            textures[key] = image if name in ("pine_needles", "bush", "hedge", "autumn_leaves", "green_leaves", "lush_leaves", "maple_leaves", "lush_hedge") else image.convert("RGB")
             out[key] = {"parent": "minecraft:block/cube_all", "textures": {"all": m(key)}}
             models.append({"model": m(key), "weight": 3 if v == 0 else 1} if variants > 1 else {"model": m(key)})
         states[name] = {"variants": {"": models}}
@@ -1066,8 +1066,8 @@ def plants():
     items["ivy"] = m("ivy_item")
 
 
-SLABS = ["stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "steel_plate", "roof_felt", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock", "cobbled_street", "asphalt", "cracked_asphalt", "dead_turf", "packed_dirt", "tent_canvas"]
-STAIRS = ["tent_canvas", "stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock"]
+SLABS = ["stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "steel_plate", "roof_felt", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock", "cobbled_street", "asphalt", "cracked_asphalt", "dead_turf", "packed_dirt", "tent_canvas", "granite_paver", "limestone_curb", "architectural_white", "limestone_panel", "charcoal_cladding", "timber_slats"]
+STAIRS = ["tent_canvas", "stained_concrete", "factory_brick", "corrugated_metal", "rusted_corrugated_metal", "roof_tiles", "weathered_planks", "town_stone", "cliff_rock", "granite_paver", "limestone_curb"]
 NAMES = {"ibc_tote": "Fluid Tote", "dirty_ibc_tote": "Dirty Fluid Tote", "tanker_wreck": "Fuel Tanker", "railway_track": "Railway Track", "fallen_drum": "Fallen Drum", "tube_light": "Tube Light"}
 
 
@@ -1122,9 +1122,9 @@ def main():
             if name in rounds.RINGS:
                 pool["conditions"].append({"condition": "minecraft:block_state_property", "block": f"ot:{name}", "properties": {"facing": "north", "part": str(rounds.RINGS[name][0] * 10 - 10)}})
             write(DATA / f"ot/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
-        soft = {"scorched_earth", "packed_dirt", "dead_turf", "ballast", "shingle", "mud"}
+        soft = {"scorched_earth", "packed_dirt", "dead_turf", "ornamental_grass", "ballast", "shingle", "mud"}
         axe = {n for n in states if any(k in n for k in ("wood", "pallet", "office", "dead_log", "dead_branch", "cable_reel", "crate", "planks", "timber", "plank"))} | {"bunk_bed", "park_bench", "dining_table", "coffee_table", "kitchen_counter", "kitchen_sink", "television", "dresser", "bookcase", "wardrobe"}
-        plant = set(surfaces.PLANTS) | {"ivy", "pine_needles", "sandbags", "bush", "hedge", "autumn_leaves", "green_leaves", "fallen_leaves", "camo_net", "tent_canvas", "tent_canvas_slab", "tent_canvas_stairs"}
+        plant = set(surfaces.PLANTS) | {"ivy", "pine_needles", "sandbags", "bush", "hedge", "autumn_leaves", "green_leaves", "lush_leaves", "maple_leaves", "lush_hedge", "fallen_leaves", "camo_net", "tent_canvas", "tent_canvas_slab", "tent_canvas_stairs"}
         tag = lambda path, names: write(DATA / f"minecraft/tags/block/{path}.json", {"values": [f"ot:{n}" for n in sorted(names)]})
         tag("mineable/shovel", soft)
         tag("mineable/axe", axe)

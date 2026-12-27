@@ -19,8 +19,8 @@ from parts import BLUE, BRICK, CONCRETE, DATA, EARTH, PAINT, ROOT, SHEET, WHITE,
 RIM = 11
 M = RIM * 16
 LOW, HIGH = 48, 176
-ROAD = {"asphalt", "cracked_asphalt", "cobbled_street"}
-GROUND = EARTH | set(parts.PAVED_SLAB) | {"water", "cracked_concrete", "mossy_concrete", "oily_concrete"}
+ROAD = {"asphalt", "cracked_asphalt", "dark_asphalt", "cobbled_street"}
+GROUND = EARTH | set(parts.PAVED_SLAB) | {"water", "cracked_concrete", "mossy_concrete", "oily_concrete", "granite_paver", "limestone_curb", "ornamental_grass"}
 OCHRE, ROSE = [("ochre_plaster", 0), ("factory_brick", .06)], [("rose_plaster", 0), ("factory_brick", .06)]
 
 # trees, houses, halls, blocks of flats, chimneys, water towers, ships; how high the hills get, whether they rise from the map on

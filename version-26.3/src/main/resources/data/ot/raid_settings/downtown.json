@@ -243,18 +243,18 @@
   "locks": [
     {
       "at": [
-        381,
+        386,
         65,
-        207
+        209
       ],
       "key": "ot:key_downtown_vault",
       "chance": 0.5
     },
     {
       "at": [
-        227,
+        289,
         54,
-        253
+        263
       ],
       "key": "ot:key_downtown_store",
       "chance": 0.5
