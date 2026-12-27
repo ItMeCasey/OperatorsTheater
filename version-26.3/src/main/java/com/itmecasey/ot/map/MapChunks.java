@@ -26,8 +26,31 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Packs a chunk for a map file and lays it down again somewhere else. Positions in the file count from the corner of the map. */
-final class MapChunks {
+public final class MapChunks {
+    private static final java.util.Map<String, String> LEGACY_BLOCKS = java.util.Map.of(
+        "ot:rusted_plate_conex_door", "ot:gray_conex_door",
+        "ot:shelf", "ot:metal_shelf",
+        "ot:cash_register", "ot:reception_counter"
+    );
+
     private MapChunks() {
+    }
+
+    /** Rewrites removed/renamed block IDs in a chunk section's palette tag before parsing. */
+    public static net.minecraft.nbt.Tag remapLegacyBlocks(net.minecraft.nbt.Tag blocks) {
+        if (blocks instanceof CompoundTag tag) {
+            tag.getListOrEmpty("palette").compoundStream().forEach(entry -> {
+                String name = entry.getStringOr("Name", "");
+                String replacement = LEGACY_BLOCKS.get(name);
+                if (replacement != null) {
+                    entry.putString("Name", replacement);
+                    if (replacement.equals("ot:gray_conex_door")) {
+                        entry.remove("Properties");
+                    }
+                }
+            });
+        }
+        return blocks;
     }
 
     /** Blocks, biomes, block entities and entities of a loaded chunk, or null when there is nothing in it. */
@@ -85,7 +108,7 @@ final class MapChunks {
             int index = chunk.getSectionIndexFromSectionY(section.getIntOr("y", 0));
             if (index >= 0 && index < sections.length) {
                 sections[index] = new LevelChunkSection(
-                    containers.blockStatesContainerCodec().parse(NbtOps.INSTANCE, section.get("blocks")).getOrThrow(IOException::new),
+                    containers.blockStatesContainerCodec().parse(NbtOps.INSTANCE, remapLegacyBlocks(section.get("blocks"))).getOrThrow(IOException::new),
                     containers.biomeContainerCodec().parse(NbtOps.INSTANCE, section.get("biomes")).getOrThrow(IOException::new));
             }
         }

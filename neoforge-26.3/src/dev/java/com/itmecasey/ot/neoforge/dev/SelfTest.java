@@ -234,6 +234,7 @@ public final class SelfTest {
                 CompoundTag all = NbtIo.readCompressed(new ByteArrayInputStream(packed), NbtAccounter.unlimitedHeap());
                 for (CompoundTag section : all.getListOrEmpty("sections").compoundStream().toList()) {
                     CompoundTag tag = section.getCompoundOrEmpty("blocks");
+                    com.itmecasey.ot.map.MapChunks.remapLegacyBlocks(tag);
                     blocks.parse(NbtOps.INSTANCE, tag).error().ifPresent(error -> problems.add(error.message()));
                     tag.getListOrEmpty("palette").compoundStream().forEach(entry -> state(entry, problems));
                 }
