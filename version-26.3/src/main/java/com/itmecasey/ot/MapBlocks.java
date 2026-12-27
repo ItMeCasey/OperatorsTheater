@@ -392,6 +392,32 @@ public final class MapBlocks {
         prop("potted_monstera", Block.box(3, 0, 3, 13, 13, 13), MapBlocks::stone);
         prop("potted_ficus_tree", Block.box(3, 0, 3, 13, 16, 13), MapBlocks::stone);
         prop("potted_snake_plant", Block.box(4, 0, 4, 12, 14, 12), MapBlocks::stone);
+
+        // Tier 7 - Sleek Modern Street, Metro, Office & Tactical (24)
+        prop("ev_charger_station", Block.box(4, 0, 4, 12, 15, 12), MapBlocks::metal);
+        prop("escooter_dock", Block.box(1, 0, 5, 15, 10, 11), MapBlocks::metal);
+        prop("outdoor_heater", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        prop("menu_aframe", Block.box(3, 0, 4, 13, 14, 12), MapBlocks::metal);
+        prop("rooftop_skylight_unit", Block.box(1, 0, 1, 15, 7, 15), MapBlocks::metal);
+        prop("flagpole_banner", Block.box(2, 0, 6, 14, 16, 10), MapBlocks::metal);
+        prop("dumpster_compactor", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::metal);
+        prop("digital_arrival_sign", Block.box(1, 6, 6, 15, 16, 10), MapBlocks::metal);
+        prop("fare_validator_post", Block.box(5, 0, 5, 11, 15, 11), MapBlocks::metal);
+        prop("hand_sanitizer_stand", Block.box(5, 0, 5, 11, 15, 11), MapBlocks::metal);
+        prop("laptop_open", Block.box(2, 0, 3, 14, 8, 13), MapBlocks::metal);
+        prop("lcd_monitor", Block.box(1, 0, 6, 15, 11, 11), MapBlocks::metal);
+        prop("desktop_tower_modern", Block.box(4, 0, 3, 12, 13, 13), MapBlocks::metal);
+        prop("printer_copier", Block.box(2, 0, 3, 14, 13, 13), MapBlocks::metal);
+        prop("router_wifi_wall", Block.box(4, 4, 11, 12, 12, 15), MapBlocks::metal);
+        prop("smart_speaker_hub", Block.box(5, 0, 5, 11, 6, 11), MapBlocks::soft);
+        prop("mini_fridge_glass", Block.box(3, 0, 3, 13, 13, 13), MapBlocks::metal);
+        prop("sink_modern_vanity", Block.box(1, 5, 4, 15, 16, 15), MapBlocks::stone);
+        prop("trash_can_pedal", Block.box(4, 0, 4, 12, 12, 12), MapBlocks::metal);
+        prop("coat_rack_modern", Block.box(3, 0, 3, 13, 15, 13), MapBlocks::metal);
+        prop("hard_case_pelican", Block.box(1, 0, 3, 15, 5, 13), MapBlocks::metal);
+        prop("drone_crate", Block.box(2, 0, 3, 14, 9, 13), MapBlocks::metal);
+        prop("portable_light_tower", Block.box(2, 0, 2, 14, 15, 14), MapBlocks::metal);
+        prop("tactical_map_table", Block.box(1, 0, 2, 15, 11, 14), MapBlocks::metal);
     }
 
     private static void add(String name, Function<Properties, Block> maker) {

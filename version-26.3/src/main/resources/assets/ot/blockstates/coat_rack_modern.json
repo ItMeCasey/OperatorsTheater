@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/coat_rack_modern"},"facing=east":{"model":"ot:block/coat_rack_modern","y":90},"facing=south":{"model":"ot:block/coat_rack_modern","y":180},"facing=west":{"model":"ot:block/coat_rack_modern","y":270}}}

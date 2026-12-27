@@ -1,0 +1,40 @@
+# OperatorsTheater OBJ material library for tactical_map_table
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl screen_tactical_map
+Ka 0.150 0.150 0.150
+Kd 0.140 0.340 0.420
+Ks 0.760 0.860 0.920
+Ns 88.0
+Ke 0.120 0.420 0.520
+d 1.0
+illum 2
+map_Kd #screen_tactical_map
+
+newmtl glow_cyan
+Ka 0.150 0.150 0.150
+Kd 0.240 0.900 1.000
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.160 0.780 0.960
+d 1.0
+illum 2
+map_Kd #glow_cyan
+

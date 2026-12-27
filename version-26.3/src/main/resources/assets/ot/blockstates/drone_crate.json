@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/drone_crate"},"facing=east":{"model":"ot:block/drone_crate","y":90},"facing=south":{"model":"ot:block/drone_crate","y":180},"facing=west":{"model":"ot:block/drone_crate","y":270}}}

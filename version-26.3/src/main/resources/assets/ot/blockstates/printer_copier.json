@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/printer_copier"},"facing=east":{"model":"ot:block/printer_copier","y":90},"facing=south":{"model":"ot:block/printer_copier","y":180},"facing=west":{"model":"ot:block/printer_copier","y":270}}}

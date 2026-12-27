@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for rooftop_skylight_unit
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl glass_tint
+Ka 0.150 0.150 0.150
+Kd 0.280 0.440 0.520
+Ks 0.880 0.920 0.960
+Ns 100.0
+d 1.0
+illum 2
+map_Kd #glass_tint
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+

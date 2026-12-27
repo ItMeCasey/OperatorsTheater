@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/hand_sanitizer_stand"},"facing=east":{"model":"ot:block/hand_sanitizer_stand","y":90},"facing=south":{"model":"ot:block/hand_sanitizer_stand","y":180},"facing=west":{"model":"ot:block/hand_sanitizer_stand","y":270}}}

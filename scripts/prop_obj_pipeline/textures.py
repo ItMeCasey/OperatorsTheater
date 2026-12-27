@@ -355,6 +355,24 @@ MATERIALS = {
     "water_blue": dict(tex="prop_water_blue", kd=(0.38, 0.68, 0.90), ks=(0.90, 0.94, 0.98), ns=108.0),
     "bus_sign": dict(tex="prop_bus_sign", kd=(0.22, 0.44, 0.76), ks=(0.36, 0.40, 0.44), ns=40.0),
     "crosswalk_face": dict(tex="prop_crosswalk_face", kd=(0.18, 0.20, 0.22), ks=(0.34, 0.36, 0.38), ns=38.0),
+    # --- Tier 7 sleek modern palette ---
+    "aluminum_anodized": dict(tex="prop_aluminum_anodized", kd=(0.82, 0.84, 0.87), ks=(0.86, 0.89, 0.92), ns=90.0),
+    "charcoal_matte": dict(tex="prop_charcoal_matte", kd=(0.16, 0.17, 0.19), ks=(0.14, 0.15, 0.16), ns=16.0),
+    "white_matte": dict(tex="prop_white_matte", kd=(0.93, 0.94, 0.95), ks=(0.22, 0.22, 0.24), ns=22.0),
+    "glow_cyan": dict(tex="prop_glow_cyan", kd=(0.24, 0.90, 1.0), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.16, 0.78, 0.96)),
+    "screen_ev_ui": dict(tex="prop_screen_ev_ui", kd=(0.20, 0.62, 0.78), ks=(0.80, 0.88, 0.94), ns=88.0, ke=(0.12, 0.48, 0.64)),
+    "screen_arrival_led": dict(tex="prop_screen_arrival_led", kd=(0.14, 0.16, 0.18), ks=(0.70, 0.74, 0.78), ns=72.0, ke=(0.32, 0.28, 0.14)),
+    "screen_cafe_menu": dict(tex="prop_screen_cafe_menu", kd=(0.14, 0.15, 0.16), ks=(0.12, 0.12, 0.14), ns=14.0),
+    "screen_laptop_ui": dict(tex="prop_screen_laptop_ui", kd=(0.76, 0.86, 0.94), ks=(0.82, 0.88, 0.94), ns=92.0, ke=(0.42, 0.56, 0.70)),
+    "screen_lcd_ui": dict(tex="prop_screen_lcd_ui", kd=(0.22, 0.34, 0.44), ks=(0.82, 0.88, 0.94), ns=90.0, ke=(0.16, 0.28, 0.38)),
+    "screen_printer_ui": dict(tex="prop_screen_printer_ui", kd=(0.36, 0.64, 0.78), ks=(0.76, 0.82, 0.88), ns=82.0, ke=(0.18, 0.38, 0.52)),
+    "screen_tactical_map": dict(tex="prop_screen_tactical_map", kd=(0.14, 0.34, 0.42), ks=(0.76, 0.86, 0.92), ns=88.0, ke=(0.12, 0.42, 0.52)),
+    "cooler_interior": dict(tex="prop_cooler_interior", kd=(0.74, 0.86, 0.92), ks=(0.86, 0.92, 0.96), ns=96.0, ke=(0.26, 0.36, 0.44)),
+    "banner_modern": dict(tex="prop_banner_modern", kd=(0.18, 0.26, 0.38), ks=(0.14, 0.16, 0.18), ns=14.0),
+    "pelican_od": dict(tex="prop_pelican_od", kd=(0.24, 0.27, 0.22), ks=(0.18, 0.19, 0.17), ns=18.0),
+    "drone_case_face": dict(tex="prop_drone_case_face", kd=(0.22, 0.24, 0.27), ks=(0.22, 0.23, 0.25), ns=22.0),
+    "fabric_light_gray": dict(tex="prop_fabric_light_gray", kd=(0.72, 0.74, 0.77), ks=(0.06, 0.06, 0.07), ns=8.0),
+    "keyboard_modern": dict(tex="prop_keyboard_modern", kd=(0.68, 0.71, 0.75), ks=(0.48, 0.50, 0.54), ns=52.0),
 }
 
 
@@ -454,6 +472,24 @@ def generate_all_textures(tex_dir):
     _solid_noise(p("prop_water_blue"), (96, 174, 232), spread=16, size=128, seed=126)
     _bus_sign_tex(p("prop_bus_sign"))
     _crosswalk_face_tex(p("prop_crosswalk_face"))
+    # --- Tier 7 sleek modern textures ---
+    _solid_noise(p("prop_aluminum_anodized"), (204, 210, 218), spread=8, size=256, seed=201, brushed=True)
+    _solid_noise(p("prop_charcoal_matte"), (38, 41, 46), spread=5, size=256, seed=202)
+    _solid_noise(p("prop_white_matte"), (236, 238, 241), spread=4, size=128, seed=203)
+    _emissive_glow(p("prop_glow_cyan"), (152, 248, 255), (26, 168, 214))
+    _screen_ev_ui_tex(p("prop_screen_ev_ui"))
+    _screen_arrival_led_tex(p("prop_screen_arrival_led"))
+    _screen_cafe_menu_tex(p("prop_screen_cafe_menu"))
+    _screen_laptop_ui_tex(p("prop_screen_laptop_ui"))
+    _screen_lcd_ui_tex(p("prop_screen_lcd_ui"))
+    _screen_printer_ui_tex(p("prop_screen_printer_ui"))
+    _screen_tactical_map_tex(p("prop_screen_tactical_map"))
+    _cooler_interior_tex(p("prop_cooler_interior"))
+    _banner_modern_tex(p("prop_banner_modern"))
+    _solid_noise(p("prop_pelican_od"), (62, 69, 55), spread=8, size=256, seed=204, pebble=True)
+    _drone_case_face_tex(p("prop_drone_case_face"))
+    _solid_noise(p("prop_fabric_light_gray"), (182, 186, 192), spread=12, size=128, seed=205, pebble=True)
+    _keyboard_modern_tex(p("prop_keyboard_modern"))
 
 
 def _marble_tex(path, size=256):
@@ -598,4 +634,181 @@ def _crosswalk_face_tex(path, size=128):
     draw.line([62, 52, 86, 64], fill=(246, 250, 255), width=7)
     draw.line([62, 78, 44, 106], fill=(246, 250, 255), width=8)
     draw.line([62, 78, 84, 106], fill=(246, 250, 255), width=8)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_ev_ui_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (12, 20, 28))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([10, 10, size - 11, 38], fill=(22, 36, 48))
+    draw.ellipse([20, 18, 34, 32], fill=(56, 232, 148))
+    draw.rectangle([44, 20, 134, 30], fill=(168, 238, 255))
+    # Charge arc ring
+    draw.ellipse([66, 56, 190, 180], outline=(36, 58, 74), width=14)
+    draw.arc([66, 56, 190, 180], start=-90, end=195, fill=(46, 224, 248), width=14)
+    # Center bolt bar
+    draw.polygon([(134, 86), (112, 122), (128, 122), (120, 152), (146, 114), (130, 114)], fill=(120, 248, 255))
+    # Status bar
+    draw.rounded_rectangle([32, 200, size - 32, 226], radius=6, fill=(28, 44, 58))
+    draw.rounded_rectangle([36, 204, 182, 222], radius=4, fill=(56, 232, 148))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_arrival_led_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (14, 16, 20))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([6, 6, size - 7, 46], fill=(24, 30, 38))
+    draw.rectangle([18, 20, 126, 32], fill=(64, 212, 248))
+    draw.rectangle([188, 20, 236, 32], fill=(248, 186, 48))
+    rows = [(68, (252, 188, 48), 160), (118, (64, 216, 248), 132), (168, (252, 188, 48), 148), (212, (64, 216, 248), 118)]
+    for y, col, w in rows:
+        draw.rectangle([14, y - 6, 42, y + 18], fill=col)
+        draw.rectangle([54, y, 54 + w, y + 12], fill=col)
+        draw.rectangle([208, y, 240, y + 12], fill=(255, 226, 124))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_cafe_menu_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (24, 26, 28))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([12, 12, size - 13, size - 13], outline=(218, 222, 226), width=3)
+    draw.rectangle([56, 28, 200, 44], fill=(242, 244, 246))
+    draw.line([48, 56, 208, 56], fill=(214, 168, 72), width=3)
+    for r in range(5):
+        y = 78 + r * 30
+        draw.rectangle([30, y, 152 - (r % 2) * 26, y + 10], fill=(224, 226, 228))
+        draw.rectangle([196, y, 224, y + 10], fill=(214, 168, 72))
+    draw.rounded_rectangle([72, 224, 184, 236], radius=3, fill=(84, 198, 178))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_laptop_ui_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (34, 88, 152))
+    y_g, x_g = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    r = np.clip(28 + x_g * 74 + (1.0 - y_g) * 58, 0, 255)
+    g = np.clip(78 + x_g * 92 + (1.0 - y_g) * 62, 0, 255)
+    b = np.clip(142 + (1.0 - y_g) * 86, 0, 255)
+    arr = np.stack([r, g, b], axis=-1)
+    img = Image.fromarray(arr.astype(np.uint8))
+    draw = ImageDraw.Draw(img)
+    # Top bar
+    draw.rectangle([0, 0, size, 16], fill=(228, 234, 242))
+    # Floating bright window
+    draw.rounded_rectangle([26, 32, 230, 196], radius=8, fill=(244, 247, 251), outline=(188, 198, 212), width=2)
+    draw.rectangle([26, 32, 230, 52], fill=(228, 234, 242))
+    draw.ellipse([36, 39, 44, 47], fill=(238, 92, 82))
+    draw.ellipse([50, 39, 58, 47], fill=(244, 188, 64))
+    draw.ellipse([64, 39, 72, 47], fill=(74, 202, 98))
+    draw.rectangle([42, 68, 128, 122], fill=(64, 168, 232))
+    draw.rectangle([140, 68, 214, 84], fill=(182, 194, 208))
+    draw.rectangle([140, 96, 200, 108], fill=(204, 214, 226))
+    draw.rectangle([42, 138, 214, 152], fill=(214, 222, 232))
+    draw.rectangle([42, 162, 174, 176], fill=(214, 222, 232))
+    # Bottom dock
+    draw.rounded_rectangle([54, 218, 202, 244], radius=8, fill=(214, 224, 236))
+    for i, c in enumerate([(58, 148, 236), (62, 198, 118), (242, 164, 52), (168, 98, 224), (228, 78, 86)]):
+        draw.rounded_rectangle([66 + i * 26, 224, 84 + i * 26, 238], radius=4, fill=c)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_lcd_ui_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (22, 28, 36))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, 56, size], fill=(16, 20, 26))
+    draw.rectangle([0, 0, size, 22], fill=(28, 36, 46))
+    draw.rectangle([12, 34, 44, 44], fill=(64, 208, 244))
+    for i in range(5):
+        draw.rectangle([12, 58 + i * 22, 42, 66 + i * 22], fill=(84, 98, 116))
+    # Clean code / analytics panels
+    draw.rounded_rectangle([68, 34, 242, 126], radius=6, fill=(30, 40, 52))
+    for i, (w, c) in enumerate([(92, (82, 212, 248)), (134, (142, 224, 162)), (110, (242, 192, 92)), (146, (162, 184, 214))]):
+        draw.rectangle([82, 48 + i * 18, 82 + w, 56 + i * 18], fill=c)
+    draw.rounded_rectangle([68, 140, 242, 236], radius=6, fill=(30, 40, 52))
+    for i, h in enumerate([26, 48, 34, 66, 54, 72]):
+        x = 84 + i * 24
+        draw.rectangle([x, 222 - h, x + 14, 222], fill=(48, 196, 232) if i % 2 == 0 else (72, 224, 152))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_printer_ui_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (22, 30, 40))
+    draw = ImageDraw.Draw(img)
+    tiles = [(12, 16, 58, 56, (44, 168, 224)), (70, 16, 116, 56, (56, 192, 134)),
+             (12, 68, 58, 108, (232, 168, 48)), (70, 68, 116, 108, (96, 114, 134))]
+    for x0, y0, x1, y1, c in tiles:
+        draw.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=c)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_tactical_map_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (12, 24, 32))
+    draw = ImageDraw.Draw(img)
+    # Subtle grid
+    for i in range(0, size, 32):
+        draw.line([(i, 0), (i, size)], fill=(22, 48, 62), width=1)
+        draw.line([(0, i), (size, i)], fill=(22, 48, 62), width=1)
+    # Stylized buildings / blocks
+    for rect in [(36, 42, 86, 84), (108, 38, 164, 72), (184, 54, 228, 112), (48, 128, 112, 174), (146, 148, 218, 206)]:
+        draw.rectangle(rect, fill=(22, 46, 58), outline=(44, 148, 176), width=2)
+    # Road / vector paths
+    draw.line([(0, 106), (256, 106)], fill=(62, 212, 238), width=4)
+    draw.line([(128, 0), (128, 256)], fill=(62, 212, 238), width=3)
+    draw.line([(48, 198), (128, 126), (196, 126)], fill=(248, 184, 52), width=4)
+    # Objective markers & radar ring
+    draw.ellipse([78, 76, 178, 176], outline=(46, 218, 242), width=2)
+    for px, py, col in [(64, 62, (64, 238, 142)), (128, 126, (252, 184, 48)), (204, 82, (244, 78, 72))]:
+        draw.ellipse([px - 8, py - 8, px + 8, py + 8], fill=col, outline=(230, 250, 255), width=2)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _cooler_interior_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (198, 226, 238))
+    draw = ImageDraw.Draw(img)
+    rows = [(14, 72), (90, 148), (166, 224)]
+    cols = [(44, 168, 224), (58, 192, 108), (224, 62, 56), (242, 176, 48), (236, 240, 244)]
+    for ri, (y0, y1) in enumerate(rows):
+        draw.rectangle([10, y1, size - 10, y1 + 8], fill=(82, 92, 104))
+        for ci in range(5):
+            x0 = 20 + ci * 44
+            c = cols[(ci + ri * 2) % len(cols)]
+            draw.rounded_rectangle([x0, y0 + 10, x0 + 30, y1], radius=5, fill=c, outline=(46, 54, 64), width=2)
+            draw.rectangle([x0 + 4, y0 + 22, x0 + 26, y0 + 34], fill=(242, 246, 250))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _banner_modern_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (28, 42, 62))
+    draw = ImageDraw.Draw(img)
+    draw.polygon([(0, 140), (256, 48), (256, 98), (0, 190)], fill=(44, 198, 224))
+    draw.polygon([(0, 192), (256, 100), (256, 124), (0, 216)], fill=(238, 178, 48))
+    draw.rectangle([28, 36, 196, 52], fill=(238, 242, 248))
+    draw.rectangle([28, 66, 142, 78], fill=(176, 194, 214))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _drone_case_face_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (44, 48, 54))
+    draw = ImageDraw.Draw(img)
+    for y in range(28, size - 20, 44):
+        draw.rectangle([16, y, size - 16, y + 12], fill=(32, 35, 40))
+    draw.rectangle([20, 20, 96, 36], fill=(236, 178, 42))
+    draw.rectangle([176, 200, 236, 234], outline=(236, 178, 42), width=4)
+    draw.line([186, 217, 226, 217], fill=(236, 178, 42), width=4)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _keyboard_modern_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (192, 196, 202))
+    draw = ImageDraw.Draw(img)
+    # Recessed dark chiclet keyboard area
+    draw.rounded_rectangle([18, 20, size - 18, 148], radius=6, fill=(36, 38, 42))
+    for r in range(5):
+        y0 = 28 + r * 23
+        cols = 13 if r < 4 else 8
+        kw = (size - 48) / cols
+        for c in range(cols):
+            x0 = 24 + c * kw
+            draw.rounded_rectangle([x0 + 2, y0, x0 + kw - 3, y0 + 18], radius=2, fill=(52, 55, 62))
+    # Centered glass trackpad
+    draw.rounded_rectangle([76, 162, 180, 238], radius=6, fill=(168, 172, 178), outline=(142, 146, 152), width=2)
     _save_rgb(np.asarray(img, dtype=np.float32), path)

@@ -1,0 +1,40 @@
+# OperatorsTheater OBJ material library for escooter_dock
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl glow_cyan
+Ka 0.150 0.150 0.150
+Kd 0.240 0.900 1.000
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.160 0.780 0.960
+d 1.0
+illum 2
+map_Kd #glow_cyan
+
+newmtl glow_green
+Ka 0.150 0.150 0.150
+Kd 0.260 0.960 0.440
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.180 0.880 0.360
+d 1.0
+illum 2
+map_Kd #glow_green
+

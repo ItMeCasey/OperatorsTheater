@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/printer_copier.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_white_matte",
+    "white_matte": "ot:block/prop_obj/prop_white_matte",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "screen_printer_ui": "ot:block/prop_obj/prop_screen_printer_ui"
+  }
+}

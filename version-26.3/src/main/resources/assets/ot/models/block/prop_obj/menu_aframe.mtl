@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for menu_aframe
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl screen_cafe_menu
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.120 0.120 0.140
+Ns 14.0
+d 1.0
+illum 2
+map_Kd #screen_cafe_menu
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+

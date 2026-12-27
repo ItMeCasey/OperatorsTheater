@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/lcd_monitor.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_aluminum_anodized",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "screen_lcd_ui": "ot:block/prop_obj/prop_screen_lcd_ui",
+    "glow_cyan": "ot:block/prop_obj/prop_glow_cyan"
+  }
+}

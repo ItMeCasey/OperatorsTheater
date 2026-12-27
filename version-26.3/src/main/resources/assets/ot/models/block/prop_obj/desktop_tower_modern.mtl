@@ -1,0 +1,48 @@
+# OperatorsTheater OBJ material library for desktop_tower_modern
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl glow_cyan
+Ka 0.150 0.150 0.150
+Kd 0.240 0.900 1.000
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.160 0.780 0.960
+d 1.0
+illum 2
+map_Kd #glow_cyan
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl glass_tint
+Ka 0.150 0.150 0.150
+Kd 0.280 0.440 0.520
+Ks 0.880 0.920 0.960
+Ns 100.0
+d 1.0
+illum 2
+map_Kd #glass_tint
+

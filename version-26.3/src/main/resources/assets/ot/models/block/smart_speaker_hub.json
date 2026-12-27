@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/smart_speaker_hub.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_charcoal_matte",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "fabric_light_gray": "ot:block/prop_obj/prop_fabric_light_gray",
+    "white_matte": "ot:block/prop_obj/prop_white_matte",
+    "glow_cyan": "ot:block/prop_obj/prop_glow_cyan"
+  }
+}

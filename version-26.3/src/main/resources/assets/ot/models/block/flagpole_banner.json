@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/flagpole_banner.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_charcoal_matte",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "banner_modern": "ot:block/prop_obj/prop_banner_modern"
+  }
+}

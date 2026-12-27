@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/router_wifi_wall.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_aluminum_anodized",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "white_matte": "ot:block/prop_obj/prop_white_matte",
+    "glow_cyan": "ot:block/prop_obj/prop_glow_cyan"
+  }
+}

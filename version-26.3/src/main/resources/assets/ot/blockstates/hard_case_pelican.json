@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/hard_case_pelican"},"facing=east":{"model":"ot:block/hard_case_pelican","y":90},"facing=south":{"model":"ot:block/hard_case_pelican","y":180},"facing=west":{"model":"ot:block/hard_case_pelican","y":270}}}

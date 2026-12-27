@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/digital_arrival_sign"},"facing=east":{"model":"ot:block/digital_arrival_sign","y":90},"facing=south":{"model":"ot:block/digital_arrival_sign","y":180},"facing=west":{"model":"ot:block/digital_arrival_sign","y":270}}}

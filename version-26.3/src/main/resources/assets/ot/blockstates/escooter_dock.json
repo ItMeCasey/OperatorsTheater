@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/escooter_dock"},"facing=east":{"model":"ot:block/escooter_dock","y":90},"facing=south":{"model":"ot:block/escooter_dock","y":180},"facing=west":{"model":"ot:block/escooter_dock","y":270}}}

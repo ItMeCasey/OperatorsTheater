@@ -1,0 +1,39 @@
+# OperatorsTheater OBJ material library for laptop_open
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl keyboard_modern
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.750
+Ks 0.480 0.500 0.540
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #keyboard_modern
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl screen_laptop_ui
+Ka 0.150 0.150 0.150
+Kd 0.760 0.860 0.940
+Ks 0.820 0.880 0.940
+Ns 92.0
+Ke 0.420 0.560 0.700
+d 1.0
+illum 2
+map_Kd #screen_laptop_ui
+

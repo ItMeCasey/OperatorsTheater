@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/mini_fridge_glass.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_rubber",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "cooler_interior": "ot:block/prop_obj/prop_cooler_interior",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized"
+  }
+}

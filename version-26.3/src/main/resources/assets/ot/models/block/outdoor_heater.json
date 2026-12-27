@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/outdoor_heater.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_charcoal_matte",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "ember": "ot:block/prop_obj/prop_ember",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark"
+  }
+}

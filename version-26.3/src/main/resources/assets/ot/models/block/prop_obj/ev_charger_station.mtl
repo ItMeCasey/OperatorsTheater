@@ -1,0 +1,76 @@
+# OperatorsTheater OBJ material library for ev_charger_station
+
+newmtl concrete_dark
+Ka 0.150 0.150 0.150
+Kd 0.460 0.470 0.460
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #concrete_dark
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl white_matte
+Ka 0.150 0.150 0.150
+Kd 0.930 0.940 0.950
+Ks 0.220 0.220 0.240
+Ns 22.0
+d 1.0
+illum 2
+map_Kd #white_matte
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl glow_cyan
+Ka 0.150 0.150 0.150
+Kd 0.240 0.900 1.000
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.160 0.780 0.960
+d 1.0
+illum 2
+map_Kd #glow_cyan
+
+newmtl screen_ev_ui
+Ka 0.150 0.150 0.150
+Kd 0.200 0.620 0.780
+Ks 0.800 0.880 0.940
+Ns 88.0
+Ke 0.120 0.480 0.640
+d 1.0
+illum 2
+map_Kd #screen_ev_ui
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl cable
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.180
+Ks 0.240 0.240 0.260
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #cable
+

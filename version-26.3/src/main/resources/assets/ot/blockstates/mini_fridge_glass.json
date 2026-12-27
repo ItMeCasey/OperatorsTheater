@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/mini_fridge_glass"},"facing=east":{"model":"ot:block/mini_fridge_glass","y":90},"facing=south":{"model":"ot:block/mini_fridge_glass","y":180},"facing=west":{"model":"ot:block/mini_fridge_glass","y":270}}}

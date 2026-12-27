@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for hard_case_pelican
+
+newmtl pelican_od
+Ka 0.150 0.150 0.150
+Kd 0.240 0.270 0.220
+Ks 0.180 0.190 0.170
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #pelican_od
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+

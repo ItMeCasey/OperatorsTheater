@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/router_wifi_wall"},"facing=east":{"model":"ot:block/router_wifi_wall","y":90},"facing=south":{"model":"ot:block/router_wifi_wall","y":180},"facing=west":{"model":"ot:block/router_wifi_wall","y":270}}}

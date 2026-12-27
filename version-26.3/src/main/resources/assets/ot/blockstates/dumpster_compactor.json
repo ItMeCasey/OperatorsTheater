@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/dumpster_compactor"},"facing=east":{"model":"ot:block/dumpster_compactor","y":90},"facing=south":{"model":"ot:block/dumpster_compactor","y":180},"facing=west":{"model":"ot:block/dumpster_compactor","y":270}}}

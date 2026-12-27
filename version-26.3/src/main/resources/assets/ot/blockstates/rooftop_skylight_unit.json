@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/rooftop_skylight_unit"},"facing=east":{"model":"ot:block/rooftop_skylight_unit","y":90},"facing=south":{"model":"ot:block/rooftop_skylight_unit","y":180},"facing=west":{"model":"ot:block/rooftop_skylight_unit","y":270}}}

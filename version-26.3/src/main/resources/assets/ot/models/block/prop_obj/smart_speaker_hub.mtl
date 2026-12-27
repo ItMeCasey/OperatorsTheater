@@ -1,0 +1,39 @@
+# OperatorsTheater OBJ material library for smart_speaker_hub
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl fabric_light_gray
+Ka 0.150 0.150 0.150
+Kd 0.720 0.740 0.770
+Ks 0.060 0.060 0.070
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #fabric_light_gray
+
+newmtl white_matte
+Ka 0.150 0.150 0.150
+Kd 0.930 0.940 0.950
+Ks 0.220 0.220 0.240
+Ns 22.0
+d 1.0
+illum 2
+map_Kd #white_matte
+
+newmtl glow_cyan
+Ka 0.150 0.150 0.150
+Kd 0.240 0.900 1.000
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.160 0.780 0.960
+d 1.0
+illum 2
+map_Kd #glow_cyan
+

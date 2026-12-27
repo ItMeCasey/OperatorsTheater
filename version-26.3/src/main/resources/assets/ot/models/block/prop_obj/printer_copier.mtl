@@ -1,0 +1,48 @@
+# OperatorsTheater OBJ material library for printer_copier
+
+newmtl white_matte
+Ka 0.150 0.150 0.150
+Kd 0.930 0.940 0.950
+Ks 0.220 0.220 0.240
+Ns 22.0
+d 1.0
+illum 2
+map_Kd #white_matte
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl screen_printer_ui
+Ka 0.150 0.150 0.150
+Kd 0.360 0.640 0.780
+Ks 0.760 0.820 0.880
+Ns 82.0
+Ke 0.180 0.380 0.520
+d 1.0
+illum 2
+map_Kd #screen_printer_ui
+

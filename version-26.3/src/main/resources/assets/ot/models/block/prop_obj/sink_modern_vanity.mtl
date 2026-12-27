@@ -1,0 +1,56 @@
+# OperatorsTheater OBJ material library for sink_modern_vanity
+
+newmtl charcoal_matte
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.190
+Ks 0.140 0.150 0.160
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #charcoal_matte
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl marble
+Ka 0.150 0.150 0.150
+Kd 0.880 0.870 0.840
+Ks 0.640 0.640 0.620
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #marble
+
+newmtl porcelain
+Ka 0.150 0.150 0.150
+Kd 0.940 0.950 0.960
+Ks 0.820 0.840 0.860
+Ns 92.0
+d 1.0
+illum 2
+map_Kd #porcelain
+
+newmtl aluminum_anodized
+Ka 0.150 0.150 0.150
+Kd 0.820 0.840 0.870
+Ks 0.860 0.890 0.920
+Ns 90.0
+d 1.0
+illum 2
+map_Kd #aluminum_anodized
+
+newmtl glass_clear
+Ka 0.150 0.150 0.150
+Kd 0.660 0.780 0.840
+Ks 0.920 0.950 0.980
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #glass_clear
+

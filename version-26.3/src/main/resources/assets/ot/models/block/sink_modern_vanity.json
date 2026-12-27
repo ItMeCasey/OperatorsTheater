@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/sink_modern_vanity.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_charcoal_matte",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "marble": "ot:block/prop_obj/prop_marble",
+    "porcelain": "ot:block/prop_obj/prop_porcelain",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "glass_clear": "ot:block/prop_obj/prop_glass_clear"
+  }
+}

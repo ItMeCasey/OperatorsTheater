@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/menu_aframe.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_charcoal_matte",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "screen_cafe_menu": "ot:block/prop_obj/prop_screen_cafe_menu",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized"
+  }
+}

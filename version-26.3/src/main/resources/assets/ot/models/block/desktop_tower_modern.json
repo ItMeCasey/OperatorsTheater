@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/desktop_tower_modern.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_aluminum_anodized",
+    "aluminum_anodized": "ot:block/prop_obj/prop_aluminum_anodized",
+    "charcoal_matte": "ot:block/prop_obj/prop_charcoal_matte",
+    "glow_cyan": "ot:block/prop_obj/prop_glow_cyan",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "glass_tint": "ot:block/prop_obj/prop_glass_tint"
+  }
+}
