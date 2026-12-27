@@ -36,16 +36,19 @@ public final class MapChunks {
     private MapChunks() {
     }
 
-    /** Rewrites removed/renamed block IDs in a chunk section's palette tag before parsing. */
+    /** Rewrites removed/renamed block IDs in a chunk section's palette tag before parsing (supports both 26.x "id" and legacy "Name"). */
     public static net.minecraft.nbt.Tag remapLegacyBlocks(net.minecraft.nbt.Tag blocks) {
         if (blocks instanceof CompoundTag tag) {
             tag.getListOrEmpty("palette").compoundStream().forEach(entry -> {
-                String name = entry.getStringOr("Name", "");
-                String replacement = LEGACY_BLOCKS.get(name);
-                if (replacement != null) {
-                    entry.putString("Name", replacement);
-                    if (replacement.equals("ot:gray_conex_door")) {
-                        entry.remove("Properties");
+                for (String key : List.of("id", "Name")) {
+                    String name = entry.getStringOr(key, "");
+                    String replacement = LEGACY_BLOCKS.get(name);
+                    if (replacement != null) {
+                        entry.putString(key, replacement);
+                        if (replacement.equals("ot:gray_conex_door")) {
+                            entry.remove("properties");
+                            entry.remove("Properties");
+                        }
                     }
                 }
             });
