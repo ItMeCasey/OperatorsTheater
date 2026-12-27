@@ -67,6 +67,7 @@ public final class Raids {
         BarelyCorePayloads.playToServer(LeaveRaid.TYPE, LeaveRaid.CODEC, RaidHost::abandon);
         BarelyCorePayloads.playToClient(MapPayload.TYPE, MapPayload.CODEC, (payload, player) -> onMap.accept(payload));
         BarelyCorePayloads.playToClient(AfterPayload.TYPE, AfterPayload.CODEC, (payload, player) -> onAfter.accept(payload));
+        BarelyCorePayloads.playToServer(PostRaidHealPayload.TYPE, PostRaidHealPayload.CODEC, PostRaidHealPayload::handle);
         BarelyCorePayloads.playToServer(TerminalAction.TYPE, TerminalAction.CODEC, Terminals::act);
         BarelyCorePayloads.playToServer(InsureAction.TYPE, InsureAction.CODEC, Terminals::insureSlot);
         BarelyCorePayloads.playToClient(MarkerPayload.TYPE, MarkerPayload.CODEC, (payload, player) -> onMarkers.accept(payload));

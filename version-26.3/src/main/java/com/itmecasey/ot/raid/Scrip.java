@@ -55,6 +55,26 @@ final class Scrip {
         return PIECES != null && PIECES.contains(stack.getItem());
     }
 
+    /** Total Draks carried in the player's inventory. */
+    static long balance(Player player) {
+        if (PIECES == null) {
+            return 0L;
+        }
+        try {
+            Inventory inventory = player.getInventory();
+            long total = 0;
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                int kind = PIECES.indexOf(inventory.getItem(slot).getItem());
+                if (kind >= 0) {
+                    total += (long) (int) VALUE.invoke(null, kind) * inventory.getItem(slot).getCount();
+                }
+            }
+            return total;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Operator's Exchange", e);
+        }
+    }
+
     /** False, and nothing taken, when the inventory does not hold that much. */
     static boolean pay(Player player, int due) {
         try {

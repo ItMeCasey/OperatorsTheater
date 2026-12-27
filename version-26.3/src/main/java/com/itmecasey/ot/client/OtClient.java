@@ -76,6 +76,10 @@ public final class OtClient {
         BarelyCoreClient.hudLayer(Ids.id("watch"), WatchView::draw);
         Raids.onMap = payload -> {
             map = payload;
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.gui.screen() instanceof DeployScreen) {
+                mc.gui.setScreen(null);
+            }
             DeployFadeView.onMap();
         };
         // core-bypass: the key that BarelyCoreClient.keyMapping takes

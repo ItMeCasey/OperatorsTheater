@@ -2,25 +2,34 @@ package com.itmecasey.ot.client;
 
 import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.screen.CoreScreen;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import com.itmecasey.ot.raid.AfterPayload;
 import com.itmecasey.ot.raid.AfterPayload.Hit;
+import com.itmecasey.ot.raid.PostRaidHealPayload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** How the raid went, once the player is home: what they did, and where on the body they were hit, by whom and with what. */
+/**
+ * Tarkov-style After-Action Report shown after Extracted (Survived), Killed in Action, or Missing in Action.
+ * Displays outcome banner, summary stats, body hit diagram, hits taken, killer/cause, and an optional
+ * post-raid Medical Trader heal button for Draks whenever damage was taken.
+ */
 public final class AfterScreen extends CoreScreen {
-    private static final int WIDTH = 420;
-    private static final int HEIGHT = 224;
-    private static final int TOP = 24;
+    private static final int WIDTH = 432;
+    private static final int HEIGHT = 256;
+    private static final int BANNER_H = 26;
+    private static final int TOP = 34;
     private static final int BODY = 100;
-    private static final int STATS = 130;
+    private static final int STATS = 132;
     private static final int STATS_X = 8 + BODY + 6;
     private static final int HITS_X = STATS_X + STATS + 6;
+    private static final int FOOTER_H = 32;
 
     /** Each zone of Armory's, as x, y, width and height in the drawing; the back stands beside the body. */
     private static final Object[][] ZONES = {
@@ -31,10 +40,32 @@ public final class AfterScreen extends CoreScreen {
     private static @Nullable AfterPayload waiting;
 
     private final AfterPayload after;
+    private final int healCost;
+    private boolean healed;
 
     private AfterScreen(AfterPayload after) {
         super(text(after.outcome().name().toLowerCase(Locale.ROOT)), WIDTH, HEIGHT);
         this.after = after;
+        this.healCost = computeHealCost(after);
+    }
+
+    /** Computes the medical trader post-raid healing fee in Draks from damage taken and outcome. */
+    private static int computeHealCost(AfterPayload after) {
+        double damage = 0;
+        int throughHits = 0;
+        for (Hit hit : after.hits()) {
+            if (hit.through()) {
+                damage += Math.max(0, hit.damage());
+                throughHits++;
+            }
+        }
+        if (after.outcome() == AfterPayload.Outcome.KILLED || after.outcome() == AfterPayload.Outcome.MISSING) {
+            return (int) Math.min(2500, 450 + Math.ceil(damage) * 10);
+        }
+        if (throughHits == 0 && damage <= 0.01) {
+            return 0;
+        }
+        return (int) Math.min(2000, Math.max(80, Math.ceil(damage) * 15 + throughHits * 35));
     }
 
     private static Component text(String key, Object... with) {
@@ -43,6 +74,30 @@ public final class AfterScreen extends CoreScreen {
 
     private static Component zone(String zone) {
         return text("zone." + zone);
+    }
+
+    private int bannerFill() {
+        return switch (after.outcome()) {
+            case EXTRACTED -> 0xFF214A31;
+            case KILLED -> 0xFF5A1E1C;
+            case MISSING -> 0xFF573816;
+        };
+    }
+
+    private int bannerAccent() {
+        return switch (after.outcome()) {
+            case EXTRACTED -> 0xFF56C97D;
+            case KILLED -> 0xFFE05246;
+            case MISSING -> 0xFFE8A44A;
+        };
+    }
+
+    private Component outcomeHeading() {
+        return switch (after.outcome()) {
+            case EXTRACTED -> text("banner.survived");
+            case KILLED -> text("banner.killed");
+            case MISSING -> text("banner.missing");
+        };
     }
 
     private List<RowList.Row> stats() {
@@ -55,6 +110,10 @@ public final class AfterScreen extends CoreScreen {
             if (after.value() >= 0) {
                 rows.add(row(text("value"), Component.translatable("gui.ot.way.scrip", Drak.amount(after.value()))));
             }
+        }
+        double dmgTaken = after.hits().stream().filter(Hit::through).mapToDouble(Hit::damage).sum();
+        if (dmgTaken > 0) {
+            rows.add(row(text("damage_taken"), Component.literal(String.format(Locale.ROOT, "%.1f", dmgTaken))));
         }
         after.stats().forEach(line -> rows.add(row(line.name(), line.value())));
         return rows;
@@ -86,13 +145,33 @@ public final class AfterScreen extends CoreScreen {
     protected void initWidgets() {
         int x = panelLeft();
         int y = panelTop();
-        int height = HEIGHT - TOP - 8 - (after.outcome() == AfterPayload.Outcome.KILLED ? 26 : 0);
+        boolean showOutcomeLine = after.outcome() != AfterPayload.Outcome.EXTRACTED;
+        int listH = HEIGHT - TOP - FOOTER_H - 8 - (showOutcomeLine ? 22 : 0);
         List<RowList.Row> stats = stats();
         List<RowList.Row> hits = hits();
-        addRenderableWidget(new RowList(x + STATS_X, y + TOP, STATS, height, text("stats"), () -> stats, row -> {
+        addRenderableWidget(new RowList(x + STATS_X, y + TOP, STATS, listH, text("stats"), () -> stats, row -> {
         }));
-        addRenderableWidget(new RowList(x + HITS_X, y + TOP, WIDTH - 8 - HITS_X, height, text("hits_taken"), () -> hits, row -> {
+        addRenderableWidget(new RowList(x + HITS_X, y + TOP, WIDTH - 8 - HITS_X, listH, text("hits_taken"), () -> hits, row -> {
         }));
+
+        int btnY = y + HEIGHT - 26;
+        if (healCost > 0) {
+            Component label = healed
+                ? text("healed_button")
+                : text("heal_button", Drak.amount(healCost));
+            Button healBtn = Button.builder(label, b -> {
+                if (!healed) {
+                    healed = true;
+                    BarelyCorePayloads.sendToServer(new PostRaidHealPayload(healCost));
+                    b.setMessage(text("healed_button"));
+                    b.active = false;
+                }
+            }).bounds(x + 8, btnY, 178, 20).build();
+            healBtn.active = !healed;
+            addRenderableWidget(healBtn);
+        }
+        addRenderableWidget(Button.builder(text("continue"), b -> onClose())
+            .bounds(x + WIDTH - 108, btnY, 100, 20).build());
     }
 
     /** Whether a raid report is waiting to be shown. */
@@ -137,8 +216,27 @@ public final class AfterScreen extends CoreScreen {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
-        int x = panelLeft() + 8;
-        int y = panelTop() + TOP + 4;
+        int leftPanel = panelLeft();
+        int topPanel = panelTop();
+
+        // Outcome status banner (Survived / Killed in Action / Missing in Action)
+        int accent = bannerAccent();
+        canvas.fill(leftPanel + 1, topPanel + 1, leftPanel + WIDTH - 1, topPanel + BANNER_H, bannerFill());
+        canvas.fill(leftPanel + 1, topPanel + 1, leftPanel + WIDTH - 1, topPanel + 3, accent);
+        canvas.text(outcomeHeading(), leftPanel + 10, topPanel + 9, accent);
+        Component summary = Component.empty()
+            .append(RaidView.mapName(after.map()))
+            .append("  ·  ")
+            .append(String.format(Locale.ROOT, "%d:%02d", after.seconds() / 60, after.seconds() % 60))
+            .append("  ·  ")
+            .append(text("kills"))
+            .append(" ")
+            .append(Integer.toString(after.kills()));
+        canvas.text(summary, leftPanel + WIDTH - 10 - canvas.textWidth(summary), topPanel + 9, 0xFFEAECE8);
+
+        // Body zone hit diagram
+        int x = leftPanel + 8;
+        int y = topPanel + TOP + 4;
         for (Object[] zone : ZONES) {
             String name = (String) zone[0];
             long struck = after.hits().stream().filter(hit -> hit.zone().equals(name)).count();
@@ -154,14 +252,27 @@ public final class AfterScreen extends CoreScreen {
             }
         }
         canvas.text(zone("back"), x + 73, y + 78, canvas.color(Color.TEXT_MUTED));
-        if (after.outcome() == AfterPayload.Outcome.KILLED) {
-            int line = panelTop() + HEIGHT - 30;
-            if (!after.killer().getString().isEmpty()) {
+
+        // Killer / Cause readout for both KIA and MIA
+        if (after.outcome() != AfterPayload.Outcome.EXTRACTED) {
+            int line = topPanel + HEIGHT - FOOTER_H - 22;
+            if (after.outcome() == AfterPayload.Outcome.KILLED && !after.killer().getString().isEmpty()) {
                 canvas.text(text("killer"), x, line, canvas.color(Color.TEXT_MUTED));
-                canvas.text(after.killer(), x + STATS_X - 8, line, canvas.color(Color.ACCENT));
+                canvas.text(after.killer(), x + STATS_X - 8, line, accent);
             }
-            canvas.text(text("cause"), x, line + 12, canvas.color(Color.TEXT_MUTED));
-            canvas.text(after.cause(), x + STATS_X - 8, line + 12, canvas.color(Color.TEXT));
+            Component causeText = !after.cause().getString().isEmpty()
+                ? after.cause()
+                : after.outcome() == AfterPayload.Outcome.MISSING ? text("missing_reason") : Component.empty();
+            if (!causeText.getString().isEmpty()) {
+                canvas.text(text("cause"), x, line + 11, canvas.color(Color.TEXT_MUTED));
+                canvas.text(causeText, x + STATS_X - 8, line + 11, canvas.color(Color.TEXT));
+            }
+        }
+
+        // Bottom footer divider
+        canvas.fill(leftPanel + 8, topPanel + HEIGHT - FOOTER_H, leftPanel + WIDTH - 8, topPanel + HEIGHT - FOOTER_H + 1, 0xFF2E342E);
+        if (healCost == 0) {
+            canvas.text(text("no_damage"), leftPanel + 10, topPanel + HEIGHT - 20, 0xFF7CA88A);
         }
     }
 }

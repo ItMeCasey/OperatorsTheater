@@ -47,7 +47,7 @@ class StarterPolicyTest {
         }
 
         assertTrue(StarterPolicy.SCRIP.id().startsWith("oe:"));
-        assertEquals(5, StarterPolicy.SCRIP.count());
+        assertEquals(50, StarterPolicy.SCRIP.count());
         assertFalse(StarterPolicy.SCRIP.id().contains("radio"));
     }
 

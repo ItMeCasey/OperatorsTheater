@@ -13,6 +13,12 @@ public final class StarterPolicy {
     public static final String PRIMARY_ROUND = "oa:round_556_fmj";
     public static final int PRIMARY_AMMO_BOX_ROUNDS = 60;
 
+    public static final String SECONDARY_PRIMARY_BUILD = "m9k";
+    public static final String SECONDARY_PRIMARY_MAG = "oa:m9k_magazine";
+    public static final int SECONDARY_PRIMARY_MAG_COUNT = 2;
+    public static final String SECONDARY_PRIMARY_ROUND = "oa:round_9_fmj";
+    public static final int SECONDARY_PRIMARY_AMMO_BOX_ROUNDS = 60;
+
     public static final String SIDEARM_BUILD = "m9c";
     public static final String SIDEARM_MAG = "oa:m9c_magazine";
     public static final int SIDEARM_MAG_COUNT = 2;
@@ -24,23 +30,26 @@ public final class StarterPolicy {
 
     public static final List<Entry> GEAR = List.of(
         new Entry("oa:bump_helmet", 1),
-        new Entry("oa:flak_vest", 1),
+        new Entry("oa:flak_vest", 2),
+        new Entry("oa:ear_protection", 1),
         new Entry(RIG, 1),
-        new Entry("oa:day_pack", 1)
+        new Entry("oa:day_pack", 1),
+        new Entry("oa:grenade_flash", 2)
     );
 
     public static final List<Entry> MEDICAL_AND_RATIONS = List.of(
         new Entry("oi:bandage", 4),
         new Entry("oi:pressure_bandage", 2),
+        new Entry("oi:clotting_gauze", 2),
         new Entry("oi:splint", 2),
         new Entry("oi:painkillers", 2),
-        new Entry("oi:clotting_gauze", 2),
+        new Entry("oi:salve", 1),
         new Entry("oi:water_bottle", 3),
         new Entry("oi:field_ration", 3)
     );
 
-    /** Five Banded Notes (5 x 100 = 500 scrip). */
-    public static final Entry SCRIP = new Entry("oe:notes", 5);
+    /** Fifty Banded Notes (50 x 100 = 5,000 Draks). */
+    public static final Entry SCRIP = new Entry("oe:notes", 50);
 
     private StarterPolicy() {
     }

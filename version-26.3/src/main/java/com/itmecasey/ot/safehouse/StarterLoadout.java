@@ -83,12 +83,17 @@ final class StarterLoadout {
         addLoadedMags(items, StarterPolicy.PRIMARY_MAG, StarterPolicy.PRIMARY_ROUND, StarterPolicy.PRIMARY_MAG_COUNT);
         addAmmoBox(items, StarterPolicy.PRIMARY_ROUND, StarterPolicy.PRIMARY_AMMO_BOX_ROUNDS);
 
-        // 2. Sidearm (Marek M9C) + spare loaded mags + 9x19mm FMJ ammo box
+        // 2. Second primary (M9K SMG) + spare loaded mags + 9x19mm FMJ ammo box
+        addGunBuild(items, StarterPolicy.SECONDARY_PRIMARY_BUILD);
+        addLoadedMags(items, StarterPolicy.SECONDARY_PRIMARY_MAG, StarterPolicy.SECONDARY_PRIMARY_ROUND, StarterPolicy.SECONDARY_PRIMARY_MAG_COUNT);
+        addAmmoBox(items, StarterPolicy.SECONDARY_PRIMARY_ROUND, StarterPolicy.SECONDARY_PRIMARY_AMMO_BOX_ROUNDS);
+
+        // 3. Sidearm (Marek M9C) + spare loaded mags + 9x19mm FMJ ammo box
         addGunBuild(items, StarterPolicy.SIDEARM_BUILD);
         addLoadedMags(items, StarterPolicy.SIDEARM_MAG, StarterPolicy.SIDEARM_ROUND, StarterPolicy.SIDEARM_MAG_COUNT);
         addAmmoBox(items, StarterPolicy.SIDEARM_ROUND, StarterPolicy.AMMO_BOX_ROUNDS);
 
-        // 3. Protective & carry gear (helmet, flak vest, light rig, day pack)
+        // 4. Protective & carry gear (helmet, flak vests, headset, light rig, day pack, flashbangs)
         for (StarterPolicy.Entry entry : StarterPolicy.GEAR) {
             addIfPresent(items, entry.id(), entry.count());
         }

@@ -100,7 +100,9 @@ public final class TerminalScreen extends CoreScreen {
 
     static void show(TerminalPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gui.screen() instanceof TerminalScreen screen) {
+        if (minecraft.gui.screen() instanceof DeployScreen deploy) {
+            deploy.update(payload);
+        } else if (minecraft.gui.screen() instanceof TerminalScreen screen) {
             screen.now = payload;
         } else if (payload.open()) {
             minecraft.gui.setScreen(new TerminalScreen(payload));
@@ -196,7 +198,14 @@ public final class TerminalScreen extends CoreScreen {
 
         // Primary Deploy / Ready button confirming <Map> · <Time>
         ready = addRenderableWidget(new TextButton(x + MAP_X, y + DEPLOY_Y, MAP_W, text("ready"),
-            () -> send(TerminalAction.of(isReady() ? Kind.NOT_READY : Kind.READY))));
+            () -> {
+                if (isReady()) {
+                    send(TerminalAction.of(Kind.NOT_READY));
+                } else {
+                    send(TerminalAction.of(Kind.READY));
+                    Minecraft.getInstance().gui.setScreen(new DeployScreen(now));
+                }
+            }));
 
         // Right column: Squad + Online Players + Leave Squad
         addRenderableWidget(new RowList(x + RIGHT_X, y + SQUAD_Y, RIGHT_W, SQUAD_H, text("squad"), () -> now.squad().stream()
@@ -479,7 +488,8 @@ public final class TerminalScreen extends CoreScreen {
     @Override
     public void removed() {
         super.removed();
-        if (Minecraft.getInstance().getConnection() != null) {
+        if (Minecraft.getInstance().getConnection() != null
+            && !(Minecraft.getInstance().gui.screen() instanceof DeployScreen)) {
             send(TerminalAction.of(Kind.CLOSE));
         }
     }
