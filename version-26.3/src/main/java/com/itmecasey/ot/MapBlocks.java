@@ -300,8 +300,8 @@ public final class MapBlocks {
         prop("bench_backless", Block.box(0, 0, 3, 16, 8, 13), MapBlocks::wood);
         prop("cafe_table", Shapes.or(Block.box(4, 0, 4, 12, 12, 12), Block.box(1, 11, 1, 15, 13, 15)), MapBlocks::metal);
         prop("cafe_chair", Shapes.or(Block.box(4, 0, 4, 12, 8, 12), Block.box(4, 8, 11, 12, 14, 13)), MapBlocks::metal);
-        prop("street_kiosk_atm", Block.box(2, 0, 2, 14, 15, 14), MapBlocks::metal);
-        prop("vending_machine", Block.box(1, 0, 2, 15, 16, 14), MapBlocks::metal);
+        vehicle("street_kiosk_atm", 1, 1, 2, new double[][] {{1, 0, 2, 15, 29, 14}});
+        vehicle("vending_machine", 1, 1, 2, new double[][] {{1, 0, 2, 15, 30, 14}});
         prop("mailbox_drop", Block.box(3, 0, 4, 13, 14, 12), MapBlocks::metal);
         prop("fire_hydrant", Block.box(4, 0, 4, 12, 13, 12), MapBlocks::metal);
         prop("utility_box_street", Block.box(2, 0, 3, 14, 14, 13), MapBlocks::metal);
@@ -312,9 +312,9 @@ public final class MapBlocks {
         prop("crosswalk_signal", Block.box(5, 0, 4, 11, 15, 11), MapBlocks::metal);
 
         // Tier 3 - Metro & Transit (9)
-        prop("metro_ticket_kiosk", Block.box(2, 0, 3, 14, 15, 13), MapBlocks::metal);
+        vehicle("metro_ticket_kiosk", 1, 1, 2, new double[][] {{2, 0, 2, 14, 30, 14}});
         prop("metro_map_board", Block.box(1, 0, 6, 15, 15, 10), MapBlocks::metal);
-        prop("metro_bench_double", Block.box(1, 0, 2, 15, 13, 14), MapBlocks::metal);
+        vehicle("metro_bench_double", 2, 1, 1, new double[][] {{1, 0, 2, 31, 13, 14}});
         prop("metro_trash_pair", Block.box(1, 0, 4, 15, 14, 12), MapBlocks::metal);
         prop("payphone_booth", Block.box(3, 2, 4, 13, 15, 12), MapBlocks::metal);
         prop("cable_tray_wall", Block.box(0, 6, 5, 16, 10, 16), MapBlocks::metal);
@@ -339,10 +339,10 @@ public final class MapBlocks {
         prop("flood_barrier_sandbag", Block.box(1, 0, 4, 15, 8, 12), p -> p.strength(1).sound(SoundType.SAND));
 
         // Tier 5 - Interior, Office & Military Tactical (14)
-        prop("office_desk_modern", Block.box(0, 0, 2, 16, 13, 14), MapBlocks::wood);
+        vehicle("office_desk_modern", 2, 1, 1, new double[][] {{1, 0, 2, 31, 12, 14}});
         prop("office_chair_mesh", Shapes.or(Block.box(3, 0, 3, 13, 8, 13), Block.box(4, 8, 11, 12, 15, 13)), MapBlocks::metal);
         prop("computer_monitor", Block.box(1, 0, 3, 15, 9, 11), MapBlocks::metal);
-        prop("server_rack_half", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        vehicle("server_rack_half", 1, 1, 2, new double[][] {{2, 0, 1, 14, 31, 15}});
         prop("water_cooler", Block.box(4, 0, 4, 12, 16, 12), MapBlocks::metal);
         prop("coffee_machine", Block.box(3, 0, 3, 13, 11, 13), MapBlocks::metal);
         prop("microwave_oven", Block.box(1, 0, 3, 15, 8, 13), MapBlocks::metal);
@@ -355,16 +355,16 @@ public final class MapBlocks {
         prop("weapon_rack_wall", Block.box(1, 1, 9, 15, 15, 15), MapBlocks::metal);
 
         // Tier 6 - Expanded Furniture, Shelving, Seating & Planters (37)
-        prop("bookshelf_tall_oak", Block.box(1, 0, 8, 15, 16, 16), MapBlocks::wood);
+        vehicle("bookshelf_tall_oak", 1, 1, 2, new double[][] {{1, 0, 8, 15, 31, 15}});
         prop("bookshelf_low_modern", Block.box(1, 0, 6, 15, 10, 15), MapBlocks::wood);
         prop("bookshelf_corner", Block.box(2, 0, 2, 15, 15, 15), MapBlocks::wood);
         prop("wire_rack_shelf", Block.box(2, 0, 4, 14, 16, 12), MapBlocks::metal);
-        prop("industrial_rack_tall", Block.box(1, 0, 3, 15, 16, 13), MapBlocks::metal);
-        prop("display_shelf_glass", Block.box(2, 0, 4, 14, 16, 12), MapBlocks::metal);
+        vehicle("industrial_rack_tall", 1, 1, 2, new double[][] {{1, 0, 3, 15, 31, 13}});
+        vehicle("display_shelf_glass", 1, 1, 2, new double[][] {{1, 0, 4, 15, 30, 12}});
         prop("wall_floating_shelf", Block.box(1, 7, 10, 15, 14, 16), MapBlocks::wood);
         prop("spice_kitchen_shelf", Block.box(1, 4, 10, 15, 14, 16), MapBlocks::wood);
-        prop("executive_desk", Block.box(0, 0, 1, 16, 13, 15), MapBlocks::wood);
-        prop("writing_desk_wood", Block.box(1, 0, 2, 15, 12, 14), MapBlocks::wood);
+        vehicle("executive_desk", 2, 1, 1, new double[][] {{1, 0, 1, 31, 13, 15}});
+        vehicle("writing_desk_wood", 2, 1, 1, new double[][] {{2, 0, 2, 30, 12, 14}});
         prop("conference_table_end", Block.box(1, 0, 0, 15, 13, 15), MapBlocks::wood);
         prop("conference_table_mid", Block.box(1, 0, 0, 15, 13, 16), MapBlocks::wood);
         prop("drafting_table", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::wood);
@@ -372,11 +372,11 @@ public final class MapBlocks {
         prop("kitchen_island_block", Block.box(0, 0, 1, 16, 14, 15), MapBlocks::wood);
         prop("side_end_table", Block.box(3, 0, 3, 13, 9, 13), MapBlocks::metal);
         prop("nightstand_wood", Block.box(3, 0, 3, 13, 14, 13), MapBlocks::wood);
-        prop("reception_counter", Block.box(0, 0, 1, 16, 15, 15), MapBlocks::wood);
+        vehicle("reception_counter", 2, 1, 1, new double[][] {{1, 0, 1, 31, 15, 15}});
         prop("sofa_modern_left", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
         prop("sofa_modern_mid", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
         prop("sofa_modern_right", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
-        prop("loveseat_leather", Shapes.or(Block.box(1, 0, 2, 15, 7, 14), Block.box(1, 7, 10, 15, 13, 15)), MapBlocks::soft);
+        vehicle("loveseat_leather", 2, 1, 1, new double[][] {{2, 0, 1, 30, 13, 15}});
         prop("sectional_corner", Block.box(0, 0, 1, 15, 13, 15), MapBlocks::soft);
         prop("ottoman_tufted", Block.box(2, 0, 2, 14, 7, 14), MapBlocks::soft);
         prop("bar_stool_chrome", Block.box(4, 0, 4, 12, 13, 12), MapBlocks::metal);
@@ -394,16 +394,16 @@ public final class MapBlocks {
         prop("potted_snake_plant", Block.box(4, 0, 4, 12, 14, 12), MapBlocks::stone);
 
         // Tier 7 - Sleek Modern Street, Metro, Office & Tactical (24)
-        prop("ev_charger_station", Block.box(4, 0, 4, 12, 15, 12), MapBlocks::metal);
-        prop("escooter_dock", Block.box(1, 0, 5, 15, 10, 11), MapBlocks::metal);
-        prop("outdoor_heater", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        vehicle("ev_charger_station", 1, 1, 2, new double[][] {{3, 0, 4, 13, 29, 12}});
+        vehicle("escooter_dock", 2, 1, 1, new double[][] {{1, 0, 4, 31, 12, 12}});
+        vehicle("outdoor_heater", 1, 1, 2, new double[][] {{1, 0, 1, 15, 31, 15}});
         prop("menu_aframe", Block.box(3, 0, 4, 13, 14, 12), MapBlocks::metal);
-        prop("rooftop_skylight_unit", Block.box(1, 0, 1, 15, 7, 15), MapBlocks::metal);
-        prop("flagpole_banner", Block.box(2, 0, 6, 14, 16, 10), MapBlocks::metal);
-        prop("dumpster_compactor", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::metal);
-        prop("digital_arrival_sign", Block.box(1, 6, 6, 15, 16, 10), MapBlocks::metal);
-        prop("fare_validator_post", Block.box(5, 0, 5, 11, 15, 11), MapBlocks::metal);
-        prop("hand_sanitizer_stand", Block.box(5, 0, 5, 11, 15, 11), MapBlocks::metal);
+        vehicle("rooftop_skylight_unit", 2, 1, 1, new double[][] {{1, 0, 1, 31, 8, 15}});
+        vehicle("flagpole_banner", 1, 1, 2, new double[][] {{1, 0, 5, 15, 31, 11}});
+        vehicle("dumpster_compactor", 2, 2, 2, new double[][] {{1, 0, 1, 31, 27, 31}});
+        vehicle("digital_arrival_sign", 2, 1, 1, new double[][] {{1, 7, 6, 31, 16, 10}});
+        vehicle("fare_validator_post", 1, 1, 2, new double[][] {{4, 0, 4, 12, 21, 12}});
+        vehicle("hand_sanitizer_stand", 1, 1, 2, new double[][] {{4, 0, 4, 12, 22, 12}});
         prop("laptop_open", Block.box(2, 0, 3, 14, 8, 13), MapBlocks::metal);
         prop("lcd_monitor", Block.box(1, 0, 6, 15, 11, 11), MapBlocks::metal);
         prop("desktop_tower_modern", Block.box(4, 0, 3, 12, 13, 13), MapBlocks::metal);
@@ -413,11 +413,11 @@ public final class MapBlocks {
         prop("mini_fridge_glass", Block.box(3, 0, 3, 13, 13, 13), MapBlocks::metal);
         prop("sink_modern_vanity", Block.box(1, 5, 4, 15, 16, 15), MapBlocks::stone);
         prop("trash_can_pedal", Block.box(4, 0, 4, 12, 12, 12), MapBlocks::metal);
-        prop("coat_rack_modern", Block.box(3, 0, 3, 13, 15, 13), MapBlocks::metal);
+        vehicle("coat_rack_modern", 1, 1, 2, new double[][] {{3, 0, 3, 13, 29, 13}});
         prop("hard_case_pelican", Block.box(1, 0, 3, 15, 5, 13), MapBlocks::metal);
         prop("drone_crate", Block.box(2, 0, 3, 14, 9, 13), MapBlocks::metal);
-        prop("portable_light_tower", Block.box(2, 0, 2, 14, 15, 14), MapBlocks::metal);
-        prop("tactical_map_table", Block.box(1, 0, 2, 15, 11, 14), MapBlocks::metal);
+        vehicle("portable_light_tower", 1, 1, 2, new double[][] {{1, 0, 2, 15, 31, 14}});
+        vehicle("tactical_map_table", 2, 1, 1, new double[][] {{1, 0, 1, 31, 13, 15}});
     }
 
     private static void add(String name, Function<Properties, Block> maker) {
