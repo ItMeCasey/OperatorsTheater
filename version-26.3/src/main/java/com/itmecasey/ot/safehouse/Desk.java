@@ -436,13 +436,22 @@ public final class Desk {
         return (int) house.items.entrySet().stream().filter(e -> e.getKey() >= 0 && e.getKey() < slots && !e.getValue().isEmpty()).count();
     }
 
-    /** Opens the monolithic scrollable Stash container backed directly by {@link Houses.House#items}. */
+    /** Opens the Player/Gear view with the Safehouse Stash side panel when Operator's Armory is loaded, else the standalone Stash container. */
     private static void openStash(ServerPlayer player, Houses.House house, BlockPos at) {
+        VIEWERS.remove(player.getUUID());
+        if (com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oa")) {
+            try {
+                Class.forName("com.itmecasey.oa.bench.GearMenu")
+                    .getMethod("open", ServerPlayer.class)
+                    .invoke(null, player);
+                return;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        }
         Catalog.Station s = SafehouseData.catalog().stations().get(Home.STORAGE);
         int tier = house.home.tier(Home.STORAGE);
         int slots = storageSlots(s, tier);
         boolean canUpgrade = s != null && tier < s.tiers().size();
-        VIEWERS.remove(player.getUUID());
         StashMenu.MENU.open(player, Component.translatable("gui." + ModInfo.ID + ".stash.title"), slots,
             (id, inventory, who) -> new StashMenu(id, inventory, slots, house, player, at, canUpgrade));
     }
