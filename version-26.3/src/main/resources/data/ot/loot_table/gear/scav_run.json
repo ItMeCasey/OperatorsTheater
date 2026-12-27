@@ -2,7 +2,7 @@
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",
-      "modid": "oa"
+      "modid": "oi"
     }
   ],
   "type": "minecraft:gift",

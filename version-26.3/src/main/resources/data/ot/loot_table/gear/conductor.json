@@ -3,6 +3,14 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "oa"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oe"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oi"
     }
   ],
   "type": "minecraft:gift",
