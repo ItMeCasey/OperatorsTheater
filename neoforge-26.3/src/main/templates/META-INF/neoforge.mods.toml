@@ -10,6 +10,9 @@ authors="${mod_authors}"
 displayURL="https://itmecasey.com/wiki/ot/"
 description='''${mod_description}'''
 
+[[mixins]]
+config="ot.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
