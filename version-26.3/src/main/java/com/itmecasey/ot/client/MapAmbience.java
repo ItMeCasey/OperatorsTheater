@@ -118,9 +118,20 @@ final class MapAmbience {
 
         Vec3 pos = minecraft.player.position();
         int plot = Plots.at(minecraft.player.getBlockX() >> 4, minecraft.player.getBlockZ() >> 4);
-        double localX = pos.x - Plots.mapX(plot) * 16.0;
-        double localZ = pos.z - Plots.mapZ(plot) * 16.0;
-        double turbineDist = ProximityFade.nearestPointDistance(localX, pos.y, localZ, DAM_TURBINES);
+        double originX = Plots.mapX(plot) * 16.0;
+        double originZ = Plots.mapZ(plot) * 16.0;
+        double localX = pos.x - originX;
+        double localZ = pos.z - originZ;
+        double[] bestTurbine = DAM_TURBINES[0];
+        double turbineDist = Double.POSITIVE_INFINITY;
+        for (double[] t : DAM_TURBINES) {
+            double d = Math.sqrt(Math.pow(localX - t[0], 2) + Math.pow(pos.y - t[1], 2) + Math.pow(localZ - t[2], 2));
+            if (d < turbineDist) {
+                turbineDist = d;
+                bestTurbine = t;
+            }
+        }
+        damTurbine.setPosition(originX + bestTurbine[0], bestTurbine[1], originZ + bestTurbine[2]);
         damTurbine.setTarget(ProximityFade.targetVolume(turbineDist, TURBINE_FULL_RADIUS, TURBINE_MAX_DISTANCE, DAM_MAX_VOLUME));
 
         if (waterScanCooldown <= 0) {
@@ -222,6 +233,14 @@ final class MapAmbience {
 
         void setTarget(float target) {
             this.targetVolume = target;
+        }
+
+        void setPosition(double wx, double wy, double wz) {
+            this.x = wx;
+            this.y = wy;
+            this.z = wz;
+            this.relative = false;
+            this.attenuation = SoundInstance.Attenuation.LINEAR;
         }
 
         void stopNow() {
