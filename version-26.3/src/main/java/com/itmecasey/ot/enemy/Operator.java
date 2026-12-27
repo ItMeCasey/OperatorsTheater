@@ -16,7 +16,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Operator extends Soldier {
     public static final int LOOKS = 4;
-    private static final Skill SKILL = new Skill(2, 10, 8, .3F, .15F);
+    // Fairer opening reaction (16 ticks = 0.8s) and realistic aim spread so solo players aren't instantly one-tapped.
+    private static final Skill SKILL = new Skill(4, 16, 10, .42F, .22F);
     private @Nullable BlockPos exit;
     private long leaveAt;
     private long next;

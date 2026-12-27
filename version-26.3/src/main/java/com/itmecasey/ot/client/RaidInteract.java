@@ -447,7 +447,10 @@ public final class RaidInteract {
             return path.contains("crate") || path.contains("shelf") || path.contains("find")
                 || path.contains("cache") || path.contains("box") || path.contains("locker")
                 || path.contains("bag") || path.contains("safe") || path.contains("case")
-                || path.contains("stash") || path.contains("trunk");
+                || path.contains("stash") || path.contains("trunk")
+                || path.contains("jacket") || path.contains("cabinet") || path.contains("drawer")
+                || path.contains("wardrobe") || path.contains("fridge") || path.contains("register")
+                || path.contains("trash");
         }
         BlockEntity be = level.getBlockEntity(pos);
         if (be != null) {

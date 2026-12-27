@@ -69,6 +69,29 @@ public final class Safehouse {
             return InteractionResult.SUCCESS;
         });
         BarelyCoreEvents.commands((dispatcher, context) -> commands(dispatcher));
+        registerFireGuard();
+    }
+
+    /** Prevents discharging firearms inside the Safehouse except on the firing range lane. */
+    private static void registerFireGuard() {
+        try {
+            Class<?> armory = Class.forName("com.itmecasey.oa.api.Armory");
+            java.util.function.Predicate<ServerPlayer> guard = Safehouse::canFire;
+            armory.getMethod("onCanFire", java.util.function.Predicate.class).invoke(null, guard);
+        } catch (ReflectiveOperationException ignored) {
+            // OperatorsArmory absent or older version without firing guard hook
+        }
+    }
+
+    static boolean canFire(ServerPlayer player) {
+        if (!inside(player)) {
+            return true;
+        }
+        BlockPos pos = player.blockPosition();
+        BlockPos origin = FloorBuilder.origin(plotAt(pos));
+        int dx = pos.getX() - origin.getX();
+        int dz = pos.getZ() - origin.getZ();
+        return dx >= 5 && dx <= 20 && dz >= 8 && dz <= 11;
     }
 
     public static boolean inside(ServerPlayer player) {

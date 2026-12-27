@@ -76,6 +76,7 @@ final class FightGoal extends Goal {
         pin = 0;
         around.clear();
         mob.flanking = false;
+        mob.say("spot");
     }
 
     @Override
@@ -239,6 +240,8 @@ final class FightGoal extends Goal {
             case HARD -> .8;
         };
         degrees *= 1.5 - Math.min(steady, 80) / 80.0 * .7;
+        // First burst is wider so AI operators don't instantly headshot players before they can react.
+        degrees *= !opened ? 1.75 : 1.0;
         degrees *= target.isSprinting() ? 1.5 : 1;
         degrees *= mob.getNavigation().isDone() ? 1 : 1.3;
         degrees *= mob.level().getMaxLocalRawBrightness(target.blockPosition()) < 6 ? 1.6 : 1;
