@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -55,17 +57,30 @@ final class SimpleLoot {
 
     /**
      * Parts for the Safehouse where a loot mod makes the loot: its containers are its own, so the parts lie on the floor at loose spots, now and then one
-     * of the rare finds.
+     * of the rare finds. Skips spots already occupied by another loose item so we never stack a floating ItemEntity on top of a resting oe:find entity.
      */
     static void parts(ServerLevel level, List<LootSpots.Loose> loose) {
         for (LootSpots.Loose spot : loose) {
+            if (hasLooseAt(level, spot.pos())) {
+                continue;
+            }
             if (level.getRandom().nextFloat() < .3F) {
                 drop(level, spot.place(), spot.pos());
-            }
-            if (level.getRandom().nextFloat() < .1F) {
+            } else if (level.getRandom().nextFloat() < .1F) {
                 drop(level, "rare", spot.pos());
             }
         }
+    }
+
+    private static boolean hasLooseAt(ServerLevel level, Vec3 at) {
+        AABB box = AABB.ofSize(at, 0.75, 0.75, 0.75);
+        return !level.getEntities((Entity) null, box, entity -> {
+            if (entity instanceof ItemEntity) {
+                return true;
+            }
+            var id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+            return id != null && "oe".equals(id.getNamespace()) && "find".equals(id.getPath());
+        }).isEmpty();
     }
 
     /** The first thing a Safehouse table gives, on the floor. */

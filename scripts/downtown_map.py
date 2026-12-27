@@ -80,9 +80,9 @@ def main():
 
     x, z = grids()
     INSIDE_MASK = build_district_mask(x, z)
-    # Approximate distance outside the district boundary for gentle rolling outskirts
+    # Approximate distance outside the district boundary for gentle rolling outskirts flush with city ground (avoids sunken bowl)
     out = np.maximum.reduce([34 - x, x - (W - 35), 34 - z, z - (L - 35), np.zeros_like(x)])
-    height = 63 + np.round(np.clip(out, 0, 18) * 0.55 * w.noise(20) + 1.5 * (~INSIDE_MASK) * w.noise(12)).astype(int)
+    height = (G - 1) + np.round(np.clip(out, 0, 12) * 0.15 * w.noise(20) + 1.0 * (~INSIDE_MASK) * w.noise(12)).astype(int)
     height = np.where(INSIDE_MASK, G - 1, height)
     w.land(height, ROCK, GROUND)
 
@@ -461,8 +461,8 @@ def raised_viaduct():
         w.fill(x1 - 2, G, pz, x1 - 1, VIADUCT_Y - 3, pz + 2, TOWER_CONCRETE)
     # Highway streetlights on east parapet
     for pz in range(z0 + 16, z1 - 12, 26):
-        w.fill(x1, VIADUCT_Y + 2, pz, x1, VIADUCT_Y + 5, pz, state("lamp_post", facing="west"))
-        w.set(x1 - 1, VIADUCT_Y + 5, pz, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="west"))
+        w.fill(x1, VIADUCT_Y + 2, pz, x1, VIADUCT_Y + 5, pz, state("lamp_post", facing="north"))
+        w.set(x1, VIADUCT_Y + 6, pz, state("street_lamp" if chance(0.55) else "broken_street_lamp", facing="west"))
     # Access ramp down to street level at north & south ends
     for end_z, way in ((z0 - 1, "north"), (z1 + 1, "south")):
         w.flight(31, VIADUCT_Y - 8, end_z + (-7 if way == "north" else 7),
@@ -1269,8 +1269,8 @@ def infill_blocks():
         prop(bx, G, bz, "park_bench", face)
         prop(bx + 2, G, bz, "trash_bin", face)
     for lz in (pz0 + 6, pz0 + 22, pz1 - 26, pz1 - 14):
-        w.fill(pcx - 3, G, lz, pcx - 3, G + 4, lz, state("lamp_post", facing="east"))
-        w.set(pcx - 2, G + 4, lz, state("street_lamp" if chance(0.7) else "broken_street_lamp", facing="east"))
+        w.fill(pcx - 3, G, lz, pcx - 3, G + 4, lz, state("lamp_post", facing="north"))
+        w.set(pcx - 3, G + 5, lz, state("street_lamp" if chance(0.7) else "broken_street_lamp", facing="east"))
     ROOMS.append(("varga central park", pcx, G, pz0 + 22))
 
     # 6 supertall South Midtown skyscrapers (y=164..228!)
@@ -1318,20 +1318,20 @@ def wrecks():
 
 def lights():
     for pz in range(44, 204, 20):
-        w.fill(225, G, pz, 225, G + 4, pz, state("lamp_post", facing="east"))
-        w.set(226, G + 4, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
+        w.fill(225, G, pz, 225, G + 4, pz, state("lamp_post", facing="north"))
+        w.set(225, G + 5, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
         if pz % 40 == 4:
-            w.fill(239, G, pz + 10, 239, G + 4, pz + 10, state("lamp_post", facing="west"))
-            w.set(238, G + 4, pz + 10, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="west"))
+            w.fill(239, G, pz + 10, 239, G + 4, pz + 10, state("lamp_post", facing="north"))
+            w.set(239, G + 5, pz + 10, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="west"))
     for px in range(268, 436, 22):
-        w.fill(px, G, 228, px, G + 4, 228, state("lamp_post", facing="south"))
-        w.set(px, G + 4, 229, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
+        w.fill(px, G, 228, px, G + 4, 228, state("lamp_post", facing="north"))
+        w.set(px, G + 5, 228, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
     for px in range(52, 200, 24):
-        w.fill(px, G, 229, px, G + 4, 229, state("lamp_post", facing="south"))
-        w.set(px, G + 4, 230, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
+        w.fill(px, G, 229, px, G + 4, 229, state("lamp_post", facing="north"))
+        w.set(px, G + 5, 229, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="south"))
     for pz in range(64, 392, 26):
-        w.fill(348, G, pz, 348, G + 4, pz, state("lamp_post", facing="east"))
-        w.set(349, G + 4, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
+        w.fill(348, G, pz, 348, G + 4, pz, state("lamp_post", facing="north"))
+        w.set(348, G + 5, pz, state("street_lamp" if chance(0.6) else "broken_street_lamp", facing="east"))
 
 
 def perimeter_and_objectives():

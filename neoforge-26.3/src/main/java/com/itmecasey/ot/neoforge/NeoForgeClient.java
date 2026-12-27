@@ -9,6 +9,7 @@ import com.itmecasey.ot.client.RaidMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.neoforged.neoforge.client.event.InputEvent; // core-bypass: Core cannot intercept the mouse wheel for the raid interact menu
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent; // core-bypass: Core cannot hide vanilla HUD layers
 import net.neoforged.neoforge.client.event.ScreenEvent; // core-bypass: Core has nothing that replaces the game's own screens
@@ -52,7 +53,9 @@ final class NeoForgeClient {
         // Escape offers the raid menu inside raids and the Safehouse; death skips vanilla DeathScreen straight to AfterScreen or WatchView
         // core-bypass: Core has nothing that replaces the game's own screens
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, event -> {
-            if ((RaidView.inRaid() || RaidWorld.current()) && event.getNewScreen() instanceof PauseScreen) {
+            if (RaidWorld.current() && event.getNewScreen() instanceof AdvancementsScreen) {
+                event.setCanceled(true);
+            } else if ((RaidView.inRaid() || RaidWorld.current()) && event.getNewScreen() instanceof PauseScreen) {
                 event.setNewScreen(new RaidMenu());
             } else if (event.getNewScreen() instanceof DeathScreen
                 && (RaidView.inRaid() || WatchView.watching() || RaidWorld.current() || AfterScreen.hasPending())) {

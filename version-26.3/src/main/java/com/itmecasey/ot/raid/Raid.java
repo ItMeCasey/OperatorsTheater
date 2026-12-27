@@ -282,6 +282,8 @@ final class Raid {
                 LootSpots here = waiting.remove(at);
                 if (RaidLoot.wanted()) {
                     RaidLoot.place(level, id, map, List.copyOf(here.containers()), List.copyOf(here.loose()));
+                    // Only spawn safehouse parts in chunks/spots without duplicate loose stacking:
+                    // offset slightly via SimpleLoot.parts avoids stacking two entities at the exact same spot.
                     SimpleLoot.parts(level, here.loose());
                 } else {
                     SimpleLoot.place(level, here.containers(), here.loose());
@@ -565,8 +567,8 @@ final class Raid {
     void sendWeather(ServerPlayer player) {
         BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), (float) (sky.fog() * OtConfig.fogDistance.get()), sky.falls()));
         sendClock(player);
-        boolean rains = sky.rain() > 0;
-        player.connection.send(new ClientboundGameEventPacket(rains ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
+        // In MC 26.3 START_RAINING sets rainLevel=0 and STOP_RAINING sets rainLevel=1, so sending them periodically
+        // causes rain to flash off/on every sync cycle. RAIN_LEVEL_CHANGE/THUNDER_LEVEL_CHANGE set oRainLevel=rainLevel directly.
         player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, sky.rain()));
         player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, sky.thunder()));
     }

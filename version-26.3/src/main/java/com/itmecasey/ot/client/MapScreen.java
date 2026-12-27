@@ -5,9 +5,15 @@ import com.itmecasey.barelycore.api.client.screen.CoreScreen;
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.raid.MapPayload;
 import com.itmecasey.ot.raid.RaidPayload.State;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 /** The raid's map from above, showing only the ways out in a tactical overlay. Where a map has floors, it shows the one the player is on. */
 public final class MapScreen extends CoreScreen {
@@ -19,6 +25,7 @@ public final class MapScreen extends CoreScreen {
     private static final int GRID_COLOR = 0x1E101210;
     private static final int FRAME_COLOR = 0xFF5A5240;
     private static final int CORNER_COLOR = 0xFFE8B45A;
+    private static final Map<Identifier, int[]> IMAGE_SIZES = new ConcurrentHashMap<>();
 
     private final MapPayload map;
     private final float scale;
@@ -58,6 +65,20 @@ public final class MapScreen extends CoreScreen {
         return path;
     }
 
+    private int[] imageSize(String path) {
+        Identifier id = Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/gui/map/" + path + ".png");
+        return IMAGE_SIZES.computeIfAbsent(id, key -> {
+            var res = Minecraft.getInstance().getResourceManager().getResource(key);
+            if (res.isPresent()) {
+                try (InputStream in = res.get().open(); NativeImage image = NativeImage.read(in)) {
+                    return new int[] { image.getWidth(), image.getHeight() };
+                } catch (IOException ignored) {
+                }
+            }
+            return new int[] { map.width(), map.length() };
+        });
+    }
+
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
@@ -69,11 +90,24 @@ public final class MapScreen extends CoreScreen {
         int drawH = Math.round(map.length() * scale);
         int left = panelLeft() + (panelWidth() - drawW) / 2;
         int top = panelTop() + TOP;
+        String texPath = picture(player.getY());
+        int[] texSize = imageSize(texPath);
+        int texW = Math.max(1, texSize[0]);
+        int texH = Math.max(1, texSize[1]);
+        // Preserve the satellite image's native aspect ratio so non-matching PNG dimensions are never squished or stretched.
+        float imgScale = Math.min((float) drawW / texW, (float) drawH / texH);
+        int imgW = Math.round(texW * imgScale);
+        int imgH = Math.round(texH * imgScale);
+        int imgLeft = left + (drawW - imgW) / 2;
+        int imgTop = top + (drawH - imgH) / 2;
+        if (imgW != drawW || imgH != drawH) {
+            canvas.fill(left, top, left + drawW, top + drawH, 0xFF101210);
+        }
         var pose = canvas.raw().pose();
         pose.pushMatrix();
-        pose.translate(left, top);
-        pose.scale(scale, scale);
-        canvas.texture(ModInfo.ID, "textures/gui/map/" + picture(player.getY()) + ".png", 0, 0, 0, 0, map.width(), map.length(), map.width(), map.length(), TACTICAL_TINT);
+        pose.translate(imgLeft, imgTop);
+        pose.scale(imgScale, imgScale);
+        canvas.texture(ModInfo.ID, "textures/gui/map/" + texPath + ".png", 0, 0, 0, 0, texW, texH, texW, texH, TACTICAL_TINT);
         pose.popMatrix();
         // Subtle desaturated tactical wash and map grid so it reads as a carried paper/briefing map
         canvas.fill(left, top, left + drawW, top + drawH, 0x1A181510);

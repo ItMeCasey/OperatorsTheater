@@ -79,7 +79,14 @@ public final class MapGenerator extends ChunkGenerator {
         if (region != null) {
             fill(((net.minecraft.world.level.ServerLevelAccessor) region).getLevel(), chunk);
         }
-        Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+        Heightmap.primeHeightmaps(chunk, EnumSet.of(
+            Heightmap.Types.OCEAN_FLOOR_WG,
+            Heightmap.Types.WORLD_SURFACE_WG,
+            Heightmap.Types.MOTION_BLOCKING,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Heightmap.Types.OCEAN_FLOOR,
+            Heightmap.Types.WORLD_SURFACE
+        ));
         return CompletableFuture.completedFuture(chunk);
     }
 

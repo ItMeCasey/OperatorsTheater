@@ -58,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
  * Replaces the vanilla crosshair: shows nothing when looking at nothing interactable.
  */
 public final class RaidInteract {
-    private static final double REACH = 4.0;
+    private static final double REACH = 1.5;
     private static final int BACK = 0xCC101210;
     private static final int BORDER = 0xFF3A3E3A;
     private static final int AMBER = 0xFFE8B45A;
