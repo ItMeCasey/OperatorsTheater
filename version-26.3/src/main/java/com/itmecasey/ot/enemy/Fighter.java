@@ -89,12 +89,18 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     static final double SIGHT = 48;
     private static final double SIDE = Math.cos(Math.toRadians(75));
     private static final int GRUDGE = 20 * 120;
+    private static final long OPENING_SHOT_WINDOW = 20 * 10;
     private static final int RUN = 100;
     private static final int RUN_AGAIN = 600;
+
+    private record OpeningHit(long tick, float floor) {
+    }
 
     private final SimpleContainer inventory = new SimpleContainer(pockets());
     /** Who shot at them or ignored a warning, until when that counts. */
     private final Map<UUID, Long> grudges = new HashMap<>();
+    /** Per-player opening-shot safety window so non-boss AI cannot one-tap on the first shot or shotgun blast. */
+    private final Map<UUID, OpeningHit> openingHits = new HashMap<>();
     /** Where they last knew somebody to be, once they have no target. */
     @Nullable Vec3 search;
     /** Whether they are on their way around somebody's side. */
@@ -563,11 +569,41 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
         return super.killedEntity(level, entity, source);
     }
 
+    /** True for non-boss AI shooters whose opening shot/blast against a player must never be lethal. */
+    public boolean openingShotProtected() {
+        return !(this instanceof Boss) && !(this instanceof Foreman) && !(this instanceof Hunter);
+    }
+
+    /** Caps the opening hit (and any same-tick shotgun pellets) from a non-boss fighter against a player so first-shot one-taps are impossible. */
+    public float capOpeningShot(ServerPlayer player, float amount) {
+        if (!openingShotProtected() || amount <= 0.0F) {
+            return amount;
+        }
+        long now = level().getGameTime();
+        UUID id = player.getUUID();
+        OpeningHit prev = openingHits.get(id);
+        if (prev == null || now - prev.tick() > OPENING_SHOT_WINDOW) {
+            float hp = player.getHealth();
+            float maxOpening = Math.max(2.0F, player.getMaxHealth() * 0.35F);
+            float floor = Math.max(hp - maxOpening, hp > 6.0F ? 6.0F : 1.0F);
+            openingHits.put(id, new OpeningHit(now, floor));
+            return Math.min(amount, Math.max(0.0F, hp - floor));
+        }
+        if (now == prev.tick()) {
+            // Multiple pellets (e.g. buckshot) landing on the same opening tick share the same HP floor.
+            return Math.min(amount, Math.max(0.0F, player.getHealth() - prev.floor()));
+        }
+        openingHits.put(id, new OpeningHit(now, 0.0F));
+        return amount;
+    }
+
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (tickCount % 1200 == 0) {
-            grudges.values().removeIf(until -> until < level.getGameTime());
+            long now = level.getGameTime();
+            grudges.values().removeIf(until -> until < now);
+            openingHits.values().removeIf(hit -> now - hit.tick() > OPENING_SHOT_WINDOW);
         }
         if (getTarget() == null && search == null && random.nextInt(1800) == 0 && level.getNearestPlayer(this, 32) != null) {
             say("idle");

@@ -110,14 +110,14 @@ public final class MapBlocks {
         add("steel_ladder", p -> new LadderBlock(metal(p).noOcclusion()));
         add("industrial_window", p -> new IronBarsBlock(p.strength(0.6F).sound(SoundType.GLASS).noOcclusion()));
         add("broken_industrial_window", p -> new IronBarsBlock(p.strength(0.6F).sound(SoundType.GLASS).noOcclusion()));
-        add("chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
-        add("torn_chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
-        add("chain_link_post", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.CHAIN).noOcclusion()));
-        add("razor_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.METAL).noOcclusion()));
+        add("torn_chain_link_fence", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.METAL).noOcclusion()));
+        add("chain_link_post", p -> new IronBarsBlock(p.strength(3, 6).sound(SoundType.METAL).noOcclusion()));
+        add("razor_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.METAL).noOcclusion()));
         add("concrete_fence", p -> new IronBarsBlock(stone(p).noOcclusion()));
         add("sheet_metal_fence", p -> new IronBarsBlock(metal(p).noOcclusion()));
         add("board_fence", p -> new IronBarsBlock(wood(p).noOcclusion()));
-        add("barbed_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.CHAIN).noOcclusion()));
+        add("barbed_wire", p -> new BarbedWireBlock(p.strength(2, 6).sound(SoundType.METAL).noOcclusion()));
         // copper's set: a metal door that opens by hand
         add("steel_door", p -> new DoorBlock(BlockSetType.COPPER, metal(p).noOcclusion()));
         add("office_door", p -> new DoorBlock(BlockSetType.OAK, wood(p).noOcclusion()));
@@ -209,8 +209,8 @@ public final class MapBlocks {
         prop("power_pole", Block.box(5, 0, 5, 11, 16, 11), MapBlocks::wood);
         prop("power_pole_top", Shapes.or(Block.box(5, 0, 5, 11, 16, 11), Block.box(0, 8, 6, 16, 11, 10)), MapBlocks::wood);
         prop("power_pole_transformer", Shapes.or(Block.box(5, 0, 5, 11, 16, 11), Block.box(3, 1, 0, 13, 14, 6)), MapBlocks::wood);
-        prop("power_line", Block.box(0, 11, 0, 16, 13, 16), p -> p.strength(1).sound(SoundType.CHAIN).noCollision());
-        prop("low_power_line", Block.box(0, 3, 0, 16, 5, 16), p -> p.strength(1).sound(SoundType.CHAIN).noCollision());
+        prop("power_line", Block.box(0, 11, 0, 16, 13, 16), p -> p.strength(1).sound(SoundType.METAL).noCollision());
+        prop("low_power_line", Block.box(0, 3, 0, 16, 5, 16), p -> p.strength(1).sound(SoundType.METAL).noCollision());
         prop("fallen_leaves", Block.box(0, 0, 0, 16, 1, 16), p -> p.instabreak().sound(SoundType.GRASS).noCollision());
         prop("tree_stump", Block.box(2, 0, 2, 14, 9, 14), MapBlocks::wood);
         prop("sandbags", Block.box(0, 0, 3, 16, 13, 13), p -> p.strength(1).sound(SoundType.SAND));

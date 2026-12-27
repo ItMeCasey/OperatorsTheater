@@ -3,9 +3,11 @@ package com.itmecasey.ot.neoforge;
 import com.itmecasey.ot.ModInfo;
 import com.itmecasey.ot.OperatorsTheater;
 import com.itmecasey.ot.RaidWorld;
+import com.itmecasey.ot.enemy.Fighter;
 import com.itmecasey.ot.enemy.Hearing;
 import com.itmecasey.ot.raid.RaidDrops;
 import com.itmecasey.ot.raid.RaidHost;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
@@ -29,8 +31,23 @@ public final class NeoForgeEntry {
         OperatorsTheater.init();
         // core-bypass: Core has no hook that stops damage
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, event -> {
-            if (!event.getEntity().level().isClientSide() && !RaidHost.mayHurt(event.getSource().getEntity(), event.getEntity())) {
+            if (event.getEntity().level().isClientSide()) {
+                return;
+            }
+            if (!RaidHost.mayHurt(event.getSource().getEntity(), event.getEntity())) {
                 event.setCanceled(true);
+                return;
+            }
+            if (event.getEntity() instanceof ServerPlayer player
+                && event.getSource().getEntity() instanceof Fighter fighter) {
+                float capped = fighter.capOpeningShot(player, event.getAmount());
+                if (capped != event.getAmount()) {
+                    if (capped <= 0.0F) {
+                        event.setCanceled(true);
+                    } else {
+                        event.setAmount(capped);
+                    }
+                }
             }
         });
         // record non-bullet damage (falls, explosions, melee, DoT, environmental) on the death-report body diagram

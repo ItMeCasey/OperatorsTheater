@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.ClipContext;
@@ -35,6 +36,7 @@ final class FightGoal extends Goal {
     private Vec3 miss = Vec3.ZERO;
     private boolean reloading;
     private boolean opened;
+    private boolean openingBurst;
     private boolean flanked;
     /** The places on the way around somebody, and how often they set out for the next one. */
     private final Deque<Vec3> around = new ArrayDeque<>();
@@ -72,6 +74,7 @@ final class FightGoal extends Goal {
         burst = 0;
         reloading = false;
         opened = false;
+        openingBurst = false;
         flanked = false;
         pin = 0;
         around.clear();
@@ -212,13 +215,15 @@ final class FightGoal extends Goal {
                 return;
             }
             burst = 2 + random.nextInt(mob.skill().burst() - 1);
-            miss = miss(target);
+            openingBurst = !opened;
+            miss = miss(target, openingBurst);
             if (!opened) {
                 opened = true;
                 mob.say("fire");
             }
         }
-        Vec3 at = (sees ? target.position() : seenAt).add(0, target.getBbHeight() * .65, 0);
+        boolean safeFirst = openingBurst && mob.openingShotProtected() && target instanceof Player;
+        Vec3 at = (sees ? target.position() : seenAt).add(0, target.getBbHeight() * (safeFirst ? .48 : .65), 0);
         if (friendly(at)) {
             burst = 0;
             shootAt = now + 10;
@@ -227,12 +232,13 @@ final class FightGoal extends Goal {
         }
         Arms.pull(mob, at.add(miss.scale(mob.getEyePosition().distanceTo(at))), mob.getNavigation().isDone());
         if (--burst == 0) {
+            openingBurst = false;
             shootAt = now + 10 + random.nextInt(25);
         }
     }
 
     /** How far beside the target this burst goes, for each block of distance. Better with time, worse in the dark and at somebody who runs. */
-    private Vec3 miss(LivingEntity target) {
+    private Vec3 miss(LivingEntity target, boolean opening) {
         RandomSource random = mob.getRandom();
         double degrees = mob.skill().aim() / OtConfig.enemyAccuracy.get() * switch (mob.level().getDifficulty()) {
             case PEACEFUL, EASY -> 1.3;
@@ -241,12 +247,17 @@ final class FightGoal extends Goal {
         };
         degrees *= 1.5 - Math.min(steady, 80) / 80.0 * .7;
         // First burst is wider so AI operators don't instantly headshot players before they can react.
-        degrees *= !opened ? 1.75 : 1.0;
+        degrees *= opening ? 1.75 : 1.0;
         degrees *= target.isSprinting() ? 1.5 : 1;
         degrees *= mob.getNavigation().isDone() ? 1 : 1.3;
         degrees *= mob.level().getMaxLocalRawBrightness(target.blockPosition()) < 6 ? 1.6 : 1;
         double off = Math.tan(Math.toRadians(degrees)) * .7;
-        return new Vec3(random.nextGaussian() * off, random.nextGaussian() * off * .6, random.nextGaussian() * off);
+        double yOff = random.nextGaussian() * off * .6;
+        if (opening && mob.openingShotProtected() && target instanceof Player) {
+            // Never let vertical spread lift a non-boss opening burst upward into the player's head.
+            yOff = Math.min(0.0, yOff);
+        }
+        return new Vec3(random.nextGaussian() * off, yOff, random.nextGaussian() * off);
     }
 
     private boolean friendly(Vec3 at) {
