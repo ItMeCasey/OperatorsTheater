@@ -47,16 +47,6 @@
    "distance": 60
   },
   {
-   "sound": "minecraft:block.chain.step",
-   "every": [
-    20,
-    55
-   ],
-   "volume": 0.7,
-   "pitch": 0.7,
-   "distance": 16
-  },
-  {
    "sound": "minecraft:block.iron_door.close",
    "every": [
     50,

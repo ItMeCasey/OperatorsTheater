@@ -47,16 +47,6 @@
    "distance": 30
   },
   {
-   "sound": "minecraft:block.chain.step",
-   "every": [
-    15,
-    45
-   ],
-   "volume": 0.8,
-   "pitch": 0.7,
-   "distance": 14
-  },
-  {
    "sound": "minecraft:entity.firework_rocket.blast_far",
    "every": [
     30,
