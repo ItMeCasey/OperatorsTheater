@@ -12,7 +12,7 @@ import net.minecraft.util.RandomSource;
 
 /** The weather of the raid as this client draws it: Arc Effects' clouds, snow or dust in the air, and how far the fog lets one see. */
 public final class SkyView {
-    private static final SkyPayload NONE = new SkyPayload("off", 0, "");
+    private static final SkyPayload NONE = new SkyPayload("off", 0, "", 0, 0);
     private static final ParticleOptions DUST = new DustParticleOptions(0xB89A6A, 1.2F);
     private static final float OPEN = 512;
     private static SkyPayload now = NONE;
@@ -45,6 +45,10 @@ public final class SkyView {
             return;
         }
         show(now.clouds());
+        // Pin client rain/thunder to the raid's sky every tick so vanilla weather packets
+        // (START_RAINING/STOP_RAINING/RAIN_LEVEL_CHANGE from the server or overworld) cannot reset it.
+        minecraft.level.setRainLevel(now.rain());
+        minecraft.level.setThunderLevel(now.thunder());
         // under a roof the weather is outside
         boolean open = minecraft.level.canSeeSky(BlockPos.containing(minecraft.player.getEyePosition()));
         float want = open && now.fog() > 0 ? now.fog() : OPEN;

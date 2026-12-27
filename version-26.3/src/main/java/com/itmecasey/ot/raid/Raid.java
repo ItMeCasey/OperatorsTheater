@@ -565,7 +565,7 @@ final class Raid {
     }
 
     void sendWeather(ServerPlayer player) {
-        BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), (float) (sky.fog() * OtConfig.fogDistance.get()), sky.falls()));
+        BarelyCorePayloads.sendToPlayer(player, new SkyPayload(sky.clouds(), (float) (sky.fog() * OtConfig.fogDistance.get()), sky.falls(), sky.rain(), sky.thunder()));
         sendClock(player);
         // In MC 26.3 START_RAINING sets rainLevel=0 and STOP_RAINING sets rainLevel=1, so sending them periodically
         // causes rain to flash off/on every sync cycle. RAIN_LEVEL_CHANGE/THUNDER_LEVEL_CHANGE set oRainLevel=rainLevel directly.

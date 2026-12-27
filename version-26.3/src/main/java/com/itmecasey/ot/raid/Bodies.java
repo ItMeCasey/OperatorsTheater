@@ -111,6 +111,7 @@ public final class Bodies {
         tag.putBoolean("Invulnerable", !alive);
         Mannequin mannequin = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.EVENT);
         mannequin.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        mannequin.setPose(alive ? Pose.STANDING : Pose.SWIMMING);
         mannequin.snapTo(at.getX(), at.getY(), at.getZ(), at.getYRot(), 0);
         mannequin.setYHeadRot(at.getYRot());
         mannequin.setYBodyRot(at.getYRot());
