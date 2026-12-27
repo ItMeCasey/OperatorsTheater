@@ -1735,6 +1735,8 @@ def finish(name, settings, cuts, chokes=()):
             e["lever"] = list(risen(e["lever"]))
     ROOMS[:] = [(room, *risen(at)) for room, *at in ROOMS]
     chokes = [(c, risen(p), risen(q), [(way, *(risen_box(*box) for box in found)) for way, *found in over]) for c, p, q, over in chokes]
+    import prop_dress
+    prop_dress.dress(name, w, r)
     mess()
     put_out()
     # what was strewn about since does not get into a locked room, or before its door
