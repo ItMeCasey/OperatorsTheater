@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for headstone
+
+newmtl granite
+Ka 0.150 0.150 0.150
+Kd 0.540 0.550 0.540
+Ks 0.140 0.140 0.140
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #granite
+
+newmtl headstone_face
+Ka 0.150 0.150 0.150
+Kd 0.580 0.590 0.580
+Ks 0.140 0.140 0.140
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #headstone_face
+

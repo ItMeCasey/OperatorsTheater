@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for bunk_bed
+
+newmtl olive
+Ka 0.150 0.150 0.150
+Kd 0.360 0.420 0.280
+Ks 0.220 0.240 0.200
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #olive
+
+newmtl fabric_olive
+Ka 0.150 0.150 0.150
+Kd 0.400 0.440 0.320
+Ks 0.050 0.050 0.050
+Ns 6.0
+d 1.0
+illum 2
+map_Kd #fabric_olive
+
+newmtl pillow
+Ka 0.150 0.150 0.150
+Kd 0.820 0.800 0.740
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #pillow
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+

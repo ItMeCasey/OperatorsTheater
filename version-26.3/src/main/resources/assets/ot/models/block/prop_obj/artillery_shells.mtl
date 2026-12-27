@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for artillery_shells
+
+newmtl pallet_wood
+Ka 0.150 0.150 0.150
+Kd 0.720 0.600 0.440
+Ks 0.080 0.070 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #pallet_wood
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl olive
+Ka 0.150 0.150 0.150
+Kd 0.360 0.420 0.280
+Ks 0.220 0.240 0.200
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #olive
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+

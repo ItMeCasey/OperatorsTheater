@@ -1,0 +1,39 @@
+# OperatorsTheater OBJ material library for work_light
+
+newmtl yellow
+Ka 0.150 0.150 0.150
+Kd 0.900 0.720 0.160
+Ks 0.440 0.420 0.300
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #yellow
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl glow_warm
+Ka 0.150 0.150 0.150
+Kd 1.000 0.940 0.740
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.950 0.840 0.520
+d 1.0
+illum 2
+map_Kd #glow_warm
+

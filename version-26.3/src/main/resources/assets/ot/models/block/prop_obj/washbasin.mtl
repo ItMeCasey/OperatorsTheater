@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for washbasin
+
+newmtl porcelain
+Ka 0.150 0.150 0.150
+Kd 0.940 0.950 0.960
+Ks 0.820 0.840 0.860
+Ns 92.0
+d 1.0
+illum 2
+map_Kd #porcelain
+
+newmtl chrome
+Ka 0.150 0.150 0.150
+Kd 0.880 0.900 0.940
+Ks 0.980 0.980 1.000
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #chrome
+

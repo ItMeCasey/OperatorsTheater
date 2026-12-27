@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for traffic_cone
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl orange
+Ka 0.150 0.150 0.150
+Kd 0.920 0.380 0.120
+Ks 0.360 0.300 0.260
+Ns 38.0
+d 1.0
+illum 2
+map_Kd #orange
+
+newmtl white
+Ka 0.150 0.150 0.150
+Kd 0.920 0.920 0.900
+Ks 0.420 0.420 0.420
+Ns 46.0
+d 1.0
+illum 2
+map_Kd #white
+

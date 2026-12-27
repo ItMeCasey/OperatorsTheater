@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for buffer_stop
+
+newmtl rust
+Ka 0.150 0.150 0.150
+Kd 0.460 0.280 0.180
+Ks 0.180 0.140 0.120
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #rust
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+
+newmtl hazard
+Ka 0.150 0.150 0.150
+Kd 0.880 0.740 0.220
+Ks 0.240 0.240 0.220
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #hazard
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+

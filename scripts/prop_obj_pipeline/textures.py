@@ -1,0 +1,374 @@
+"""Shared procedural texture palette for OperatorsTheater OBJ props."""
+
+import math
+import os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+
+def _fbm_rows(h, w, seed=0):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((h, w), dtype=np.float32)
+    for freq, amp in [(2, 0.45), (5, 0.28), (11, 0.16), (23, 0.08), (47, 0.03)]:
+        arr = rng.random((h, freq), dtype=np.float32)
+        xs = np.linspace(0, freq - 1, w, dtype=np.float32)
+        x0 = np.floor(xs).astype(int)
+        x1 = np.minimum(x0 + 1, freq - 1)
+        t = (xs - x0)[None, :]
+        t = t * t * (3.0 - 2.0 * t)
+        out += amp * ((1.0 - t) * arr[:, x0] + t * arr[:, x1])
+    return out
+
+
+def _save_rgb(arr, path):
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").save(path)
+
+
+def _solid_noise(path, base_rgb, spread=12, size=128, seed=1, pebble=False, brushed=False):
+    rng = np.random.default_rng(seed)
+    if brushed:
+        streak = _fbm_rows(size, size, seed=seed)
+        row_s = rng.normal(0.0, 0.06, (size, 1)).astype(np.float32)
+        fine = rng.normal(0.0, 0.04, (size, size)).astype(np.float32)
+        val = np.clip(0.5 + (streak - 0.5) * 0.48 + row_s + fine * 0.3, 0.0, 1.0)
+    elif pebble:
+        g = rng.normal(0.0, 1.0, (size, size)).astype(np.float32)
+        img = Image.fromarray(np.clip(128 + g * 50, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.85))
+        val = np.clip(0.55 * (np.asarray(img, dtype=np.float32) / 255.0) + 0.45 * _fbm_rows(size, size, seed + 5), 0.0, 1.0)
+    else:
+        c = _fbm_rows(size, size, seed=seed)
+        n = rng.normal(0.0, 0.05, (size, size)).astype(np.float32)
+        val = np.clip(0.5 + (c - 0.5) * 0.55 + n, 0.0, 1.0)
+    base = np.array(base_rgb, dtype=np.float32)
+    rgb = base[None, None, :] + (val[:, :, None] - 0.5) * spread * 2.0
+    _save_rgb(rgb, path)
+
+
+def _wood(path, c_dark, c_light, size=256, seed=7):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    rng = np.random.default_rng(seed)
+    warp = 0.025 * np.sin(x * math.tau * 1.5 + 0.5) + 0.012 * np.sin(x * math.tau * 4.0 + y * 5.0)
+    rings = np.power(np.sin((y * 16.0 + warp * 10.0) * math.pi) * 0.5 + 0.5, 0.7)
+    fine = _fbm_rows(size, size, seed=seed)
+    micro = rng.normal(0.0, 0.02, (size, size)).astype(np.float32)
+    tone = np.clip(0.60 * rings + 0.40 * fine + micro, 0.0, 1.0)
+    d = np.array(c_dark, dtype=np.float32)
+    l = np.array(c_light, dtype=np.float32)
+    _save_rgb(d[None, None, :] * (1.0 - tone[:, :, None]) + l[None, None, :] * tone[:, :, None], path)
+
+
+def _heartwood(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    dx = x - 0.5
+    dy = y - 0.5
+    r = np.hypot(dx, dy) * 2.0
+    ang = np.arctan2(dy, dx)
+    wobble = 0.04 * np.sin(ang * 5.0) + 0.02 * np.cos(ang * 9.0)
+    rings = 0.5 + 0.5 * np.sin((r + wobble) * 34.0)
+    core = np.clip(1.0 - r * 0.55, 0.25, 1.0)
+    val = np.clip(rings * 0.55 + core * 0.45, 0.0, 1.0)
+    c0 = np.array([108, 76, 46], dtype=np.float32)
+    c1 = np.array([188, 148, 102], dtype=np.float32)
+    rgb = c0[None, None, :] * (1.0 - val[:, :, None]) + c1[None, None, :] * val[:, :, None]
+    # Bark rim
+    bark_mask = (r > 0.88).astype(np.float32)[:, :, None]
+    rgb = rgb * (1.0 - bark_mask) + np.array([62, 46, 34], dtype=np.float32) * bark_mask
+    _save_rgb(rgb, path)
+
+
+def _bark(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    rng = np.random.default_rng(77)
+    furrow = np.power(0.5 + 0.5 * np.sin(x * math.tau * 18.0 + np.sin(y * math.tau * 3.0) * 1.6), 1.4)
+    n = _fbm_rows(size, size, seed=78)
+    g = rng.normal(0.0, 0.04, (size, size)).astype(np.float32)
+    t = np.clip(0.65 * furrow + 0.35 * n + g, 0.0, 1.0)
+    c0 = np.array([44, 34, 26], dtype=np.float32)
+    c1 = np.array([98, 76, 56], dtype=np.float32)
+    _save_rgb(c0[None, None, :] * (1.0 - t[:, :, None]) + c1[None, None, :] * t[:, :, None], path)
+
+
+def _hazard_stripes(path, size=256, yellow=(228, 178, 34), black=(32, 34, 38), stripe_w=32):
+    img = Image.new("RGB", (size, size), yellow)
+    draw = ImageDraw.Draw(img)
+    for x in range(-size, size * 2, stripe_w * 2):
+        draw.polygon([(x, 0), (x + stripe_w, 0), (x + stripe_w - size, size), (x - size, size)], fill=black)
+    arr = np.asarray(img, dtype=np.float32)
+    noise = np.random.default_rng(88).normal(0.0, 5.0, (size, size, 1)).astype(np.float32)
+    _save_rgb(arr + noise, path)
+
+
+def _warning_sign_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (230, 182, 36))
+    draw = ImageDraw.Draw(img)
+    pad = 16
+    pts = [(size // 2, pad), (size - pad, size - pad - 8), (pad, size - pad - 8)]
+    draw.polygon(pts, fill=(236, 190, 38), outline=(28, 28, 30), width=16)
+    # Exclamation mark
+    draw.rounded_rectangle([size // 2 - 14, 78, size // 2 + 14, 168], radius=8, fill=(24, 24, 26))
+    draw.ellipse([size // 2 - 15, 182, size // 2 + 15, 212], fill=(24, 24, 26))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _exit_sign_tex(path, size=256):
+    img = Image.new("RGB", (size, 128), (22, 118, 62))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([4, 4, size - 5, 123], outline=(232, 242, 236), width=6)
+    try:
+        font = ImageFont.truetype("arialbd.ttf", 64)
+    except Exception:
+        font = ImageFont.load_default()
+    draw.text((size // 2, 64), "EXIT", fill=(240, 255, 244), font=font, anchor="mm")
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _control_panel_face(path, size=256):
+    img = Image.new("RGB", (size, size), (48, 54, 60))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([6, 6, size - 7, size - 7], outline=(84, 92, 100), width=4)
+    # Two circular analog gauges
+    for gx in (76, 180):
+        draw.ellipse([gx - 38, 28, gx + 38, 104], fill=(224, 228, 218), outline=(24, 28, 32), width=6)
+        draw.line([gx, 66, gx + 20, 44], fill=(200, 44, 40), width=4)
+        draw.ellipse([gx - 5, 61, gx + 5, 71], fill=(32, 34, 38))
+    # Indicator LEDs
+    leds = [(44, (64, 228, 100)), (84, (236, 186, 48)), (124, (226, 62, 54)), (164, (64, 228, 100)), (204, (68, 178, 240))]
+    for lx, col in leds:
+        draw.ellipse([lx - 10, 126, lx + 10, 146], fill=col, outline=(22, 24, 28), width=3)
+    # Toggle switches & dials
+    for sx in (54, 106, 158, 210):
+        draw.rounded_rectangle([sx - 16, 172, sx + 16, 224], radius=5, fill=(32, 36, 40), outline=(92, 98, 106), width=2)
+        draw.ellipse([sx - 8, 186, sx + 8, 202], fill=(176, 182, 190))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _crt_screen_tex(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    scan = 0.88 + 0.12 * np.sin(y * math.tau * 64.0)
+    vign = 1.0 - 0.65 * np.clip(((x - 0.5) * 1.9) ** 2 + ((y - 0.5) * 1.9) ** 2, 0.0, 1.0)
+    base = np.array([34, 58, 62], dtype=np.float32)[None, None, :] * (scan * vign)[:, :, None]
+    noise = np.random.default_rng(123).normal(0.0, 14.0, (size, size, 1)).astype(np.float32)
+    _save_rgb(base + noise, path)
+
+
+def _brick_wall_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (146, 142, 134))
+    draw = ImageDraw.Draw(img)
+    rng = np.random.default_rng(51)
+    bw, bh = 64, 32
+    for row in range(size // bh):
+        off = (bw // 2) if (row % 2) else 0
+        for col in range(-1, size // bw + 2):
+            x0 = col * bw + off + 3
+            y0 = row * bh + 3
+            x1 = x0 + bw - 6
+            y1 = y0 + bh - 6
+            dr = int(rng.integers(-18, 18))
+            col_b = (min(255, max(0, 152 + dr)), min(255, max(0, 74 + dr // 2)), min(255, max(0, 56 + dr // 2)))
+            draw.rectangle([x0, y0, x1, y1], fill=col_b)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _washing_drum_glass(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    r = np.hypot(x - 0.5, y - 0.5) * 2.0
+    rgb = np.zeros((size, size, 3), dtype=np.float32)
+    # Dark interior stainless drum tint
+    rgb[:, :, 0] = 36 + 24 * np.clip(1.0 - r, 0, 1)
+    rgb[:, :, 1] = 48 + 30 * np.clip(1.0 - r, 0, 1)
+    rgb[:, :, 2] = 62 + 38 * np.clip(1.0 - r, 0, 1)
+    # Specular reflection streak
+    hi = np.exp(-((x + y - 0.72) ** 2) / 0.008) * (r < 0.88)
+    rgb += hi[:, :, None] * np.array([150, 165, 180], dtype=np.float32)
+    _save_rgb(rgb, path)
+
+
+def _headstone_face(path, size=256):
+    _solid_noise(path, (132, 134, 130), spread=18, size=size, seed=211, pebble=True)
+    img = Image.open(path)
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([20, 22, size - 20, size - 22], radius=16, outline=(88, 90, 86), width=5)
+    # Simple carved lines
+    for y, w in [(84, 96), (118, 128), (150, 84)]:
+        draw.line([size // 2 - w // 2, y, size // 2 + w // 2, y], fill=(78, 80, 76), width=5)
+    img.save(path)
+
+
+def _radio_face(path, size=256):
+    img = Image.new("RGB", (size, size), (68, 76, 56))
+    draw = ImageDraw.Draw(img)
+    # Speaker grille slots
+    for y in range(28, 132, 12):
+        draw.rounded_rectangle([24, y, 164, y + 6], radius=3, fill=(28, 32, 26))
+    # Frequency dial
+    draw.rectangle([180, 28, 232, 128], fill=(214, 210, 186), outline=(34, 38, 30), width=4)
+    draw.line([186, 78, 226, 78], fill=(204, 48, 38), width=4)
+    # Knobs & ports
+    for kx in (52, 112, 172, 214):
+        draw.ellipse([kx - 16, 164, kx + 16, 196], fill=(32, 34, 32), outline=(120, 126, 112), width=3)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _cardboard_tape(path, size=256):
+    _solid_noise(path, (166, 132, 92), spread=14, size=size, seed=312)
+    img = Image.open(path)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([size // 2 - 18, 0, size // 2 + 18, size], fill=(196, 176, 138))
+    img.save(path)
+
+
+def _ammo_stencil(path, size=256):
+    _solid_noise(path, (82, 94, 62), spread=10, size=size, seed=321)
+    img = Image.open(path)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([16, 20, size - 16, size - 20], outline=(62, 72, 46), width=4)
+    try:
+        font = ImageFont.truetype("arialbd.ttf", 34)
+    except Exception:
+        font = ImageFont.load_default()
+    draw.text((size // 2, size // 2 - 16), "AMMO", fill=(214, 196, 128), font=font, anchor="mm")
+    draw.text((size // 2, size // 2 + 24), "7.62mm", fill=(214, 196, 128), font=font, anchor="mm")
+    img.save(path)
+
+
+def _trash_bag_tex(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    fold = 0.5 + 0.5 * np.sin(x * math.tau * 7.0 + np.sin(y * math.tau * 4.0) * 1.4)
+    fold2 = 0.5 + 0.5 * np.cos(y * math.tau * 9.0 + x * 6.0)
+    v = np.clip(0.55 * fold + 0.45 * fold2, 0.0, 1.0)
+    c0 = np.array([18, 20, 24], dtype=np.float32)
+    c1 = np.array([48, 52, 58], dtype=np.float32)
+    _save_rgb(c0[None, None, :] * (1.0 - v[:, :, None]) + c1[None, None, :] * v[:, :, None], path)
+
+
+def _tire_tread(path, size=256):
+    img = Image.new("RGB", (size, size), (32, 34, 36))
+    draw = ImageDraw.Draw(img)
+    for x in range(0, size, 24):
+        draw.line([x, 0, x + 16, size // 2], fill=(16, 17, 19), width=7)
+        draw.line([x + 16, size // 2, x, size], fill=(16, 17, 19), width=7)
+    arr = np.asarray(img, dtype=np.float32)
+    n = np.random.default_rng(415).normal(0.0, 4.0, (size, size, 1)).astype(np.float32)
+    _save_rgb(arr + n, path)
+
+
+def _emissive_glow(path, core_rgb, edge_rgb, size=128):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    r = np.clip(np.hypot(x - 0.5, y - 0.5) * 1.7, 0.0, 1.0)
+    c = np.array(core_rgb, dtype=np.float32)
+    e = np.array(edge_rgb, dtype=np.float32)
+    _save_rgb(c[None, None, :] * (1.0 - r[:, :, None]) + e[None, None, :] * r[:, :, None], path)
+
+
+# Shared material library: mtl_name -> dict(tex, kd, ks, ns, ke=None)
+MATERIALS = {
+    "steel": dict(tex="prop_steel", kd=(0.68, 0.71, 0.76), ks=(0.76, 0.79, 0.84), ns=72.0),
+    "steel_dark": dict(tex="prop_steel_dark", kd=(0.34, 0.37, 0.42), ks=(0.56, 0.59, 0.64), ns=52.0),
+    "chrome": dict(tex="prop_chrome", kd=(0.88, 0.90, 0.94), ks=(0.98, 0.98, 1.00), ns=110.0),
+    "iron": dict(tex="prop_iron", kd=(0.22, 0.24, 0.27), ks=(0.45, 0.47, 0.52), ns=40.0),
+    "galvanized": dict(tex="prop_galvanized", kd=(0.62, 0.65, 0.67), ks=(0.52, 0.54, 0.56), ns=48.0),
+    "brass": dict(tex="prop_brass", kd=(0.88, 0.72, 0.38), ks=(0.88, 0.74, 0.44), ns=68.0),
+    "copper": dict(tex="prop_copper", kd=(0.78, 0.46, 0.30), ks=(0.82, 0.54, 0.36), ns=64.0),
+    "rubber": dict(tex="prop_rubber", kd=(0.14, 0.15, 0.16), ks=(0.08, 0.08, 0.08), ns=12.0),
+    "tire": dict(tex="prop_tire", kd=(0.16, 0.17, 0.18), ks=(0.08, 0.08, 0.09), ns=10.0),
+    "trash_bag": dict(tex="prop_trash_bag", kd=(0.16, 0.17, 0.20), ks=(0.48, 0.50, 0.55), ns=46.0),
+    "concrete": dict(tex="prop_concrete", kd=(0.70, 0.70, 0.68), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "concrete_dark": dict(tex="prop_concrete_dark", kd=(0.46, 0.47, 0.46), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "granite": dict(tex="prop_granite", kd=(0.54, 0.55, 0.54), ks=(0.14, 0.14, 0.14), ns=18.0),
+    "headstone_face": dict(tex="prop_headstone_face", kd=(0.58, 0.59, 0.58), ks=(0.14, 0.14, 0.14), ns=18.0),
+    "brick": dict(tex="prop_brick", kd=(0.72, 0.42, 0.34), ks=(0.05, 0.05, 0.05), ns=8.0),
+    "hazard": dict(tex="prop_hazard", kd=(0.88, 0.74, 0.22), ks=(0.24, 0.24, 0.22), ns=24.0),
+    "yellow": dict(tex="prop_yellow", kd=(0.90, 0.72, 0.16), ks=(0.44, 0.42, 0.30), ns=44.0),
+    "orange": dict(tex="prop_orange", kd=(0.92, 0.38, 0.12), ks=(0.36, 0.30, 0.26), ns=38.0),
+    "red": dict(tex="prop_red", kd=(0.78, 0.20, 0.18), ks=(0.46, 0.36, 0.36), ns=48.0),
+    "blue": dict(tex="prop_blue", kd=(0.18, 0.40, 0.68), ks=(0.44, 0.48, 0.54), ns=48.0),
+    "green": dict(tex="prop_green", kd=(0.20, 0.46, 0.28), ks=(0.40, 0.44, 0.42), ns=44.0),
+    "olive": dict(tex="prop_olive", kd=(0.36, 0.42, 0.28), ks=(0.22, 0.24, 0.20), ns=24.0),
+    "rust": dict(tex="prop_rust", kd=(0.46, 0.28, 0.18), ks=(0.18, 0.14, 0.12), ns=16.0),
+    "soot": dict(tex="prop_soot", kd=(0.14, 0.13, 0.12), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "white": dict(tex="prop_white", kd=(0.92, 0.92, 0.90), ks=(0.42, 0.42, 0.42), ns=46.0),
+    "porcelain": dict(tex="prop_porcelain", kd=(0.94, 0.95, 0.96), ks=(0.82, 0.84, 0.86), ns=92.0),
+    "wood": dict(tex="prop_wood", kd=(0.74, 0.56, 0.38), ks=(0.18, 0.15, 0.12), ns=22.0),
+    "wood_dark": dict(tex="prop_wood_dark", kd=(0.48, 0.34, 0.22), ks=(0.18, 0.14, 0.10), ns=24.0),
+    "pallet_wood": dict(tex="prop_pallet_wood", kd=(0.72, 0.60, 0.44), ks=(0.08, 0.07, 0.06), ns=10.0),
+    "bark": dict(tex="prop_bark", kd=(0.38, 0.30, 0.22), ks=(0.04, 0.04, 0.04), ns=6.0),
+    "heartwood": dict(tex="prop_heartwood", kd=(0.74, 0.58, 0.40), ks=(0.08, 0.07, 0.06), ns=12.0),
+    "cardboard": dict(tex="prop_cardboard", kd=(0.70, 0.56, 0.38), ks=(0.05, 0.05, 0.05), ns=6.0),
+    "ammo_stencil": dict(tex="prop_ammo_stencil", kd=(0.40, 0.46, 0.30), ks=(0.22, 0.24, 0.20), ns=22.0),
+    "fabric_slate": dict(tex="prop_fabric_slate", kd=(0.34, 0.38, 0.44), ks=(0.06, 0.06, 0.08), ns=8.0),
+    "fabric_olive": dict(tex="prop_fabric_olive", kd=(0.40, 0.44, 0.32), ks=(0.05, 0.05, 0.05), ns=6.0),
+    "pillow": dict(tex="prop_pillow", kd=(0.82, 0.80, 0.74), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "ibc_tank": dict(tex="prop_ibc_tank", kd=(0.84, 0.85, 0.80), ks=(0.38, 0.38, 0.36), ns=34.0),
+    "cable": dict(tex="prop_cable", kd=(0.14, 0.15, 0.18), ks=(0.24, 0.24, 0.26), ns=26.0),
+    "belt": dict(tex="prop_belt", kd=(0.18, 0.20, 0.22), ks=(0.12, 0.12, 0.12), ns=16.0),
+    "glass_dark": dict(tex="prop_glass_dark", kd=(0.18, 0.22, 0.26), ks=(0.84, 0.88, 0.92), ns=96.0),
+    "drum_glass": dict(tex="prop_drum_glass", kd=(0.28, 0.36, 0.44), ks=(0.88, 0.92, 0.96), ns=100.0),
+    "crt_screen": dict(tex="prop_crt_screen", kd=(0.28, 0.38, 0.40), ks=(0.76, 0.82, 0.84), ns=84.0),
+    "glow_warm": dict(tex="prop_glow_warm", kd=(1.0, 0.94, 0.74), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.95, 0.84, 0.52)),
+    "glow_cool": dict(tex="prop_glow_cool", kd=(0.92, 0.98, 1.0), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.82, 0.94, 1.0)),
+    "glow_red": dict(tex="prop_glow_red", kd=(1.0, 0.28, 0.24), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.95, 0.22, 0.18)),
+    "ember": dict(tex="prop_ember", kd=(0.95, 0.44, 0.14), ks=(0.1, 0.1, 0.1), ns=10.0, ke=(0.95, 0.36, 0.08)),
+    "warning_sign": dict(tex="prop_warning_sign", kd=(0.92, 0.76, 0.22), ks=(0.24, 0.24, 0.22), ns=24.0),
+    "exit_sign": dict(tex="prop_exit_sign", kd=(0.20, 0.62, 0.34), ks=(0.20, 0.24, 0.22), ns=22.0, ke=(0.14, 0.48, 0.24)),
+    "panel_face": dict(tex="prop_panel_face", kd=(0.38, 0.42, 0.46), ks=(0.40, 0.42, 0.44), ns=38.0),
+    "radio_face": dict(tex="prop_radio_face", kd=(0.34, 0.38, 0.28), ks=(0.24, 0.26, 0.22), ns=24.0),
+    "bin_green": dict(tex="prop_bin_green", kd=(0.20, 0.36, 0.26), ks=(0.32, 0.36, 0.34), ns=36.0),
+    "bin_lid": dict(tex="prop_bin_lid", kd=(0.18, 0.20, 0.22), ks=(0.30, 0.32, 0.34), ns=34.0),
+}
+
+
+def generate_all_textures(tex_dir):
+    os.makedirs(tex_dir, exist_ok=True)
+    p = lambda n: os.path.join(tex_dir, f"{n}.png")
+    _solid_noise(p("prop_steel"), (168, 174, 182), spread=14, size=256, seed=1, brushed=True)
+    _solid_noise(p("prop_steel_dark"), (68, 74, 82), spread=12, size=256, seed=2, brushed=True)
+    _solid_noise(p("prop_chrome"), (218, 224, 232), spread=8, size=128, seed=3, brushed=True)
+    _solid_noise(p("prop_iron"), (38, 42, 48), spread=12, size=256, seed=4, pebble=True)
+    _solid_noise(p("prop_galvanized"), (152, 158, 162), spread=18, size=256, seed=5, pebble=True)
+    _solid_noise(p("prop_brass"), (204, 168, 86), spread=18, size=128, seed=6, brushed=True)
+    _solid_noise(p("prop_copper"), (188, 112, 72), spread=18, size=128, seed=7, brushed=True)
+    _solid_noise(p("prop_rubber"), (30, 32, 36), spread=7, size=128, seed=8)
+    _tire_tread(p("prop_tire"))
+    _trash_bag_tex(p("prop_trash_bag"))
+    _solid_noise(p("prop_concrete"), (168, 168, 162), spread=18, size=256, seed=9, pebble=True)
+    _solid_noise(p("prop_concrete_dark"), (108, 110, 108), spread=16, size=256, seed=10, pebble=True)
+    _solid_noise(p("prop_granite"), (128, 130, 128), spread=22, size=256, seed=11, pebble=True)
+    _headstone_face(p("prop_headstone_face"))
+    _brick_wall_tex(p("prop_brick"))
+    _hazard_stripes(p("prop_hazard"))
+    _solid_noise(p("prop_yellow"), (224, 178, 36), spread=14, size=128, seed=12, brushed=True)
+    _solid_noise(p("prop_orange"), (224, 92, 28), spread=12, size=128, seed=13)
+    _solid_noise(p("prop_red"), (184, 42, 38), spread=12, size=128, seed=14)
+    _solid_noise(p("prop_blue"), (38, 88, 152), spread=14, size=256, seed=15, brushed=True)
+    _solid_noise(p("prop_green"), (44, 108, 62), spread=14, size=256, seed=16, brushed=True)
+    _solid_noise(p("prop_olive"), (84, 96, 64), spread=12, size=256, seed=17)
+    _solid_noise(p("prop_rust"), (116, 68, 42), spread=26, size=256, seed=18, pebble=True)
+    _solid_noise(p("prop_soot"), (34, 31, 29), spread=12, size=256, seed=19, pebble=True)
+    _solid_noise(p("prop_white"), (230, 232, 228), spread=6, size=128, seed=20)
+    _solid_noise(p("prop_porcelain"), (238, 240, 242), spread=4, size=128, seed=21)
+    _wood(p("prop_wood"), (108, 72, 42), (178, 128, 78), size=256, seed=22)
+    _wood(p("prop_wood_dark"), (68, 44, 26), (124, 86, 52), size=256, seed=23)
+    _wood(p("prop_pallet_wood"), (126, 98, 68), (186, 154, 114), size=256, seed=24)
+    _bark(p("prop_bark"))
+    _heartwood(p("prop_heartwood"))
+    _cardboard_tape(p("prop_cardboard"))
+    _ammo_stencil(p("prop_ammo_stencil"))
+    _solid_noise(p("prop_fabric_slate"), (76, 86, 102), spread=12, size=128, seed=25, pebble=True)
+    _solid_noise(p("prop_fabric_olive"), (92, 104, 72), spread=12, size=128, seed=26, pebble=True)
+    _solid_noise(p("prop_pillow"), (214, 210, 198), spread=8, size=128, seed=27)
+    _solid_noise(p("prop_ibc_tank"), (212, 214, 200), spread=16, size=256, seed=28, pebble=True)
+    _solid_noise(p("prop_cable"), (32, 34, 40), spread=10, size=128, seed=29, brushed=True)
+    _solid_noise(p("prop_belt"), (42, 46, 50), spread=10, size=128, seed=30, brushed=True)
+    _solid_noise(p("prop_glass_dark"), (36, 46, 56), spread=14, size=128, seed=31)
+    _washing_drum_glass(p("prop_drum_glass"))
+    _crt_screen_tex(p("prop_crt_screen"))
+    _emissive_glow(p("prop_glow_warm"), (255, 246, 204), (242, 204, 104))
+    _emissive_glow(p("prop_glow_cool"), (246, 252, 255), (186, 224, 246))
+    _emissive_glow(p("prop_glow_red"), (255, 118, 96), (204, 34, 28))
+    _emissive_glow(p("prop_ember"), (255, 178, 54), (168, 44, 14))
+    _warning_sign_tex(p("prop_warning_sign"))
+    _exit_sign_tex(p("prop_exit_sign"))
+    _control_panel_face(p("prop_panel_face"))
+    _radio_face(p("prop_radio_face"))
+    _solid_noise(p("prop_bin_green"), (48, 86, 62), spread=10, size=256, seed=32)
+    _solid_noise(p("prop_bin_lid"), (40, 44, 48), spread=8, size=128, seed=33)

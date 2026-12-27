@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for dirty_ibc_tote
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl ibc_tank
+Ka 0.150 0.150 0.150
+Kd 0.840 0.850 0.800
+Ks 0.380 0.380 0.360
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #ibc_tank
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+
+newmtl galvanized
+Ka 0.150 0.150 0.150
+Kd 0.620 0.650 0.670
+Ks 0.520 0.540 0.560
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #galvanized
+

@@ -1,1 +1,12 @@
-{"parent":"minecraft:block/block","textures":{"atlas":"ot:block/dead_log","particle":"ot:block/dead_log"},"elements":[{"from":[0.8,0,6.568],"to":[15.2,16,9.432],"faces":{"west":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"east":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":-22.5}},{"from":[0.8,0,6.568],"to":[15.2,16,9.432],"faces":{"west":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"east":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}}},{"from":[0.8,0,6.568],"to":[15.2,16,9.432],"faces":{"west":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"east":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":22.5}},{"from":[0.8,0,6.568],"to":[15.2,16,9.432],"faces":{"west":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"east":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":45}},{"from":[6.568,0,0.8],"to":[9.432,16,15.2],"faces":{"north":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"south":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":-22.5}},{"from":[6.568,0,0.8],"to":[9.432,16,15.2],"faces":{"north":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"south":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}}},{"from":[6.568,0,0.8],"to":[9.432,16,15.2],"faces":{"north":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"south":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":22.5}},{"from":[6.568,0,0.8],"to":[9.432,16,15.2],"faces":{"north":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"},"south":{"uv":[0.0,0.0,1.5,8.0],"texture":"#atlas"}},"rotation":{"origin":[8,8.0,8],"axis":"y","angle":45}},{"from":[0.8,0,0.8],"to":[15.2,0,15.2],"faces":{"down":{"uv":[2.0,0.5,9.25,7.75],"texture":"#atlas"}}},{"from":[0.8,16,0.8],"to":[15.2,16,15.2],"faces":{"up":{"uv":[2.0,0.5,9.25,7.75],"texture":"#atlas"}}}]}
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/dead_log.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_bark",
+    "bark": "ot:block/prop_obj/prop_bark",
+    "heartwood": "ot:block/prop_obj/prop_heartwood"
+  }
+}

@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ Pilot material library for trash_bin
+
+newmtl charcoal
+Ka 0.150 0.150 0.150
+Kd 0.280 0.320 0.360
+Ks 0.440 0.460 0.500
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #charcoal
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.580 0.610 0.660
+Ks 0.780 0.800 0.850
+Ns 78.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.060 0.060 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl liner
+Ka 0.150 0.150 0.150
+Kd 0.080 0.090 0.100
+Ks 0.030 0.030 0.030
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #liner
+
+newmtl emblem
+Ka 0.150 0.150 0.150
+Kd 0.850 0.850 0.850
+Ks 0.300 0.300 0.300
+Ns 36.0
+d 1.0
+illum 2
+map_Kd #emblem
+

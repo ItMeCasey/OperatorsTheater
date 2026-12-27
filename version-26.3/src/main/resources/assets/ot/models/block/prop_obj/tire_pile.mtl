@@ -1,0 +1,11 @@
+# OperatorsTheater OBJ material library for tire_pile
+
+newmtl tire
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.180
+Ks 0.080 0.080 0.090
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #tire
+

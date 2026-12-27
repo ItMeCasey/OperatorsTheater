@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for tree_stump
+
+newmtl bark
+Ka 0.150 0.150 0.150
+Kd 0.380 0.300 0.220
+Ks 0.040 0.040 0.040
+Ns 6.0
+d 1.0
+illum 2
+map_Kd #bark
+
+newmtl heartwood
+Ka 0.150 0.150 0.150
+Kd 0.740 0.580 0.400
+Ks 0.080 0.070 0.060
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #heartwood
+

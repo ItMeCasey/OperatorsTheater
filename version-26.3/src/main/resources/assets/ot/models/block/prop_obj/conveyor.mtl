@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for conveyor
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl belt
+Ka 0.150 0.150 0.150
+Kd 0.180 0.200 0.220
+Ks 0.120 0.120 0.120
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #belt
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl galvanized
+Ka 0.150 0.150 0.150
+Kd 0.620 0.650 0.670
+Ks 0.520 0.540 0.560
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #galvanized
+

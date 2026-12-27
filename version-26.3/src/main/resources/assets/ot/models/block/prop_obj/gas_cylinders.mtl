@@ -1,0 +1,56 @@
+# OperatorsTheater OBJ material library for gas_cylinders
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl blue
+Ka 0.150 0.150 0.150
+Kd 0.180 0.400 0.680
+Ks 0.440 0.480 0.540
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #blue
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl green
+Ka 0.150 0.150 0.150
+Kd 0.200 0.460 0.280
+Ks 0.400 0.440 0.420
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #green
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+

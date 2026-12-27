@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for brick_pallet
+
+newmtl pallet_wood
+Ka 0.150 0.150 0.150
+Kd 0.720 0.600 0.440
+Ks 0.080 0.070 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #pallet_wood
+
+newmtl brick
+Ka 0.150 0.150 0.150
+Kd 0.720 0.420 0.340
+Ks 0.050 0.050 0.050
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #brick
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+

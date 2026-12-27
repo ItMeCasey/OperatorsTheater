@@ -1,0 +1,11 @@
+# OperatorsTheater OBJ material library for cinder_blocks
+
+newmtl concrete_dark
+Ka 0.150 0.150 0.150
+Kd 0.460 0.470 0.460
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #concrete_dark
+

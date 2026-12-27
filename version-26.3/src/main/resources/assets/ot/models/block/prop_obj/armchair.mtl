@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for armchair
+
+newmtl wood_dark
+Ka 0.150 0.150 0.150
+Kd 0.480 0.340 0.220
+Ks 0.180 0.140 0.100
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #wood_dark
+
+newmtl fabric_slate
+Ka 0.150 0.150 0.150
+Kd 0.340 0.380 0.440
+Ks 0.060 0.060 0.080
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #fabric_slate
+

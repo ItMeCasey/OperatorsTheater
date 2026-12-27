@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for ammo_crates
+
+newmtl ammo_stencil
+Ka 0.150 0.150 0.150
+Kd 0.400 0.460 0.300
+Ks 0.220 0.240 0.200
+Ns 22.0
+d 1.0
+illum 2
+map_Kd #ammo_stencil
+
+newmtl olive
+Ka 0.150 0.150 0.150
+Kd 0.360 0.420 0.280
+Ks 0.220 0.240 0.200
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #olive
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
