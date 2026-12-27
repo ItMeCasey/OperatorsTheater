@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for nightstand_wood
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl cream
+Ka 0.150 0.150 0.150
+Kd 0.900 0.860 0.780
+Ks 0.180 0.180 0.160
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #cream
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl ceramic_white
+Ka 0.150 0.150 0.150
+Kd 0.940 0.930 0.900
+Ks 0.720 0.720 0.720
+Ns 78.0
+d 1.0
+illum 2
+map_Kd #ceramic_white
+

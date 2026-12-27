@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for toolbox_rolling
+
+newmtl tire
+Ka 0.150 0.150 0.150
+Kd 0.160 0.170 0.180
+Ks 0.080 0.080 0.090
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #tire
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
+newmtl chrome
+Ka 0.150 0.150 0.150
+Kd 0.880 0.900 0.940
+Ks 0.980 0.980 1.000
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #chrome
+

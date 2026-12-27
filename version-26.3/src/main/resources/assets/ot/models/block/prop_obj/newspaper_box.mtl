@@ -1,0 +1,65 @@
+# OperatorsTheater OBJ material library for newspaper_box
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl teal
+Ka 0.150 0.150 0.150
+Kd 0.160 0.560 0.580
+Ks 0.440 0.480 0.500
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #teal
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl cream
+Ka 0.150 0.150 0.150
+Kd 0.900 0.860 0.780
+Ks 0.180 0.180 0.160
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #cream
+
+newmtl glass_clear
+Ka 0.150 0.150 0.150
+Kd 0.660 0.780 0.840
+Ks 0.920 0.950 0.980
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #glass_clear
+
+newmtl chrome
+Ka 0.150 0.150 0.150
+Kd 0.880 0.900 0.940
+Ks 0.980 0.980 1.000
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #chrome
+

@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/vending_machine.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "coral": "ot:block/prop_obj/prop_coral",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "screen_vending": "ot:block/prop_obj/prop_screen_vending",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "glow_green": "ot:block/prop_obj/prop_glow_green"
+  }
+}

@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for display_shelf_glass
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl marble
+Ka 0.150 0.150 0.150
+Kd 0.880 0.870 0.840
+Ks 0.640 0.640 0.620
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #marble
+
+newmtl glass_clear
+Ka 0.150 0.150 0.150
+Kd 0.660 0.780 0.840
+Ks 0.920 0.950 0.980
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #glass_clear
+
+newmtl ceramic_white
+Ka 0.150 0.150 0.150
+Kd 0.940 0.930 0.900
+Ks 0.720 0.720 0.720
+Ns 78.0
+d 1.0
+illum 2
+map_Kd #ceramic_white
+
+newmtl amber
+Ka 0.150 0.150 0.150
+Kd 0.880 0.560 0.160
+Ks 0.400 0.360 0.280
+Ns 42.0
+d 1.0
+illum 2
+map_Kd #amber
+

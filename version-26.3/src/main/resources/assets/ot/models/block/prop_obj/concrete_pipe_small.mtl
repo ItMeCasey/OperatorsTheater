@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for concrete_pipe_small
+
+newmtl wood_dark
+Ka 0.150 0.150 0.150
+Kd 0.480 0.340 0.220
+Ks 0.180 0.140 0.100
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #wood_dark
+
+newmtl concrete
+Ka 0.150 0.150 0.150
+Kd 0.700 0.700 0.680
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #concrete
+
+newmtl concrete_dark
+Ka 0.150 0.150 0.150
+Kd 0.460 0.470 0.460
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #concrete_dark
+

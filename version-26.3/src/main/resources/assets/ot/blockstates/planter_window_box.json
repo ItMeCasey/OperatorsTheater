@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/planter_window_box"},"facing=east":{"model":"ot:block/planter_window_box","y":90},"facing=south":{"model":"ot:block/planter_window_box","y":180},"facing=west":{"model":"ot:block/planter_window_box","y":270}}}

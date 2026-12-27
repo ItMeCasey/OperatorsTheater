@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/display_shelf_glass.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_brass",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "marble": "ot:block/prop_obj/prop_marble",
+    "glass_clear": "ot:block/prop_obj/prop_glass_clear",
+    "ceramic_white": "ot:block/prop_obj/prop_ceramic_white",
+    "amber": "ot:block/prop_obj/prop_amber"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/water_cooler.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_white",
+    "white": "ot:block/prop_obj/prop_white",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "red": "ot:block/prop_obj/prop_red",
+    "blue": "ot:block/prop_obj/prop_blue",
+    "water_blue": "ot:block/prop_obj/prop_water_blue"
+  }
+}

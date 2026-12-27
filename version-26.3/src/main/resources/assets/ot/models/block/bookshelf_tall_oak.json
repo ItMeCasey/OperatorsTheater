@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/bookshelf_tall_oak.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_oak_warm",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "wood_dark": "ot:block/prop_obj/prop_wood_dark",
+    "book_spines": "ot:block/prop_obj/prop_book_spines",
+    "ceramic_sage": "ot:block/prop_obj/prop_ceramic_sage"
+  }
+}

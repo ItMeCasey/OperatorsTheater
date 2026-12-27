@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/ottoman_tufted.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_walnut",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "leather_brown": "ot:block/prop_obj/prop_leather_brown",
+    "leather_dark": "ot:block/prop_obj/prop_leather_dark"
+  }
+}

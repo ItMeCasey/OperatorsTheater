@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/scaffolding_pole.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "galvanized": "ot:block/prop_obj/prop_galvanized",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "pallet_wood": "ot:block/prop_obj/prop_pallet_wood",
+    "iron": "ot:block/prop_obj/prop_iron"
+  }
+}

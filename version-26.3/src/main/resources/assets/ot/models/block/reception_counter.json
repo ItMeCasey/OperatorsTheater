@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/reception_counter.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "white": "ot:block/prop_obj/prop_white",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "marble": "ot:block/prop_obj/prop_marble"
+  }
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/generator_solar_panel"},"facing=east":{"model":"ot:block/generator_solar_panel","y":90},"facing=south":{"model":"ot:block/generator_solar_panel","y":180},"facing=west":{"model":"ot:block/generator_solar_panel","y":270}}}

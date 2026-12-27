@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for bar_stool_chrome
+
+newmtl chrome
+Ka 0.150 0.150 0.150
+Kd 0.880 0.900 0.940
+Ks 0.980 0.980 1.000
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #chrome
+
+newmtl leather_dark
+Ka 0.150 0.150 0.150
+Kd 0.240 0.160 0.120
+Ks 0.360 0.300 0.260
+Ns 36.0
+d 1.0
+illum 2
+map_Kd #leather_dark
+

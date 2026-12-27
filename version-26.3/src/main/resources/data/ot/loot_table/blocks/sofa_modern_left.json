@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"ot:sofa_modern_left"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

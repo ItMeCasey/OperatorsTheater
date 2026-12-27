@@ -1,0 +1,83 @@
+# OperatorsTheater OBJ material library for spice_kitchen_shelf
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl amber
+Ka 0.150 0.150 0.150
+Kd 0.880 0.560 0.160
+Ks 0.400 0.360 0.280
+Ns 42.0
+d 1.0
+illum 2
+map_Kd #amber
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl coral
+Ka 0.150 0.150 0.150
+Kd 0.840 0.360 0.300
+Ks 0.360 0.320 0.300
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #coral
+
+newmtl ceramic_sage
+Ka 0.150 0.150 0.150
+Kd 0.560 0.660 0.580
+Ks 0.680 0.720 0.680
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #ceramic_sage
+
+newmtl cream
+Ka 0.150 0.150 0.150
+Kd 0.900 0.860 0.780
+Ks 0.180 0.180 0.160
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #cream
+
+newmtl terracotta
+Ka 0.150 0.150 0.150
+Kd 0.720 0.380 0.260
+Ks 0.080 0.060 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #terracotta
+
+newmtl glass_clear
+Ka 0.150 0.150 0.150
+Kd 0.660 0.780 0.840
+Ks 0.920 0.950 0.980
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #glass_clear
+

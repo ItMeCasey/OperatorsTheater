@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/round_dining_table"},"facing=east":{"model":"ot:block/round_dining_table","y":90},"facing=south":{"model":"ot:block/round_dining_table","y":180},"facing=west":{"model":"ot:block/round_dining_table","y":270}}}

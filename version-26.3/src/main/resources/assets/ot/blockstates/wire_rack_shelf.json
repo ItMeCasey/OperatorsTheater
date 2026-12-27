@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/wire_rack_shelf"},"facing=east":{"model":"ot:block/wire_rack_shelf","y":90},"facing=south":{"model":"ot:block/wire_rack_shelf","y":180},"facing=west":{"model":"ot:block/wire_rack_shelf","y":270}}}

@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/coffee_machine.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "glass_clear": "ot:block/prop_obj/prop_glass_clear",
+    "glow_green": "ot:block/prop_obj/prop_glow_green",
+    "amber": "ot:block/prop_obj/prop_amber",
+    "ceramic_white": "ot:block/prop_obj/prop_ceramic_white"
+  }
+}

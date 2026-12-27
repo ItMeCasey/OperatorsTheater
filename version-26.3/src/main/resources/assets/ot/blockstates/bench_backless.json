@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/bench_backless"},"facing=east":{"model":"ot:block/bench_backless","y":90},"facing=south":{"model":"ot:block/bench_backless","y":180},"facing=west":{"model":"ot:block/bench_backless","y":270}}}

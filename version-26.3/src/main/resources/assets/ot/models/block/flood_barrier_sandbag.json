@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/flood_barrier_sandbag.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_sandbag",
+    "sandbag": "ot:block/prop_obj/prop_sandbag"
+  }
+}

@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for third_rail_cover
+
+newmtl ceramic_white
+Ka 0.150 0.150 0.150
+Kd 0.940 0.930 0.900
+Ks 0.720 0.720 0.720
+Ns 78.0
+d 1.0
+illum 2
+map_Kd #ceramic_white
+
+newmtl rust
+Ka 0.150 0.150 0.150
+Kd 0.460 0.280 0.180
+Ks 0.180 0.140 0.120
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #rust
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl yellow
+Ka 0.150 0.150 0.150
+Kd 0.900 0.720 0.160
+Ks 0.440 0.420 0.300
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #yellow
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+

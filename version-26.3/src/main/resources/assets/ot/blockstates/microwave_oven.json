@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/microwave_oven"},"facing=east":{"model":"ot:block/microwave_oven","y":90},"facing=south":{"model":"ot:block/microwave_oven","y":180},"facing=west":{"model":"ot:block/microwave_oven","y":270}}}

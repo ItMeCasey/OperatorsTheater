@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/dumpster_lid_prop"},"facing=east":{"model":"ot:block/dumpster_lid_prop","y":90},"facing=south":{"model":"ot:block/dumpster_lid_prop","y":180},"facing=west":{"model":"ot:block/dumpster_lid_prop","y":270}}}

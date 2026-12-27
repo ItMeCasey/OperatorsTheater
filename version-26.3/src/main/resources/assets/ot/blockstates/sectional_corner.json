@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/sectional_corner"},"facing=east":{"model":"ot:block/sectional_corner","y":90},"facing=south":{"model":"ot:block/sectional_corner","y":180},"facing=west":{"model":"ot:block/sectional_corner","y":270}}}

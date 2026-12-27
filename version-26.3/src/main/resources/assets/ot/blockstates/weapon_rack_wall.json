@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/weapon_rack_wall"},"facing=east":{"model":"ot:block/weapon_rack_wall","y":90},"facing=south":{"model":"ot:block/weapon_rack_wall","y":180},"facing=west":{"model":"ot:block/weapon_rack_wall","y":270}}}

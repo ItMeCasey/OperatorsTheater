@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/bookshelf_low_modern"},"facing=east":{"model":"ot:block/bookshelf_low_modern","y":90},"facing=south":{"model":"ot:block/bookshelf_low_modern","y":180},"facing=west":{"model":"ot:block/bookshelf_low_modern","y":270}}}

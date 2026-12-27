@@ -1,0 +1,20 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/welder_cart.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "tire": "ot:block/prop_obj/prop_tire",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "red": "ot:block/prop_obj/prop_red",
+    "panel_face": "ot:block/prop_obj/prop_panel_face",
+    "green": "ot:block/prop_obj/prop_green",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "cable": "ot:block/prop_obj/prop_cable"
+  }
+}

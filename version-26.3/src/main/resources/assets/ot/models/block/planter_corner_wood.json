@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/planter_corner_wood.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_oak_warm",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "soil": "ot:block/prop_obj/prop_soil",
+    "foliage_dark": "ot:block/prop_obj/prop_foliage_dark",
+    "foliage_bright": "ot:block/prop_obj/prop_foliage_bright"
+  }
+}

@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for ottoman_tufted
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl leather_brown
+Ka 0.150 0.150 0.150
+Kd 0.420 0.240 0.140
+Ks 0.340 0.260 0.200
+Ns 32.0
+d 1.0
+illum 2
+map_Kd #leather_brown
+
+newmtl leather_dark
+Ka 0.150 0.150 0.150
+Kd 0.240 0.160 0.120
+Ks 0.360 0.300 0.260
+Ns 36.0
+d 1.0
+illum 2
+map_Kd #leather_dark
+

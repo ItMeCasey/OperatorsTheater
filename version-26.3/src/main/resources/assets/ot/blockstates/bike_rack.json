@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/bike_rack"},"facing=east":{"model":"ot:block/bike_rack","y":90},"facing=south":{"model":"ot:block/bike_rack","y":180},"facing=west":{"model":"ot:block/bike_rack","y":270}}}

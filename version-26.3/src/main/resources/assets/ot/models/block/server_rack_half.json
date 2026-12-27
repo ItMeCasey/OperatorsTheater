@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/server_rack_half.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "server_front": "ot:block/prop_obj/prop_server_front",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark"
+  }
+}

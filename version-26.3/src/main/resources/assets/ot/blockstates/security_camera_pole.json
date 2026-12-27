@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/security_camera_pole"},"facing=east":{"model":"ot:block/security_camera_pole","y":90},"facing=south":{"model":"ot:block/security_camera_pole","y":180},"facing=west":{"model":"ot:block/security_camera_pole","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/utility_box_street"},"facing=east":{"model":"ot:block/utility_box_street","y":90},"facing=south":{"model":"ot:block/utility_box_street","y":180},"facing=west":{"model":"ot:block/utility_box_street","y":270}}}

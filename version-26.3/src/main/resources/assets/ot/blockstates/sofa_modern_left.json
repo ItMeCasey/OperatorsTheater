@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/sofa_modern_left"},"facing=east":{"model":"ot:block/sofa_modern_left","y":90},"facing=south":{"model":"ot:block/sofa_modern_left","y":180},"facing=west":{"model":"ot:block/sofa_modern_left","y":270}}}

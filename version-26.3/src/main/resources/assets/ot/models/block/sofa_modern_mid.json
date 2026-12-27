@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/sofa_modern_mid.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_walnut",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "fabric_teal": "ot:block/prop_obj/prop_fabric_teal"
+  }
+}

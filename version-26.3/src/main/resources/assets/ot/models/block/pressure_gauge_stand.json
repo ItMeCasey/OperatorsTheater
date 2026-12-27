@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/pressure_gauge_stand.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "red": "ot:block/prop_obj/prop_red",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "cream": "ot:block/prop_obj/prop_cream"
+  }
+}

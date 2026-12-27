@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for fire_hydrant
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+

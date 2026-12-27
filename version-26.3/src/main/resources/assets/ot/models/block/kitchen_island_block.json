@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/kitchen_island_block.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "ceramic_sage": "ot:block/prop_obj/prop_ceramic_sage",
+    "marble": "ot:block/prop_obj/prop_marble",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm"
+  }
+}

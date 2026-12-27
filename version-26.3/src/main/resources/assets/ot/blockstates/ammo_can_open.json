@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/ammo_can_open"},"facing=east":{"model":"ot:block/ammo_can_open","y":90},"facing=south":{"model":"ot:block/ammo_can_open","y":180},"facing=west":{"model":"ot:block/ammo_can_open","y":270}}}

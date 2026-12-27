@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/oil_spill_tray"},"facing=east":{"model":"ot:block/oil_spill_tray","y":90},"facing=south":{"model":"ot:block/oil_spill_tray","y":180},"facing=west":{"model":"ot:block/oil_spill_tray","y":270}}}

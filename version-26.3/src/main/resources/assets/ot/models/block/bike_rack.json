@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/bike_rack.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "steel": "ot:block/prop_obj/prop_steel"
+  }
+}

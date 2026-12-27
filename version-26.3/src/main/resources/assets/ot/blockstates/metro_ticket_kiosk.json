@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/metro_ticket_kiosk"},"facing=east":{"model":"ot:block/metro_ticket_kiosk","y":90},"facing=south":{"model":"ot:block/metro_ticket_kiosk","y":180},"facing=west":{"model":"ot:block/metro_ticket_kiosk","y":270}}}

@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for cargo_straps_rack
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl pallet_wood
+Ka 0.150 0.150 0.150
+Kd 0.720 0.600 0.440
+Ks 0.080 0.070 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #pallet_wood
+
+newmtl yellow
+Ka 0.150 0.150 0.150
+Kd 0.900 0.720 0.160
+Ks 0.440 0.420 0.300
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #yellow
+
+newmtl orange
+Ka 0.150 0.150 0.150
+Kd 0.920 0.380 0.120
+Ks 0.360 0.300 0.260
+Ns 38.0
+d 1.0
+illum 2
+map_Kd #orange
+

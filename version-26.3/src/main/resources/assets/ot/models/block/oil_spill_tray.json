@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/oil_spill_tray.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_yellow",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "blue": "ot:block/prop_obj/prop_blue",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "red": "ot:block/prop_obj/prop_red"
+  }
+}

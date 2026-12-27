@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/writing_desk_wood"},"facing=east":{"model":"ot:block/writing_desk_wood","y":90},"facing=south":{"model":"ot:block/writing_desk_wood","y":180},"facing=west":{"model":"ot:block/writing_desk_wood","y":270}}}

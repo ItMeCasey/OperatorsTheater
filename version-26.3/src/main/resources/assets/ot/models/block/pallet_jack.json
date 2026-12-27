@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/pallet_jack.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_yellow",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "tire": "ot:block/prop_obj/prop_tire",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "red": "ot:block/prop_obj/prop_red"
+  }
+}

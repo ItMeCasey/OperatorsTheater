@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/ottoman_tufted"},"facing=east":{"model":"ot:block/ottoman_tufted","y":90},"facing=south":{"model":"ot:block/ottoman_tufted","y":180},"facing=west":{"model":"ot:block/ottoman_tufted","y":270}}}

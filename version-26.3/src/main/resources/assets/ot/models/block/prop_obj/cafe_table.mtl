@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for cafe_table
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+
+newmtl marble
+Ka 0.150 0.150 0.150
+Kd 0.880 0.870 0.840
+Ks 0.640 0.640 0.620
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #marble
+

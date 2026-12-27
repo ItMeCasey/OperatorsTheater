@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/industrial_rack_tall.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_navy",
+    "navy": "ot:block/prop_obj/prop_navy",
+    "orange": "ot:block/prop_obj/prop_orange",
+    "pallet_wood": "ot:block/prop_obj/prop_pallet_wood",
+    "cardboard": "ot:block/prop_obj/prop_cardboard",
+    "wood": "ot:block/prop_obj/prop_wood",
+    "blue": "ot:block/prop_obj/prop_blue"
+  }
+}

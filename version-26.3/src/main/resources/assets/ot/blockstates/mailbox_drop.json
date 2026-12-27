@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/mailbox_drop"},"facing=east":{"model":"ot:block/mailbox_drop","y":90},"facing=south":{"model":"ot:block/mailbox_drop","y":180},"facing=west":{"model":"ot:block/mailbox_drop","y":270}}}

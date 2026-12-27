@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"ot:oil_spill_tray"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

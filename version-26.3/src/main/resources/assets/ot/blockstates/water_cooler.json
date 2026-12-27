@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/water_cooler"},"facing=east":{"model":"ot:block/water_cooler","y":90},"facing=south":{"model":"ot:block/water_cooler","y":180},"facing=west":{"model":"ot:block/water_cooler","y":270}}}

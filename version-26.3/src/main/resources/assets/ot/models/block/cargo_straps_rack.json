@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/cargo_straps_rack.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "pallet_wood": "ot:block/prop_obj/prop_pallet_wood",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "orange": "ot:block/prop_obj/prop_orange"
+  }
+}

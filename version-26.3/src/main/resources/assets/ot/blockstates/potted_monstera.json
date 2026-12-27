@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/potted_monstera"},"facing=east":{"model":"ot:block/potted_monstera","y":90},"facing=south":{"model":"ot:block/potted_monstera","y":180},"facing=west":{"model":"ot:block/potted_monstera","y":270}}}

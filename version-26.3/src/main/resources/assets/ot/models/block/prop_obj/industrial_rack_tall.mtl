@@ -1,0 +1,56 @@
+# OperatorsTheater OBJ material library for industrial_rack_tall
+
+newmtl navy
+Ka 0.150 0.150 0.150
+Kd 0.140 0.220 0.380
+Ks 0.420 0.460 0.520
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #navy
+
+newmtl orange
+Ka 0.150 0.150 0.150
+Kd 0.920 0.380 0.120
+Ks 0.360 0.300 0.260
+Ns 38.0
+d 1.0
+illum 2
+map_Kd #orange
+
+newmtl pallet_wood
+Ka 0.150 0.150 0.150
+Kd 0.720 0.600 0.440
+Ks 0.080 0.070 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #pallet_wood
+
+newmtl cardboard
+Ka 0.150 0.150 0.150
+Kd 0.700 0.560 0.380
+Ks 0.050 0.050 0.050
+Ns 6.0
+d 1.0
+illum 2
+map_Kd #cardboard
+
+newmtl wood
+Ka 0.150 0.150 0.150
+Kd 0.740 0.560 0.380
+Ks 0.180 0.150 0.120
+Ns 22.0
+d 1.0
+illum 2
+map_Kd #wood
+
+newmtl blue
+Ka 0.150 0.150 0.150
+Kd 0.180 0.400 0.680
+Ks 0.440 0.480 0.540
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #blue
+

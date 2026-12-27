@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for reception_counter
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl white
+Ka 0.150 0.150 0.150
+Kd 0.920 0.920 0.900
+Ks 0.420 0.420 0.420
+Ns 46.0
+d 1.0
+illum 2
+map_Kd #white
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl marble
+Ka 0.150 0.150 0.150
+Kd 0.880 0.870 0.840
+Ks 0.640 0.640 0.620
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #marble
+

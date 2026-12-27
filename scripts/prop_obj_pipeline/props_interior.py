@@ -165,25 +165,28 @@ def build_washing_machine():
 
 
 def build_television():
+    """Sleek ultra-thin modern flat-screen smart TV (anodized aluminum bezel, smoked glass, minimalist feet)."""
     return [
-        # Retro beveled wooden CRT cabinet
-        make_beveled_box("cabinet", "wood_dark", 0.04, 0.06, 0.20, 0.96, 0.90, 0.92, bevel=0.038, segs=3),
-        # Short feet
-        make_tube("foot_fl", "rubber", (0.14, 0.0, 0.28), (0.14, 0.07, 0.28), 0.04, n_seg=10),
-        make_tube("foot_fr", "rubber", (0.86, 0.0, 0.28), (0.86, 0.07, 0.28), 0.04, n_seg=10),
-        make_tube("foot_bl", "rubber", (0.14, 0.0, 0.82), (0.14, 0.07, 0.82), 0.04, n_seg=10),
-        make_tube("foot_br", "rubber", (0.86, 0.0, 0.82), (0.86, 0.07, 0.82), 0.04, n_seg=10),
-        # Beveled dark bezel & CRT glass screen
-        make_beveled_box("bezel", "iron", 0.09, 0.14, 0.165, 0.72, 0.82, 0.22, bevel=0.022, segs=2),
-        make_face_plate("screen", "crt_screen", 0.12, 0.18, 0.155, 0.69, 0.78, 0.175),
-        # Tuning knobs & speaker grille on right side
-        make_tube("knob_1", "chrome", (0.83, 0.66, 0.155), (0.83, 0.66, 0.205), 0.042, n_seg=16),
-        make_tube("knob_2", "chrome", (0.83, 0.50, 0.155), (0.83, 0.50, 0.205), 0.036, n_seg=16),
-        make_beveled_box("speaker", "steel_dark", 0.76, 0.18, 0.175, 0.90, 0.40, 0.205, bevel=0.008),
-        # Rabbit-ear V antenna
-        make_tube("ant_base", "iron", (0.50, 0.88, 0.46), (0.50, 0.92, 0.46), 0.045, n_seg=12),
-        make_tube("ant_l", "chrome", (0.50, 0.91, 0.46), (0.28, 1.0, 0.52), 0.009, n_seg=8),
-        make_tube("ant_r", "chrome", (0.50, 0.91, 0.46), (0.72, 1.0, 0.52), 0.009, n_seg=8),
+        # Minimalist wide-set V-shaped brushed aluminum feet
+        make_tube("foot_l_f", "steel", (0.18, 0.014, 0.34), (0.24, 0.14, 0.50), 0.012, 0.010, n_seg=10),
+        make_tube("foot_l_b", "steel", (0.18, 0.014, 0.66), (0.24, 0.14, 0.50), 0.012, 0.010, n_seg=10),
+        make_tube("foot_r_f", "steel", (0.82, 0.014, 0.34), (0.76, 0.14, 0.50), 0.012, 0.010, n_seg=10),
+        make_tube("foot_r_b", "steel", (0.82, 0.014, 0.66), (0.76, 0.14, 0.50), 0.012, 0.010, n_seg=10),
+        # Rubber anti-slip foot pads
+        make_sphere("pad_lf", "rubber", (0.18, 0.01, 0.34), 0.018, 0.01, 0.018, n_lat=6, n_lon=8),
+        make_sphere("pad_lb", "rubber", (0.18, 0.01, 0.66), 0.018, 0.01, 0.018, n_lat=6, n_lon=8),
+        make_sphere("pad_rf", "rubber", (0.82, 0.01, 0.34), 0.018, 0.01, 0.018, n_lat=6, n_lon=8),
+        make_sphere("pad_rb", "rubber", (0.82, 0.01, 0.66), 0.018, 0.01, 0.018, n_lat=6, n_lon=8),
+        # Ultra-thin anodized aluminum outer frame bezel
+        make_beveled_box("bezel", "steel_dark", 0.02, 0.14, 0.485, 0.98, 0.72, 0.52, bevel=0.008),
+        # Glossy smoked-glass flat display panel
+        make_beveled_box("screen_glass", "glass_tint", 0.036, 0.16, 0.478, 0.964, 0.704, 0.494, bevel=0.003),
+        # Slim bottom chin bar & tiny standby LED
+        make_beveled_box("chin", "iron", 0.02, 0.14, 0.476, 0.98, 0.165, 0.515, bevel=0.004),
+        make_sphere("standby_led", "glow_cool", (0.50, 0.152, 0.472), 0.007, 0.007, 0.006, n_lat=6, n_lon=8),
+        # Subtle slim rear electronics housing & vents
+        make_beveled_box("rear_bump", "iron", 0.18, 0.16, 0.515, 0.82, 0.46, 0.565, bevel=0.012),
+        make_beveled_box("rear_ports", "steel_dark", 0.68, 0.22, 0.558, 0.78, 0.40, 0.574, bevel=0.004),
     ]
 
 

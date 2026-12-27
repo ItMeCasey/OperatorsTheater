@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/lounge_chair_midcentury"},"facing=east":{"model":"ot:block/lounge_chair_midcentury","y":90},"facing=south":{"model":"ot:block/lounge_chair_midcentury","y":180},"facing=west":{"model":"ot:block/lounge_chair_midcentury","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/forklift_forks_prop"},"facing=east":{"model":"ot:block/forklift_forks_prop","y":90},"facing=south":{"model":"ot:block/forklift_forks_prop","y":180},"facing=west":{"model":"ot:block/forklift_forks_prop","y":270}}}

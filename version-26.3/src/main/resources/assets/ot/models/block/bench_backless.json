@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/bench_backless.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_concrete",
+    "concrete": "ot:block/prop_obj/prop_concrete",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm"
+  }
+}

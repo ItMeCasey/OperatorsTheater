@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/bench_waiting_room"},"facing=east":{"model":"ot:block/bench_waiting_room","y":90},"facing=south":{"model":"ot:block/bench_waiting_room","y":180},"facing=west":{"model":"ot:block/bench_waiting_room","y":270}}}

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/utility_box_street.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_concrete",
+    "concrete": "ot:block/prop_obj/prop_concrete",
+    "galvanized": "ot:block/prop_obj/prop_galvanized",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "warning_sign": "ot:block/prop_obj/prop_warning_sign",
+    "chrome": "ot:block/prop_obj/prop_chrome"
+  }
+}

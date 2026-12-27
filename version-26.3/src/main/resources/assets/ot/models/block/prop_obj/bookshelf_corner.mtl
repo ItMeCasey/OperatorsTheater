@@ -1,0 +1,20 @@
+# OperatorsTheater OBJ material library for bookshelf_corner
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl book_spines
+Ka 0.150 0.150 0.150
+Kd 0.560 0.400 0.320
+Ks 0.120 0.100 0.100
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #book_spines
+

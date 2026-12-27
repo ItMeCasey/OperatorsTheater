@@ -314,6 +314,47 @@ MATERIALS = {
     "radio_face": dict(tex="prop_radio_face", kd=(0.34, 0.38, 0.28), ks=(0.24, 0.26, 0.22), ns=24.0),
     "bin_green": dict(tex="prop_bin_green", kd=(0.20, 0.36, 0.26), ks=(0.32, 0.36, 0.34), ns=36.0),
     "bin_lid": dict(tex="prop_bin_lid", kd=(0.18, 0.20, 0.22), ks=(0.30, 0.32, 0.34), ns=34.0),
+    # --- Tier 2-6 extended palette ---
+    "teal": dict(tex="prop_teal", kd=(0.16, 0.56, 0.58), ks=(0.44, 0.48, 0.50), ns=48.0),
+    "amber": dict(tex="prop_amber", kd=(0.88, 0.56, 0.16), ks=(0.40, 0.36, 0.28), ns=42.0),
+    "coral": dict(tex="prop_coral", kd=(0.84, 0.36, 0.30), ks=(0.36, 0.32, 0.30), ns=40.0),
+    "navy": dict(tex="prop_navy", kd=(0.14, 0.22, 0.38), ks=(0.42, 0.46, 0.52), ns=48.0),
+    "cream": dict(tex="prop_cream", kd=(0.90, 0.86, 0.78), ks=(0.18, 0.18, 0.16), ns=18.0),
+    "tan": dict(tex="prop_tan", kd=(0.76, 0.64, 0.48), ks=(0.10, 0.10, 0.08), ns=12.0),
+    "leather_brown": dict(tex="prop_leather_brown", kd=(0.42, 0.24, 0.14), ks=(0.34, 0.26, 0.20), ns=32.0),
+    "leather_dark": dict(tex="prop_leather_dark", kd=(0.24, 0.16, 0.12), ks=(0.36, 0.30, 0.26), ns=36.0),
+    "ceramic_white": dict(tex="prop_ceramic_white", kd=(0.94, 0.93, 0.90), ks=(0.72, 0.72, 0.72), ns=78.0),
+    "ceramic_sage": dict(tex="prop_ceramic_sage", kd=(0.56, 0.66, 0.58), ks=(0.68, 0.72, 0.68), ns=72.0),
+    "terracotta": dict(tex="prop_terracotta", kd=(0.72, 0.38, 0.26), ks=(0.08, 0.06, 0.06), ns=10.0),
+    "soil": dict(tex="prop_soil", kd=(0.26, 0.19, 0.13), ks=(0.03, 0.03, 0.03), ns=4.0),
+    "foliage_dark": dict(tex="prop_foliage_dark", kd=(0.16, 0.34, 0.18), ks=(0.12, 0.16, 0.12), ns=14.0),
+    "foliage_mid": dict(tex="prop_foliage_mid", kd=(0.24, 0.48, 0.22), ks=(0.16, 0.22, 0.14), ns=18.0),
+    "foliage_bright": dict(tex="prop_foliage_bright", kd=(0.36, 0.60, 0.26), ks=(0.18, 0.24, 0.14), ns=20.0),
+    "glass_clear": dict(tex="prop_glass_clear", kd=(0.66, 0.78, 0.84), ks=(0.92, 0.95, 0.98), ns=110.0),
+    "glass_tint": dict(tex="prop_glass_tint", kd=(0.28, 0.44, 0.52), ks=(0.88, 0.92, 0.96), ns=100.0),
+    "oak_warm": dict(tex="prop_oak_warm", kd=(0.76, 0.56, 0.34), ks=(0.20, 0.16, 0.12), ns=26.0),
+    "walnut": dict(tex="prop_walnut", kd=(0.36, 0.22, 0.14), ks=(0.26, 0.20, 0.14), ns=34.0),
+    "marble": dict(tex="prop_marble", kd=(0.88, 0.87, 0.84), ks=(0.64, 0.64, 0.62), ns=72.0),
+    "fabric_charcoal": dict(tex="prop_fabric_charcoal", kd=(0.24, 0.26, 0.30), ks=(0.06, 0.06, 0.08), ns=8.0),
+    "fabric_navy": dict(tex="prop_fabric_navy", kd=(0.18, 0.24, 0.38), ks=(0.06, 0.06, 0.08), ns=8.0),
+    "fabric_teal": dict(tex="prop_fabric_teal", kd=(0.20, 0.46, 0.48), ks=(0.06, 0.08, 0.08), ns=8.0),
+    "fabric_mustard": dict(tex="prop_fabric_mustard", kd=(0.78, 0.58, 0.20), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "fabric_coral": dict(tex="prop_fabric_coral", kd=(0.76, 0.36, 0.30), ks=(0.06, 0.06, 0.06), ns=8.0),
+    "mesh_black": dict(tex="prop_mesh_black", kd=(0.16, 0.18, 0.20), ks=(0.14, 0.15, 0.16), ns=16.0),
+    "sandbag": dict(tex="prop_sandbag", kd=(0.66, 0.58, 0.44), ks=(0.04, 0.04, 0.04), ns=6.0),
+    "solar_cell": dict(tex="prop_solar_cell", kd=(0.14, 0.22, 0.42), ks=(0.86, 0.90, 0.96), ns=96.0),
+    "glow_green": dict(tex="prop_glow_green", kd=(0.26, 0.96, 0.44), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.18, 0.88, 0.36)),
+    "glow_amber": dict(tex="prop_glow_amber", kd=(1.0, 0.72, 0.18), ks=(0.2, 0.2, 0.2), ns=20.0, ke=(0.95, 0.60, 0.10)),
+    "screen_atm": dict(tex="prop_screen_atm", kd=(0.30, 0.68, 0.88), ks=(0.76, 0.84, 0.92), ns=80.0, ke=(0.18, 0.44, 0.62)),
+    "screen_metro": dict(tex="prop_screen_metro", kd=(0.24, 0.64, 0.72), ks=(0.72, 0.80, 0.88), ns=76.0, ke=(0.14, 0.36, 0.44)),
+    "screen_vending": dict(tex="prop_screen_vending", kd=(0.86, 0.88, 0.90), ks=(0.64, 0.68, 0.72), ns=68.0, ke=(0.40, 0.44, 0.48)),
+    "metro_map": dict(tex="prop_metro_map", kd=(0.92, 0.92, 0.90), ks=(0.56, 0.58, 0.60), ns=60.0, ke=(0.42, 0.44, 0.46)),
+    "whiteboard": dict(tex="prop_whiteboard", kd=(0.94, 0.95, 0.96), ks=(0.64, 0.66, 0.68), ns=72.0),
+    "book_spines": dict(tex="prop_book_spines", kd=(0.56, 0.40, 0.32), ks=(0.12, 0.10, 0.10), ns=16.0),
+    "server_front": dict(tex="prop_server_front", kd=(0.16, 0.18, 0.22), ks=(0.42, 0.46, 0.50), ns=48.0),
+    "water_blue": dict(tex="prop_water_blue", kd=(0.38, 0.68, 0.90), ks=(0.90, 0.94, 0.98), ns=108.0),
+    "bus_sign": dict(tex="prop_bus_sign", kd=(0.22, 0.44, 0.76), ks=(0.36, 0.40, 0.44), ns=40.0),
+    "crosswalk_face": dict(tex="prop_crosswalk_face", kd=(0.18, 0.20, 0.22), ks=(0.34, 0.36, 0.38), ns=38.0),
 }
 
 
@@ -372,3 +413,189 @@ def generate_all_textures(tex_dir):
     _radio_face(p("prop_radio_face"))
     _solid_noise(p("prop_bin_green"), (48, 86, 62), spread=10, size=256, seed=32)
     _solid_noise(p("prop_bin_lid"), (40, 44, 48), spread=8, size=128, seed=33)
+    # --- Tier 2-6 extended textures ---
+    _solid_noise(p("prop_teal"), (38, 138, 144), spread=12, size=128, seed=101, brushed=True)
+    _solid_noise(p("prop_amber"), (224, 142, 40), spread=12, size=128, seed=102, brushed=True)
+    _solid_noise(p("prop_coral"), (214, 92, 76), spread=12, size=128, seed=103)
+    _solid_noise(p("prop_navy"), (36, 56, 98), spread=12, size=128, seed=104, brushed=True)
+    _solid_noise(p("prop_cream"), (228, 218, 198), spread=8, size=128, seed=105)
+    _solid_noise(p("prop_tan"), (194, 164, 122), spread=14, size=128, seed=106, pebble=True)
+    _solid_noise(p("prop_leather_brown"), (108, 62, 36), spread=14, size=128, seed=107, pebble=True)
+    _solid_noise(p("prop_leather_dark"), (62, 40, 30), spread=12, size=128, seed=108, pebble=True)
+    _solid_noise(p("prop_ceramic_white"), (238, 236, 228), spread=6, size=128, seed=109)
+    _solid_noise(p("prop_ceramic_sage"), (142, 168, 148), spread=10, size=128, seed=110)
+    _solid_noise(p("prop_terracotta"), (184, 96, 66), spread=16, size=128, seed=111, pebble=True)
+    _solid_noise(p("prop_soil"), (66, 48, 34), spread=16, size=128, seed=112, pebble=True)
+    _solid_noise(p("prop_foliage_dark"), (38, 86, 44), spread=16, size=128, seed=113, pebble=True)
+    _solid_noise(p("prop_foliage_mid"), (58, 122, 54), spread=18, size=128, seed=114, pebble=True)
+    _solid_noise(p("prop_foliage_bright"), (92, 154, 66), spread=18, size=128, seed=115, pebble=True)
+    _solid_noise(p("prop_glass_clear"), (168, 198, 214), spread=12, size=128, seed=116)
+    _solid_noise(p("prop_glass_tint"), (72, 112, 134), spread=14, size=128, seed=117)
+    _wood(p("prop_oak_warm"), (136, 94, 52), (208, 156, 96), size=256, seed=118)
+    _wood(p("prop_walnut"), (54, 34, 22), (108, 68, 42), size=256, seed=119)
+    _marble_tex(p("prop_marble"))
+    _solid_noise(p("prop_fabric_charcoal"), (58, 64, 74), spread=12, size=128, seed=120, pebble=True)
+    _solid_noise(p("prop_fabric_navy"), (44, 62, 98), spread=12, size=128, seed=121, pebble=True)
+    _solid_noise(p("prop_fabric_teal"), (50, 116, 122), spread=12, size=128, seed=122, pebble=True)
+    _solid_noise(p("prop_fabric_mustard"), (198, 148, 52), spread=12, size=128, seed=123, pebble=True)
+    _solid_noise(p("prop_fabric_coral"), (192, 92, 76), spread=12, size=128, seed=124, pebble=True)
+    _mesh_tex(p("prop_mesh_black"))
+    _solid_noise(p("prop_sandbag"), (168, 148, 112), spread=18, size=128, seed=125, pebble=True)
+    _solar_tex(p("prop_solar_cell"))
+    _emissive_glow(p("prop_glow_green"), (132, 255, 168), (34, 178, 72))
+    _emissive_glow(p("prop_glow_amber"), (255, 222, 116), (224, 134, 24))
+    _screen_atm_tex(p("prop_screen_atm"))
+    _screen_metro_tex(p("prop_screen_metro"))
+    _vending_front_tex(p("prop_screen_vending"))
+    _metro_map_tex(p("prop_metro_map"))
+    _whiteboard_tex(p("prop_whiteboard"))
+    _book_spines_tex(p("prop_book_spines"))
+    _server_front_tex(p("prop_server_front"))
+    _solid_noise(p("prop_water_blue"), (96, 174, 232), spread=16, size=128, seed=126)
+    _bus_sign_tex(p("prop_bus_sign"))
+    _crosswalk_face_tex(p("prop_crosswalk_face"))
+
+
+def _marble_tex(path, size=256):
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    vein = np.abs(np.sin((x * 3.0 + y * 2.0 + _fbm_rows(size, size, seed=130) * 1.4) * math.pi))
+    v = np.clip(vein ** 0.35, 0.0, 1.0)
+    c0 = np.array([156, 158, 162], dtype=np.float32)
+    c1 = np.array([232, 230, 224], dtype=np.float32)
+    _save_rgb(c0[None, None, :] * (1.0 - v[:, :, None]) + c1[None, None, :] * v[:, :, None], path)
+
+
+def _mesh_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (28, 30, 34))
+    draw = ImageDraw.Draw(img)
+    for i in range(0, size, 8):
+        draw.line([i, 0, i, size], fill=(56, 60, 66), width=2)
+        draw.line([0, i, size, i], fill=(56, 60, 66), width=2)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _solar_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (24, 42, 86))
+    draw = ImageDraw.Draw(img)
+    for x in range(0, size, 32):
+        draw.line([x, 0, x, size], fill=(176, 194, 214), width=3)
+    for y in range(0, size, 64):
+        draw.line([0, y, size, y], fill=(176, 194, 214), width=4)
+    arr = np.asarray(img, dtype=np.float32)
+    n = np.random.default_rng(141).normal(0.0, 4.0, (size, size, 1)).astype(np.float32)
+    _save_rgb(arr + n, path)
+
+
+def _screen_atm_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (24, 96, 148))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([8, 8, size - 9, 28], fill=(14, 58, 96))
+    for i, y in enumerate([44, 68, 92]):
+        draw.rounded_rectangle([12, y, 56, y + 16], radius=4, fill=(84, 186, 224))
+        draw.rounded_rectangle([72, y, 116, y + 16], radius=4, fill=(84, 186, 224))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _screen_metro_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (18, 66, 84))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([6, 6, size - 7, 26], fill=(230, 178, 42))
+    draw.rounded_rectangle([12, 36, size - 13, 62], radius=4, fill=(44, 146, 168))
+    draw.rounded_rectangle([12, 72, size - 13, 96], radius=4, fill=(44, 146, 168))
+    draw.rounded_rectangle([12, 104, 62, 118], radius=3, fill=(64, 198, 112))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _vending_front_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (226, 232, 238))
+    draw = ImageDraw.Draw(img)
+    cols = [(204, 52, 48), (44, 118, 188), (58, 168, 86), (232, 166, 38), (146, 78, 164), (218, 94, 42)]
+    for row in range(4):
+        y0 = 18 + row * 56
+        draw.rectangle([8, y0 + 38, size - 9, y0 + 44], fill=(92, 98, 106))
+        for col in range(5):
+            x0 = 18 + col * 45
+            c = cols[(row * 5 + col) % len(cols)]
+            draw.rounded_rectangle([x0, y0 + 6, x0 + 32, y0 + 37], radius=5, fill=c, outline=(48, 52, 58), width=2)
+            draw.rectangle([x0 + 4, y0 + 14, x0 + 28, y0 + 22], fill=(242, 244, 246))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _metro_map_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (234, 232, 224))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, size, 32], fill=(26, 48, 86))
+    draw.line([(20, 190), (96, 120), (168, 120), (234, 56)], fill=(208, 48, 44), width=10)
+    draw.line([(24, 70), (108, 152), (168, 152), (236, 200)], fill=(34, 118, 196), width=10)
+    draw.line([(128, 40), (128, 226)], fill=(42, 158, 82), width=10)
+    draw.line([(36, 148), (224, 96)], fill=(232, 166, 32), width=8)
+    for sx, sy in [(96, 120), (128, 120), (168, 120), (128, 152), (168, 152), (128, 190)]:
+        draw.ellipse([sx - 9, sy - 9, sx + 9, sy + 9], fill=(250, 250, 250), outline=(28, 32, 38), width=4)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _whiteboard_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (242, 244, 246))
+    draw = ImageDraw.Draw(img)
+    draw.line([24, 48, 140, 48], fill=(38, 82, 162), width=6)
+    draw.line([24, 76, 196, 76], fill=(56, 62, 68), width=4)
+    draw.line([24, 102, 168, 102], fill=(56, 62, 68), width=4)
+    draw.rectangle([24, 134, 96, 186], outline=(196, 48, 42), width=4)
+    draw.rectangle([126, 134, 214, 186], outline=(42, 138, 78), width=4)
+    draw.line([96, 160, 126, 160], fill=(42, 46, 52), width=4)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _book_spines_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (56, 42, 30))
+    draw = ImageDraw.Draw(img)
+    rng = np.random.default_rng(155)
+    palette = [(152, 48, 44), (42, 78, 128), (52, 104, 66), (176, 132, 54), (112, 72, 118), (92, 68, 48), (64, 92, 98)]
+    x = 6
+    while x < size - 10:
+        w = int(rng.integers(14, 28))
+        h_top = int(rng.integers(12, 54))
+        c = palette[int(rng.integers(0, len(palette)))]
+        draw.rectangle([x, h_top, min(size - 4, x + w - 2), size - 4], fill=c, outline=(28, 22, 18), width=2)
+        draw.rectangle([x + 2, h_top + 16, min(size - 6, x + w - 4), h_top + 26], fill=(224, 206, 152))
+        x += w
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _server_front_tex(path, size=256):
+    img = Image.new("RGB", (size, size), (28, 32, 38))
+    draw = ImageDraw.Draw(img)
+    for r in range(8):
+        y0 = 12 + r * 30
+        draw.rectangle([12, y0, size - 13, y0 + 24], fill=(42, 46, 54), outline=(18, 20, 24), width=2)
+        for vx in range(24, 178, 12):
+            draw.rectangle([vx, y0 + 6, vx + 6, y0 + 18], fill=(16, 18, 22))
+        draw.ellipse([196, y0 + 8, 206, y0 + 18], fill=(64, 232, 98) if r % 3 != 1 else (238, 176, 44))
+        draw.ellipse([216, y0 + 8, 226, y0 + 18], fill=(64, 178, 244) if r % 2 == 0 else (64, 232, 98))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _bus_sign_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (34, 82, 156))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([6, 6, size - 7, size - 7], outline=(238, 242, 246), width=5)
+    draw.rounded_rectangle([32, 24, 96, 84], radius=10, fill=(242, 244, 248))
+    draw.rectangle([40, 34, 88, 60], fill=(44, 94, 168))
+    draw.ellipse([42, 70, 52, 80], fill=(236, 184, 38))
+    draw.ellipse([76, 70, 86, 80], fill=(236, 184, 38))
+    draw.rectangle([38, 92, 90, 108], fill=(232, 182, 38))
+    _save_rgb(np.asarray(img, dtype=np.float32), path)
+
+
+def _crosswalk_face_tex(path, size=128):
+    img = Image.new("RGB", (size, size), (22, 24, 26))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([8, 8, size - 9, size - 9], outline=(58, 62, 68), width=4)
+    # Stylized glowing walking figure
+    draw.ellipse([54, 22, 74, 42], fill=(246, 250, 255))
+    draw.line([64, 44, 62, 78], fill=(246, 250, 255), width=10)
+    draw.line([62, 52, 42, 68], fill=(246, 250, 255), width=7)
+    draw.line([62, 52, 86, 64], fill=(246, 250, 255), width=7)
+    draw.line([62, 78, 44, 106], fill=(246, 250, 255), width=8)
+    draw.line([62, 78, 84, 106], fill=(246, 250, 255), width=8)
+    _save_rgb(np.asarray(img, dtype=np.float32), path)

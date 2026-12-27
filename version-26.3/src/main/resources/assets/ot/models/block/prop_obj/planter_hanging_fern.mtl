@@ -1,0 +1,56 @@
+# OperatorsTheater OBJ material library for planter_hanging_fern
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl terracotta
+Ka 0.150 0.150 0.150
+Kd 0.720 0.380 0.260
+Ks 0.080 0.060 0.060
+Ns 10.0
+d 1.0
+illum 2
+map_Kd #terracotta
+
+newmtl soil
+Ka 0.150 0.150 0.150
+Kd 0.260 0.190 0.130
+Ks 0.030 0.030 0.030
+Ns 4.0
+d 1.0
+illum 2
+map_Kd #soil
+
+newmtl foliage_bright
+Ka 0.150 0.150 0.150
+Kd 0.360 0.600 0.260
+Ks 0.180 0.240 0.140
+Ns 20.0
+d 1.0
+illum 2
+map_Kd #foliage_bright
+
+newmtl foliage_mid
+Ka 0.150 0.150 0.150
+Kd 0.240 0.480 0.220
+Ks 0.160 0.220 0.140
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #foliage_mid
+

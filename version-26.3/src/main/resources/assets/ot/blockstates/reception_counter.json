@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/reception_counter"},"facing=east":{"model":"ot:block/reception_counter","y":90},"facing=south":{"model":"ot:block/reception_counter","y":180},"facing=west":{"model":"ot:block/reception_counter","y":270}}}

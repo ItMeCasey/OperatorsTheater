@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/bar_stool_chrome.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_chrome",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "leather_dark": "ot:block/prop_obj/prop_leather_dark"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/office_desk_modern.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_oak_warm",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "white": "ot:block/prop_obj/prop_white",
+    "chrome": "ot:block/prop_obj/prop_chrome"
+  }
+}

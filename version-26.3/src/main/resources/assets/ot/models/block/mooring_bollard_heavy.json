@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/mooring_bollard_heavy.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "rust": "ot:block/prop_obj/prop_rust",
+    "yellow": "ot:block/prop_obj/prop_yellow"
+  }
+}

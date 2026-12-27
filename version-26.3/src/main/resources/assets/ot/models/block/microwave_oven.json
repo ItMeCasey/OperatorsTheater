@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/microwave_oven.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_rubber",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "glass_tint": "ot:block/prop_obj/prop_glass_tint",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "glow_green": "ot:block/prop_obj/prop_glow_green"
+  }
+}

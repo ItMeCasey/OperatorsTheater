@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for planter_corner_wood
+
+newmtl oak_warm
+Ka 0.150 0.150 0.150
+Kd 0.760 0.560 0.340
+Ks 0.200 0.160 0.120
+Ns 26.0
+d 1.0
+illum 2
+map_Kd #oak_warm
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl soil
+Ka 0.150 0.150 0.150
+Kd 0.260 0.190 0.130
+Ks 0.030 0.030 0.030
+Ns 4.0
+d 1.0
+illum 2
+map_Kd #soil
+
+newmtl foliage_dark
+Ka 0.150 0.150 0.150
+Kd 0.160 0.340 0.180
+Ks 0.120 0.160 0.120
+Ns 14.0
+d 1.0
+illum 2
+map_Kd #foliage_dark
+
+newmtl foliage_bright
+Ka 0.150 0.150 0.150
+Kd 0.360 0.600 0.260
+Ks 0.180 0.240 0.140
+Ns 20.0
+d 1.0
+illum 2
+map_Kd #foliage_bright
+

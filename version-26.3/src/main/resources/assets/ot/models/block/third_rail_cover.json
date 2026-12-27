@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/third_rail_cover.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_ceramic_white",
+    "ceramic_white": "ot:block/prop_obj/prop_ceramic_white",
+    "rust": "ot:block/prop_obj/prop_rust",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "iron": "ot:block/prop_obj/prop_iron"
+  }
+}

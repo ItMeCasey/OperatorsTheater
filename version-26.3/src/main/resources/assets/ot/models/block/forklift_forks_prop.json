@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/forklift_forks_prop.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_pallet_wood",
+    "pallet_wood": "ot:block/prop_obj/prop_pallet_wood",
+    "wood": "ot:block/prop_obj/prop_wood",
+    "cardboard": "ot:block/prop_obj/prop_cardboard",
+    "wood_dark": "ot:block/prop_obj/prop_wood_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark"
+  }
+}

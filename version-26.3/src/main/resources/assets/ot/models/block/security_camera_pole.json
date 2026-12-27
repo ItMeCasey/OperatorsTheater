@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/security_camera_pole.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "white": "ot:block/prop_obj/prop_white",
+    "glass_dark": "ot:block/prop_obj/prop_glass_dark",
+    "glow_red": "ot:block/prop_obj/prop_glow_red"
+  }
+}

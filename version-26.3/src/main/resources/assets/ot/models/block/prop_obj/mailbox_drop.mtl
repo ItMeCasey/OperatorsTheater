@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for mailbox_drop
+
+newmtl navy
+Ka 0.150 0.150 0.150
+Kd 0.140 0.220 0.380
+Ks 0.420 0.460 0.520
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #navy
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl chrome
+Ka 0.150 0.150 0.150
+Kd 0.880 0.900 0.940
+Ks 0.980 0.980 1.000
+Ns 110.0
+d 1.0
+illum 2
+map_Kd #chrome
+
+newmtl red
+Ka 0.150 0.150 0.150
+Kd 0.780 0.200 0.180
+Ks 0.460 0.360 0.360
+Ns 48.0
+d 1.0
+illum 2
+map_Kd #red
+
+newmtl white
+Ka 0.150 0.150 0.150
+Kd 0.920 0.920 0.900
+Ks 0.420 0.420 0.420
+Ns 46.0
+d 1.0
+illum 2
+map_Kd #white
+

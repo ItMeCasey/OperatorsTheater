@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for executive_desk
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl leather_dark
+Ka 0.150 0.150 0.150
+Kd 0.240 0.160 0.120
+Ks 0.360 0.300 0.260
+Ns 36.0
+d 1.0
+illum 2
+map_Kd #leather_dark
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+

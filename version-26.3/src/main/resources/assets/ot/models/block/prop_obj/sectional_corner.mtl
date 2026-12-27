@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for sectional_corner
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl fabric_navy
+Ka 0.150 0.150 0.150
+Kd 0.180 0.240 0.380
+Ks 0.060 0.060 0.080
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #fabric_navy
+
+newmtl fabric_coral
+Ka 0.150 0.150 0.150
+Kd 0.760 0.360 0.300
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #fabric_coral
+

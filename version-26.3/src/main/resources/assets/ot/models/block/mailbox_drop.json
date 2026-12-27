@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/mailbox_drop.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_navy",
+    "navy": "ot:block/prop_obj/prop_navy",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "chrome": "ot:block/prop_obj/prop_chrome",
+    "red": "ot:block/prop_obj/prop_red",
+    "white": "ot:block/prop_obj/prop_white"
+  }
+}

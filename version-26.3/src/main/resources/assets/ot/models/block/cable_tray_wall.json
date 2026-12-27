@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/cable_tray_wall.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_galvanized",
+    "galvanized": "ot:block/prop_obj/prop_galvanized",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "cable": "ot:block/prop_obj/prop_cable",
+    "orange": "ot:block/prop_obj/prop_orange",
+    "yellow": "ot:block/prop_obj/prop_yellow"
+  }
+}

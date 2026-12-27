@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/beanbag_chair.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_fabric_coral",
+    "fabric_coral": "ot:block/prop_obj/prop_fabric_coral"
+  }
+}

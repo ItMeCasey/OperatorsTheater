@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/newspaper_box.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "teal": "ot:block/prop_obj/prop_teal",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "cream": "ot:block/prop_obj/prop_cream",
+    "glass_clear": "ot:block/prop_obj/prop_glass_clear",
+    "chrome": "ot:block/prop_obj/prop_chrome"
+  }
+}

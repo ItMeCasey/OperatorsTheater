@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/payphone_booth"},"facing=east":{"model":"ot:block/payphone_booth","y":90},"facing=south":{"model":"ot:block/payphone_booth","y":180},"facing=west":{"model":"ot:block/payphone_booth","y":270}}}

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/dumpster_lid_prop.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_tire",
+    "tire": "ot:block/prop_obj/prop_tire",
+    "bin_green": "ot:block/prop_obj/prop_bin_green",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "bin_lid": "ot:block/prop_obj/prop_bin_lid",
+    "steel": "ot:block/prop_obj/prop_steel"
+  }
+}

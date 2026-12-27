@@ -1,0 +1,19 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/spice_kitchen_shelf.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_oak_warm",
+    "oak_warm": "ot:block/prop_obj/prop_oak_warm",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "amber": "ot:block/prop_obj/prop_amber",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "coral": "ot:block/prop_obj/prop_coral",
+    "ceramic_sage": "ot:block/prop_obj/prop_ceramic_sage",
+    "cream": "ot:block/prop_obj/prop_cream",
+    "terracotta": "ot:block/prop_obj/prop_terracotta",
+    "glass_clear": "ot:block/prop_obj/prop_glass_clear"
+  }
+}

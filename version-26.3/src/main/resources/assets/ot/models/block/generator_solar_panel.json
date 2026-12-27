@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/generator_solar_panel.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "solar_cell": "ot:block/prop_obj/prop_solar_cell",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "glow_green": "ot:block/prop_obj/prop_glow_green"
+  }
+}

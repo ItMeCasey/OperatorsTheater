@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/bus_stop_sign.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_concrete_dark",
+    "concrete_dark": "ot:block/prop_obj/prop_concrete_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "navy": "ot:block/prop_obj/prop_navy",
+    "metro_map": "ot:block/prop_obj/prop_metro_map",
+    "bus_sign": "ot:block/prop_obj/prop_bus_sign"
+  }
+}

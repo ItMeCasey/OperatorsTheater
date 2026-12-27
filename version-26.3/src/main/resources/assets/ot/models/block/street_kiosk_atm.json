@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/street_kiosk_atm.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "navy": "ot:block/prop_obj/prop_navy",
+    "glow_cool": "ot:block/prop_obj/prop_glow_cool",
+    "screen_atm": "ot:block/prop_obj/prop_screen_atm",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "teal": "ot:block/prop_obj/prop_teal",
+    "glow_green": "ot:block/prop_obj/prop_glow_green"
+  }
+}

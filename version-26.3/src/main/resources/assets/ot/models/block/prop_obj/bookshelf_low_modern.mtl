@@ -1,0 +1,47 @@
+# OperatorsTheater OBJ material library for bookshelf_low_modern
+
+newmtl walnut
+Ka 0.150 0.150 0.150
+Kd 0.360 0.220 0.140
+Ks 0.260 0.200 0.140
+Ns 34.0
+d 1.0
+illum 2
+map_Kd #walnut
+
+newmtl wood_dark
+Ka 0.150 0.150 0.150
+Kd 0.480 0.340 0.220
+Ks 0.180 0.140 0.100
+Ns 24.0
+d 1.0
+illum 2
+map_Kd #wood_dark
+
+newmtl book_spines
+Ka 0.150 0.150 0.150
+Kd 0.560 0.400 0.320
+Ks 0.120 0.100 0.100
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #book_spines
+
+newmtl white
+Ka 0.150 0.150 0.150
+Kd 0.920 0.920 0.900
+Ks 0.420 0.420 0.420
+Ns 46.0
+d 1.0
+illum 2
+map_Kd #white
+
+newmtl brass
+Ka 0.150 0.150 0.150
+Kd 0.880 0.720 0.380
+Ks 0.880 0.740 0.440
+Ns 68.0
+d 1.0
+illum 2
+map_Kd #brass
+

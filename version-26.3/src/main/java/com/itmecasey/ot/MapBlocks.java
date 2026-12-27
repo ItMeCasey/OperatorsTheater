@@ -290,6 +290,108 @@ public final class MapBlocks {
         plant("bare_shrub", 14, false);
         // without random ticks it never spreads
         add("ivy", p -> new VineBlock(p.replaceable().noCollision().strength(0.2F).sound(SoundType.VINE)));
+
+        // Tier 2 - Modern Downtown & Streetscape (18)
+        prop("bike_rack", Block.box(1, 0, 4, 15, 12, 12), MapBlocks::metal);
+        prop("parking_meter", Block.box(5, 0, 5, 11, 15, 11), MapBlocks::metal);
+        prop("newspaper_box", Block.box(3, 0, 3, 13, 15, 13), MapBlocks::metal);
+        prop("bus_stop_sign", Block.box(4, 0, 6, 12, 16, 10), MapBlocks::metal);
+        prop("planter_box_modern", Block.box(1, 0, 2, 15, 13, 14), MapBlocks::stone);
+        prop("bench_backless", Block.box(0, 0, 3, 16, 8, 13), MapBlocks::wood);
+        prop("cafe_table", Shapes.or(Block.box(4, 0, 4, 12, 12, 12), Block.box(1, 11, 1, 15, 13, 15)), MapBlocks::metal);
+        prop("cafe_chair", Shapes.or(Block.box(4, 0, 4, 12, 8, 12), Block.box(4, 8, 11, 12, 14, 13)), MapBlocks::metal);
+        prop("street_kiosk_atm", Block.box(2, 0, 2, 14, 15, 14), MapBlocks::metal);
+        prop("vending_machine", Block.box(1, 0, 2, 15, 16, 14), MapBlocks::metal);
+        prop("mailbox_drop", Block.box(3, 0, 4, 13, 14, 12), MapBlocks::metal);
+        prop("fire_hydrant", Block.box(4, 0, 4, 12, 13, 12), MapBlocks::metal);
+        prop("utility_box_street", Block.box(2, 0, 3, 14, 14, 13), MapBlocks::metal);
+        prop("ac_condenser", Block.box(1, 0, 3, 15, 13, 13), MapBlocks::metal);
+        prop("scaffolding_pole", Block.box(1, 0, 2, 15, 16, 14), MapBlocks::metal);
+        prop("dumpster_lid_prop", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::metal);
+        prop("security_camera_pole", Block.box(5, 0, 2, 11, 14, 11), MapBlocks::metal);
+        prop("crosswalk_signal", Block.box(5, 0, 4, 11, 15, 11), MapBlocks::metal);
+
+        // Tier 3 - Metro & Transit (9)
+        prop("metro_ticket_kiosk", Block.box(2, 0, 3, 14, 15, 13), MapBlocks::metal);
+        prop("metro_map_board", Block.box(1, 0, 6, 15, 15, 10), MapBlocks::metal);
+        prop("metro_bench_double", Block.box(1, 0, 2, 15, 13, 14), MapBlocks::metal);
+        prop("metro_trash_pair", Block.box(1, 0, 4, 15, 14, 12), MapBlocks::metal);
+        prop("payphone_booth", Block.box(3, 2, 4, 13, 15, 12), MapBlocks::metal);
+        prop("cable_tray_wall", Block.box(0, 6, 5, 16, 10, 16), MapBlocks::metal);
+        prop("tunnel_fan_unit", Block.box(2, 2, 2, 14, 16, 14), MapBlocks::metal);
+        prop("third_rail_cover", Block.box(0, 0, 4, 16, 8, 12), MapBlocks::metal);
+        prop("track_signal_light", Block.box(4, 0, 4, 12, 15, 12), MapBlocks::metal);
+
+        // Tier 4 - Factory, Harbor, Dam & Quarry Industrial (14)
+        prop("generator_portable", Block.box(2, 0, 4, 14, 11, 12), MapBlocks::metal);
+        prop("welder_cart", Block.box(2, 0, 2, 14, 15, 14), MapBlocks::metal);
+        prop("pallet_jack", Block.box(3, 0, 1, 13, 15, 15), MapBlocks::metal);
+        prop("forklift_forks_prop", Block.box(1, 0, 1, 15, 14, 15), MapBlocks::wood);
+        prop("oil_spill_tray", Block.box(1, 0, 1, 15, 15, 15), MapBlocks::metal);
+        prop("pressure_gauge_stand", Block.box(4, 0, 4, 12, 15, 12), MapBlocks::metal);
+        prop("toolbox_rolling", Block.box(2, 0, 3, 14, 14, 13), MapBlocks::metal);
+        prop("workbench_vise", Block.box(1, 0, 2, 15, 12, 14), MapBlocks::wood);
+        prop("life_ring_post", Block.box(4, 0, 5, 12, 16, 11), MapBlocks::metal);
+        prop("mooring_bollard_heavy", Block.box(2, 0, 3, 14, 12, 13), MapBlocks::metal);
+        prop("buoy_chain_coil", Block.box(2, 0, 2, 14, 6, 14), MapBlocks::metal);
+        prop("cargo_straps_rack", Block.box(1, 0, 3, 15, 14, 13), MapBlocks::metal);
+        prop("concrete_pipe_small", Block.box(2, 0, 1, 14, 13, 15), MapBlocks::stone);
+        prop("flood_barrier_sandbag", Block.box(1, 0, 4, 15, 8, 12), p -> p.strength(1).sound(SoundType.SAND));
+
+        // Tier 5 - Interior, Office & Military Tactical (14)
+        prop("office_desk_modern", Block.box(0, 0, 2, 16, 13, 14), MapBlocks::wood);
+        prop("office_chair_mesh", Shapes.or(Block.box(3, 0, 3, 13, 8, 13), Block.box(4, 8, 11, 12, 15, 13)), MapBlocks::metal);
+        prop("computer_monitor", Block.box(1, 0, 3, 15, 9, 11), MapBlocks::metal);
+        prop("server_rack_half", Block.box(2, 0, 2, 14, 16, 14), MapBlocks::metal);
+        prop("water_cooler", Block.box(4, 0, 4, 12, 16, 12), MapBlocks::metal);
+        prop("coffee_machine", Block.box(3, 0, 3, 13, 11, 13), MapBlocks::metal);
+        prop("microwave_oven", Block.box(1, 0, 3, 15, 8, 13), MapBlocks::metal);
+        prop("whiteboard_stand", Block.box(1, 0, 5, 15, 15, 11), MapBlocks::metal);
+        prop("cot_folding", Block.box(2, 0, 0, 14, 8, 16), MapBlocks::soft);
+        prop("ammo_can_open", Block.box(3, 0, 4, 13, 12, 13), MapBlocks::metal);
+        prop("radio_antenna_tripod", Block.box(3, 0, 3, 13, 16, 13), MapBlocks::metal);
+        prop("medical_cart", Block.box(2, 0, 3, 14, 14, 13), MapBlocks::metal);
+        prop("generator_solar_panel", Block.box(1, 0, 2, 15, 12, 14), MapBlocks::metal);
+        prop("weapon_rack_wall", Block.box(1, 1, 9, 15, 15, 15), MapBlocks::metal);
+
+        // Tier 6 - Expanded Furniture, Shelving, Seating & Planters (37)
+        prop("bookshelf_tall_oak", Block.box(1, 0, 8, 15, 16, 16), MapBlocks::wood);
+        prop("bookshelf_low_modern", Block.box(1, 0, 6, 15, 10, 15), MapBlocks::wood);
+        prop("bookshelf_corner", Block.box(2, 0, 2, 15, 15, 15), MapBlocks::wood);
+        prop("wire_rack_shelf", Block.box(2, 0, 4, 14, 16, 12), MapBlocks::metal);
+        prop("industrial_rack_tall", Block.box(1, 0, 3, 15, 16, 13), MapBlocks::metal);
+        prop("display_shelf_glass", Block.box(2, 0, 4, 14, 16, 12), MapBlocks::metal);
+        prop("wall_floating_shelf", Block.box(1, 7, 10, 15, 14, 16), MapBlocks::wood);
+        prop("spice_kitchen_shelf", Block.box(1, 4, 10, 15, 14, 16), MapBlocks::wood);
+        prop("executive_desk", Block.box(0, 0, 1, 16, 13, 15), MapBlocks::wood);
+        prop("writing_desk_wood", Block.box(1, 0, 2, 15, 12, 14), MapBlocks::wood);
+        prop("conference_table_end", Block.box(1, 0, 0, 15, 13, 15), MapBlocks::wood);
+        prop("conference_table_mid", Block.box(1, 0, 0, 15, 13, 16), MapBlocks::wood);
+        prop("drafting_table", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::wood);
+        prop("round_dining_table", Block.box(1, 0, 1, 15, 12, 15), MapBlocks::wood);
+        prop("kitchen_island_block", Block.box(0, 0, 1, 16, 14, 15), MapBlocks::wood);
+        prop("side_end_table", Block.box(3, 0, 3, 13, 9, 13), MapBlocks::metal);
+        prop("nightstand_wood", Block.box(3, 0, 3, 13, 14, 13), MapBlocks::wood);
+        prop("reception_counter", Block.box(0, 0, 1, 16, 15, 15), MapBlocks::wood);
+        prop("sofa_modern_left", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
+        prop("sofa_modern_mid", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
+        prop("sofa_modern_right", Shapes.or(Block.box(0, 0, 2, 16, 7, 14), Block.box(0, 7, 10, 16, 13, 15)), MapBlocks::soft);
+        prop("loveseat_leather", Shapes.or(Block.box(1, 0, 2, 15, 7, 14), Block.box(1, 7, 10, 15, 13, 15)), MapBlocks::soft);
+        prop("sectional_corner", Block.box(0, 0, 1, 15, 13, 15), MapBlocks::soft);
+        prop("ottoman_tufted", Block.box(2, 0, 2, 14, 7, 14), MapBlocks::soft);
+        prop("bar_stool_chrome", Block.box(4, 0, 4, 12, 13, 12), MapBlocks::metal);
+        prop("folding_chair_steel", Shapes.or(Block.box(4, 0, 3, 12, 8, 12), Block.box(4, 8, 11, 12, 14, 13)), MapBlocks::metal);
+        prop("bench_waiting_room", Shapes.or(Block.box(0, 0, 3, 16, 7, 12), Block.box(0, 7, 10, 16, 13, 13)), MapBlocks::soft);
+        prop("beanbag_chair", Block.box(2, 0, 2, 14, 11, 14), MapBlocks::soft);
+        prop("lounge_chair_midcentury", Shapes.or(Block.box(2, 0, 3, 14, 7, 13), Block.box(3, 7, 10, 13, 13, 13)), MapBlocks::soft);
+        prop("planter_round_concrete", Block.box(2, 0, 2, 14, 11, 14), MapBlocks::stone);
+        prop("planter_tall_ceramic", Block.box(4, 0, 4, 12, 15, 12), MapBlocks::stone);
+        prop("planter_window_box", Block.box(1, 0, 5, 15, 8, 11), MapBlocks::stone);
+        prop("planter_corner_wood", Block.box(3, 0, 3, 14, 14, 14), MapBlocks::wood);
+        prop("planter_hanging_fern", Block.box(3, 6, 3, 13, 16, 13), p -> soft(p).noCollision());
+        prop("potted_monstera", Block.box(3, 0, 3, 13, 13, 13), MapBlocks::stone);
+        prop("potted_ficus_tree", Block.box(3, 0, 3, 13, 16, 13), MapBlocks::stone);
+        prop("potted_snake_plant", Block.box(4, 0, 4, 12, 14, 12), MapBlocks::stone);
     }
 
     private static void add(String name, Function<Properties, Block> maker) {

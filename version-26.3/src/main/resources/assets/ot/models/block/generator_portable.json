@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/generator_portable.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_iron",
+    "iron": "ot:block/prop_obj/prop_iron",
+    "rubber": "ot:block/prop_obj/prop_rubber",
+    "yellow": "ot:block/prop_obj/prop_yellow",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "rust": "ot:block/prop_obj/prop_rust",
+    "panel_face": "ot:block/prop_obj/prop_panel_face"
+  }
+}

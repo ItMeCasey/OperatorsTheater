@@ -1,0 +1,58 @@
+# OperatorsTheater OBJ material library for vending_machine
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl coral
+Ka 0.150 0.150 0.150
+Kd 0.840 0.360 0.300
+Ks 0.360 0.320 0.300
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #coral
+
+newmtl steel_dark
+Ka 0.150 0.150 0.150
+Kd 0.340 0.370 0.420
+Ks 0.560 0.590 0.640
+Ns 52.0
+d 1.0
+illum 2
+map_Kd #steel_dark
+
+newmtl screen_vending
+Ka 0.150 0.150 0.150
+Kd 0.860 0.880 0.900
+Ks 0.640 0.680 0.720
+Ns 68.0
+Ke 0.400 0.440 0.480
+d 1.0
+illum 2
+map_Kd #screen_vending
+
+newmtl steel
+Ka 0.150 0.150 0.150
+Kd 0.680 0.710 0.760
+Ks 0.760 0.790 0.840
+Ns 72.0
+d 1.0
+illum 2
+map_Kd #steel
+
+newmtl glow_green
+Ka 0.150 0.150 0.150
+Kd 0.260 0.960 0.440
+Ks 0.200 0.200 0.200
+Ns 20.0
+Ke 0.180 0.880 0.360
+d 1.0
+illum 2
+map_Kd #glow_green
+

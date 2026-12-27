@@ -1,0 +1,29 @@
+# OperatorsTheater OBJ material library for mooring_bollard_heavy
+
+newmtl iron
+Ka 0.150 0.150 0.150
+Kd 0.220 0.240 0.270
+Ks 0.450 0.470 0.520
+Ns 40.0
+d 1.0
+illum 2
+map_Kd #iron
+
+newmtl rust
+Ka 0.150 0.150 0.150
+Kd 0.460 0.280 0.180
+Ks 0.180 0.140 0.120
+Ns 16.0
+d 1.0
+illum 2
+map_Kd #rust
+
+newmtl yellow
+Ka 0.150 0.150 0.150
+Kd 0.900 0.720 0.160
+Ks 0.440 0.420 0.300
+Ns 44.0
+d 1.0
+illum 2
+map_Kd #yellow
+

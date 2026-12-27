@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for potted_monstera
+
+newmtl ceramic_white
+Ka 0.150 0.150 0.150
+Kd 0.940 0.930 0.900
+Ks 0.720 0.720 0.720
+Ns 78.0
+d 1.0
+illum 2
+map_Kd #ceramic_white
+
+newmtl soil
+Ka 0.150 0.150 0.150
+Kd 0.260 0.190 0.130
+Ks 0.030 0.030 0.030
+Ns 4.0
+d 1.0
+illum 2
+map_Kd #soil
+
+newmtl foliage_dark
+Ka 0.150 0.150 0.150
+Kd 0.160 0.340 0.180
+Ks 0.120 0.160 0.120
+Ns 14.0
+d 1.0
+illum 2
+map_Kd #foliage_dark
+
+newmtl foliage_mid
+Ka 0.150 0.150 0.150
+Kd 0.240 0.480 0.220
+Ks 0.160 0.220 0.140
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #foliage_mid
+

@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/planter_round_concrete.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_concrete",
+    "concrete": "ot:block/prop_obj/prop_concrete",
+    "soil": "ot:block/prop_obj/prop_soil",
+    "foliage_mid": "ot:block/prop_obj/prop_foliage_mid",
+    "foliage_bright": "ot:block/prop_obj/prop_foliage_bright"
+  }
+}

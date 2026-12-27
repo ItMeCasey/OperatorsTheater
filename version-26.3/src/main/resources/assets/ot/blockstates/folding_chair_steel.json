@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/folding_chair_steel"},"facing=east":{"model":"ot:block/folding_chair_steel","y":90},"facing=south":{"model":"ot:block/folding_chair_steel","y":180},"facing=west":{"model":"ot:block/folding_chair_steel","y":270}}}

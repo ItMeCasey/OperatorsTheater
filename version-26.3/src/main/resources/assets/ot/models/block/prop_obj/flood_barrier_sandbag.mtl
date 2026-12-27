@@ -1,0 +1,11 @@
+# OperatorsTheater OBJ material library for flood_barrier_sandbag
+
+newmtl sandbag
+Ka 0.150 0.150 0.150
+Kd 0.660 0.580 0.440
+Ks 0.040 0.040 0.040
+Ns 6.0
+d 1.0
+illum 2
+map_Kd #sandbag
+

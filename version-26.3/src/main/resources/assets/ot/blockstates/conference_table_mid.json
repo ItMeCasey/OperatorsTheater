@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/conference_table_mid"},"facing=east":{"model":"ot:block/conference_table_mid","y":90},"facing=south":{"model":"ot:block/conference_table_mid","y":180},"facing=west":{"model":"ot:block/conference_table_mid","y":270}}}

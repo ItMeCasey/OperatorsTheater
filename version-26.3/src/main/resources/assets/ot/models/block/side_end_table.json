@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/side_end_table.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_brass",
+    "brass": "ot:block/prop_obj/prop_brass",
+    "marble": "ot:block/prop_obj/prop_marble"
+  }
+}

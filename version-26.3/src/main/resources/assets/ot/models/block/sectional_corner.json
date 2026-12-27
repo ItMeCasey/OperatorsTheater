@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/sectional_corner.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_walnut",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "fabric_navy": "ot:block/prop_obj/prop_fabric_navy",
+    "fabric_coral": "ot:block/prop_obj/prop_fabric_coral"
+  }
+}

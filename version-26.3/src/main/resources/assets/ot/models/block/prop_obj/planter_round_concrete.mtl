@@ -1,0 +1,38 @@
+# OperatorsTheater OBJ material library for planter_round_concrete
+
+newmtl concrete
+Ka 0.150 0.150 0.150
+Kd 0.700 0.700 0.680
+Ks 0.060 0.060 0.060
+Ns 8.0
+d 1.0
+illum 2
+map_Kd #concrete
+
+newmtl soil
+Ka 0.150 0.150 0.150
+Kd 0.260 0.190 0.130
+Ks 0.030 0.030 0.030
+Ns 4.0
+d 1.0
+illum 2
+map_Kd #soil
+
+newmtl foliage_mid
+Ka 0.150 0.150 0.150
+Kd 0.240 0.480 0.220
+Ks 0.160 0.220 0.140
+Ns 18.0
+d 1.0
+illum 2
+map_Kd #foliage_mid
+
+newmtl foliage_bright
+Ka 0.150 0.150 0.150
+Kd 0.360 0.600 0.260
+Ks 0.180 0.240 0.140
+Ns 20.0
+d 1.0
+illum 2
+map_Kd #foliage_bright
+

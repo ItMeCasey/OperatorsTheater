@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ot:block/loveseat_leather"},"facing=east":{"model":"ot:block/loveseat_leather","y":90},"facing=south":{"model":"ot:block/loveseat_leather","y":180},"facing=west":{"model":"ot:block/loveseat_leather","y":270}}}

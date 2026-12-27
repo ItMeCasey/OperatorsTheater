@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/executive_desk.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_walnut",
+    "walnut": "ot:block/prop_obj/prop_walnut",
+    "leather_dark": "ot:block/prop_obj/prop_leather_dark",
+    "brass": "ot:block/prop_obj/prop_brass"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:obj",
+  "model": "ot:models/block/prop_obj/metro_ticket_kiosk.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "ot:block/prop_obj/prop_steel_dark",
+    "steel_dark": "ot:block/prop_obj/prop_steel_dark",
+    "steel": "ot:block/prop_obj/prop_steel",
+    "amber": "ot:block/prop_obj/prop_amber",
+    "screen_metro": "ot:block/prop_obj/prop_screen_metro",
+    "glow_green": "ot:block/prop_obj/prop_glow_green",
+    "iron": "ot:block/prop_obj/prop_iron"
+  }
+}
