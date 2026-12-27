@@ -155,7 +155,7 @@ public final class MapBlocks {
         prop("wooden_crate", Shapes.block(), MapBlocks::wood);
         prop("buffer_stop", Block.box(0, 0, 1, 16, 13, 16), MapBlocks::metal);
         prop("valve", Block.box(3, 3, 4, 13, 13, 16), p -> metal(p).noCollision());
-        prop("bunk_bed", Block.box(0, 0, 0, 16, 16, 16), MapBlocks::wood);
+        vehicle("bunk_bed", 2, 1, 2, new double[][] {{1, 0, 1, 31, 30, 15}});
 
         prop("trash_bin", Block.box(3, 0, 3, 13, 16, 13), MapBlocks::metal);
         prop("wheelie_bin", Block.box(2, 0, 2, 14, 16, 15), MapBlocks::soft);
@@ -307,7 +307,7 @@ public final class MapBlocks {
         prop("utility_box_street", Block.box(2, 0, 3, 14, 14, 13), MapBlocks::metal);
         prop("ac_condenser", Block.box(1, 0, 3, 15, 13, 13), MapBlocks::metal);
         prop("scaffolding_pole", Block.box(1, 0, 2, 15, 16, 14), MapBlocks::metal);
-        prop("dumpster_lid_prop", Block.box(1, 0, 2, 15, 14, 14), MapBlocks::metal);
+        vehicle("dumpster_lid_prop", 2, 1, 2, new double[][] {{1, 0, 1, 31, 19, 15}});
         prop("security_camera_pole", Block.box(5, 0, 2, 11, 14, 11), MapBlocks::metal);
         prop("crosswalk_signal", Block.box(5, 0, 4, 11, 15, 11), MapBlocks::metal);
 

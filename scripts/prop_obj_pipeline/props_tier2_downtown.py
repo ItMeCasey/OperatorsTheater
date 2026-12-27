@@ -393,24 +393,43 @@ def build_scaffolding_pole():
 
 
 def build_dumpster_lid_prop():
+    # Un-squished 2-yard commercial wheeled dumpster: 2x1x2 footprint (X=0..2.0, Y=0..1.20, Z=0..1.0)
     parts = [
-        # 4 heavy caster wheels
-        *[make_torus(f"wheel_{x}_{z}", "tire", (x, 0.065, z), 0.052, 0.02, n_major=16, n_minor=8, axis="x")
-          for x in (0.18, 0.82) for z in (0.24, 0.76)],
+        # 4 heavy industrial swivel caster wheels with fork brackets grounded at Y=0
+        *[make_torus(f"wheel_{tag}", "tire", (x, 0.085, z), 0.065, 0.025, n_major=18, n_minor=10, axis="x")
+          for tag, x, z in (("fl", 0.24, 0.20), ("fr", 1.76, 0.20), ("bl", 0.24, 0.80), ("br", 1.76, 0.80))],
+        *[make_beveled_box(f"caster_{tag}", "steel_dark", x - 0.04, 0.08, z - 0.04, x + 0.04, 0.17, z + 0.04, bevel=0.008)
+          for tag, x, z in (("fl", 0.24, 0.20), ("fr", 1.76, 0.20), ("bl", 0.24, 0.80), ("br", 1.76, 0.80))],
         # Tapered ribbed steel bin body
-        make_beveled_box("body_lo", "bin_green", 0.10, 0.11, 0.18, 0.90, 0.48, 0.82, bevel=0.02),
-        make_beveled_box("body_hi", "bin_green", 0.08, 0.44, 0.15, 0.92, 0.76, 0.85, bevel=0.022),
-        # Side forklift pockets
-        make_beveled_box("pocket_l", "steel_dark", 0.04, 0.42, 0.32, 0.11, 0.52, 0.68, bevel=0.008),
-        make_beveled_box("pocket_r", "steel_dark", 0.89, 0.42, 0.32, 0.96, 0.52, 0.68, bevel=0.008),
-        # Front reinforcement ribs
-        *[make_beveled_box(f"rib_{x}", "bin_green", x, 0.18, 0.138, x + 0.045, 0.72, 0.175, bevel=0.007)
-          for x in (0.22, 0.48, 0.74)],
-        # Twin curved hinged black plastic lids
-        make_beveled_box("lid_l", "bin_lid", 0.08, 0.75, 0.14, 0.495, 0.86, 0.86, bevel=0.028, segs=3),
-        make_beveled_box("lid_r", "bin_lid", 0.505, 0.75, 0.14, 0.92, 0.86, 0.86, bevel=0.028, segs=3),
-        # Rear hinge rod
-        make_tube("hinge", "steel", (0.07, 0.78, 0.86), (0.93, 0.78, 0.86), 0.016, n_seg=10),
+        make_beveled_box("body_lo", "bin_green", 0.14, 0.15, 0.14, 1.86, 0.62, 0.86, bevel=0.022),
+        make_beveled_box("body_hi", "bin_green", 0.10, 0.58, 0.10, 1.90, 1.04, 0.90, bevel=0.024),
+        # Upper rolled steel rim collar
+        make_beveled_box("rim_top", "bin_green", 0.08, 1.01, 0.08, 1.92, 1.08, 0.92, bevel=0.014),
+        # Side forklift sleeve pockets
+        make_beveled_box("pocket_l", "steel_dark", 0.05, 0.56, 0.26, 0.13, 0.70, 0.74, bevel=0.010),
+        make_beveled_box("pocket_r", "steel_dark", 1.87, 0.56, 0.26, 1.95, 0.70, 0.74, bevel=0.010),
+        # Front & rear vertical reinforcement ribs
+        *[make_beveled_box(f"rib_f_{i}", "bin_green", x - 0.03, 0.20, 0.086, x + 0.03, 1.00, 0.135, bevel=0.008)
+          for i, x in enumerate((0.40, 0.80, 1.20, 1.60))],
+        *[make_beveled_box(f"rib_b_{i}", "bin_green", x - 0.03, 0.20, 0.865, x + 0.03, 1.00, 0.914, bevel=0.008)
+          for i, x in enumerate((0.40, 0.80, 1.20, 1.60))],
+        # Horizontal lower belly band
+        make_beveled_box("band_mid", "bin_green", 0.095, 0.56, 0.095, 1.905, 0.62, 0.905, bevel=0.010),
+        # Twin sleek hinged molded plastic lids (realistic slim profile, not thick pillows!)
+        make_beveled_box("lid_l", "bin_lid", 0.09, 1.07, 0.09, 0.985, 1.135, 0.92, bevel=0.016, segs=3),
+        make_beveled_box("lid_r", "bin_lid", 1.015, 1.07, 0.09, 1.91, 1.135, 0.92, bevel=0.016, segs=3),
+        # Subtle molded lid stiffening ridges & front grip handles
+        *[make_beveled_box(f"lrib_l_{i}", "bin_lid", x - 0.025, 1.125, 0.18, x + 0.025, 1.16, 0.84, bevel=0.008)
+          for i, x in enumerate((0.28, 0.54, 0.80))],
+        *[make_beveled_box(f"lrib_r_{i}", "bin_lid", x - 0.025, 1.125, 0.18, x + 0.025, 1.16, 0.84, bevel=0.008)
+          for i, x in enumerate((1.20, 1.46, 1.72))],
+        make_beveled_box("grip_l", "bin_lid", 0.42, 1.09, 0.065, 0.66, 1.12, 0.10, bevel=0.006),
+        make_beveled_box("grip_r", "bin_lid", 1.34, 1.09, 0.065, 1.58, 1.12, 0.10, bevel=0.006),
+        # Rear continuous steel hinge bar & end brackets
+        make_tube("hinge", "steel", (0.08, 1.10, 0.92), (1.92, 1.10, 0.92), 0.018, n_seg=12),
+        make_beveled_box("hinge_bl", "steel_dark", 0.11, 1.02, 0.89, 0.17, 1.13, 0.94, bevel=0.006),
+        make_beveled_box("hinge_bm", "steel_dark", 0.97, 1.02, 0.89, 1.03, 1.13, 0.94, bevel=0.006),
+        make_beveled_box("hinge_br", "steel_dark", 1.83, 1.02, 0.89, 1.89, 1.13, 0.94, bevel=0.006),
     ]
     return parts
 

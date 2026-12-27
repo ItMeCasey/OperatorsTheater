@@ -9,15 +9,6 @@ d 1.0
 illum 2
 map_Kd #tire
 
-newmtl bin_green
-Ka 0.150 0.150 0.150
-Kd 0.200 0.360 0.260
-Ks 0.320 0.360 0.340
-Ns 36.0
-d 1.0
-illum 2
-map_Kd #bin_green
-
 newmtl steel_dark
 Ka 0.150 0.150 0.150
 Kd 0.340 0.370 0.420
@@ -26,6 +17,15 @@ Ns 52.0
 d 1.0
 illum 2
 map_Kd #steel_dark
+
+newmtl bin_green
+Ka 0.150 0.150 0.150
+Kd 0.200 0.360 0.260
+Ks 0.320 0.360 0.340
+Ns 36.0
+d 1.0
+illum 2
+map_Kd #bin_green
 
 newmtl bin_lid
 Ka 0.150 0.150 0.150

@@ -415,17 +415,35 @@ def build_beanbag_chair():
 
 
 def build_lounge_chair_midcentury():
+    # Solid Scandinavian mid-century walnut cradle frame + flush-seated mustard cushions (zero floating parts!)
+    seat_pitch = -0.14
+    seat_piv = (0.50, 0.32, 0.46)
+    back_pitch = -0.26
+    back_piv = (0.50, 0.48, 0.67)
     return [
-        # Angled walnut wood frame legs & armrests
-        make_tube("leg_fl", "walnut", (0.18, 0.0, 0.20), (0.18, 0.56, 0.28), 0.024, n_seg=10),
-        make_tube("leg_fr", "walnut", (0.82, 0.0, 0.20), (0.82, 0.56, 0.28), 0.024, n_seg=10),
-        make_tube("leg_bl", "walnut", (0.18, 0.0, 0.80), (0.18, 0.52, 0.72), 0.024, n_seg=10),
-        make_tube("leg_br", "walnut", (0.82, 0.0, 0.80), (0.82, 0.52, 0.72), 0.024, n_seg=10),
-        make_beveled_box("arm_l", "walnut", 0.14, 0.52, 0.22, 0.22, 0.57, 0.78, bevel=0.014),
-        make_beveled_box("arm_r", "walnut", 0.78, 0.52, 0.22, 0.86, 0.57, 0.78, bevel=0.014),
-        # Plush mustard angled seat & backrest cushions
-        make_beveled_box("seat", "fabric_mustard", 0.21, 0.28, 0.18, 0.79, 0.41, 0.72, bevel=0.04, segs=3).rotate_x(-0.14, pivot=(0.50, 0.34, 0.45)),
-        make_beveled_box("back", "fabric_mustard", 0.21, 0.38, 0.62, 0.79, 0.82, 0.78, bevel=0.042, segs=3).rotate_x(-0.28, pivot=(0.50, 0.60, 0.70)),
+        # 4 tapered walnut legs planted firmly on Y=0, meeting the armrests cleanly at top
+        make_tube("leg_fl", "walnut", (0.18, 0.006, 0.18), (0.18, 0.55, 0.24), 0.028, 0.022, n_seg=12),
+        make_tube("leg_fr", "walnut", (0.82, 0.006, 0.18), (0.82, 0.55, 0.24), 0.028, 0.022, n_seg=12),
+        make_tube("leg_bl", "walnut", (0.18, 0.006, 0.82), (0.18, 0.51, 0.72), 0.028, 0.022, n_seg=12),
+        make_tube("leg_br", "walnut", (0.82, 0.006, 0.82), (0.82, 0.51, 0.72), 0.028, 0.022, n_seg=12),
+        # Contoured walnut armrests joining front & rear leg tops flush
+        make_beveled_box("arm_l", "walnut", 0.14, 0.51, 0.20, 0.22, 0.56, 0.77, bevel=0.014).rotate_x(0.08, pivot=(0.18, 0.535, 0.48)),
+        make_beveled_box("arm_r", "walnut", 0.78, 0.51, 0.20, 0.86, 0.56, 0.77, bevel=0.014).rotate_x(0.08, pivot=(0.82, 0.535, 0.48)),
+        # Side seat rails (aprons) locking front legs solidly to rear legs beneath the seat
+        make_tube("rail_l", "walnut", (0.18, 0.30, 0.21), (0.18, 0.23, 0.77), 0.024, 0.022, n_seg=10),
+        make_tube("rail_r", "walnut", (0.82, 0.30, 0.21), (0.82, 0.23, 0.77), 0.024, 0.022, n_seg=10),
+        # Front & rear horizontal walnut cross-stretchers connecting left & right frames
+        make_tube("stretcher_front", "walnut", (0.18, 0.29, 0.22), (0.82, 0.29, 0.22), 0.022, 0.022, n_seg=10),
+        make_tube("stretcher_back", "walnut", (0.18, 0.24, 0.75), (0.82, 0.24, 0.75), 0.022, 0.022, n_seg=10),
+        # Rear angled backrest spine struts tying rear frame solidly into the backrest cushion
+        make_tube("spine_l", "walnut", (0.28, 0.24, 0.73), (0.28, 0.68, 0.78), 0.020, 0.018, n_seg=10),
+        make_tube("spine_r", "walnut", (0.72, 0.24, 0.73), (0.72, 0.68, 0.78), 0.020, 0.018, n_seg=10),
+        # Wooden seat deck resting solidly on the side rails & cross-stretchers
+        make_beveled_box("seat_deck", "walnut", 0.20, 0.255, 0.21, 0.80, 0.295, 0.72, bevel=0.010).rotate_x(seat_pitch, pivot=seat_piv),
+        # Plush mustard seat cushion resting flush on the wooden seat deck
+        make_beveled_box("seat", "fabric_mustard", 0.20, 0.285, 0.19, 0.80, 0.41, 0.72, bevel=0.036, segs=3).rotate_x(seat_pitch, pivot=seat_piv),
+        # Reclined backrest cushion tucked snugly into the rear edge of the seat cushion (no floating gap!)
+        make_beveled_box("back", "fabric_mustard", 0.20, 0.30, 0.61, 0.80, 0.78, 0.75, bevel=0.038, segs=3).rotate_x(back_pitch, pivot=back_piv),
     ]
 
 

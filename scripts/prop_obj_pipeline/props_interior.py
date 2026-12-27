@@ -91,26 +91,45 @@ def build_filing_cabinet():
 
 
 def build_bunk_bed():
-    return [
-        # 4 corner posts
-        make_tube("post_fl", "olive", (0.07, 0.0, 0.07), (0.07, 0.98, 0.07), 0.032, n_seg=12),
-        make_tube("post_fr", "olive", (0.93, 0.0, 0.07), (0.93, 0.98, 0.07), 0.032, n_seg=12),
-        make_tube("post_bl", "olive", (0.07, 0.0, 0.93), (0.07, 0.98, 0.93), 0.032, n_seg=12),
-        make_tube("post_br", "olive", (0.93, 0.0, 0.93), (0.93, 0.98, 0.93), 0.032, n_seg=12),
-        # Lower & upper frames + mattresses + pillows
-        make_beveled_box("frame_lo", "olive", 0.05, 0.18, 0.05, 0.95, 0.25, 0.95, bevel=0.01),
-        make_beveled_box("matt_lo", "fabric_olive", 0.08, 0.24, 0.08, 0.92, 0.36, 0.92, bevel=0.035, segs=3),
-        make_beveled_box("pil_lo", "pillow", 0.18, 0.34, 0.72, 0.82, 0.43, 0.90, bevel=0.03, segs=3),
-        make_beveled_box("frame_hi", "olive", 0.05, 0.68, 0.05, 0.95, 0.75, 0.95, bevel=0.01),
-        make_beveled_box("matt_hi", "fabric_olive", 0.08, 0.74, 0.08, 0.92, 0.86, 0.92, bevel=0.035, segs=3),
-        make_beveled_box("pil_hi", "pillow", 0.18, 0.84, 0.72, 0.82, 0.93, 0.90, bevel=0.03, segs=3),
-        # Ladder on front left
-        make_tube("lad_l", "steel_dark", (0.20, 0.0, 0.03), (0.20, 0.88, 0.03), 0.016, n_seg=8),
-        make_tube("lad_r", "steel_dark", (0.40, 0.0, 0.03), (0.40, 0.88, 0.03), 0.016, n_seg=8),
-        make_tube("rung_1", "steel_dark", (0.20, 0.24, 0.03), (0.40, 0.24, 0.03), 0.014, n_seg=8),
-        make_tube("rung_2", "steel_dark", (0.20, 0.48, 0.03), (0.40, 0.48, 0.03), 0.014, n_seg=8),
-        make_tube("rung_3", "steel_dark", (0.20, 0.72, 0.03), (0.40, 0.72, 0.03), 0.014, n_seg=8),
+    # True adult military/barracks bunk bed: 2x1x2 footprint (X=0..2.0, Y=0..1.90, Z=0..1.0)
+    parts = [
+        # 4 heavy tubular steel corner posts with rubber feet & top caps
+        *[make_tube(f"post_{tag}", "olive", (px, 0.02, pz), (px, 1.84, pz), 0.036, n_seg=14)
+          for tag, px, pz in (("fl", 0.09, 0.11), ("fr", 1.91, 0.11), ("bl", 0.09, 0.89), ("br", 1.91, 0.89))],
+        *[make_tube(f"foot_{tag}", "rubber", (px, 0.0, pz), (px, 0.04, pz), 0.042, n_seg=12)
+          for tag, px, pz in (("fl", 0.09, 0.11), ("fr", 1.91, 0.11), ("bl", 0.09, 0.89), ("br", 1.91, 0.89))],
+        *[make_sphere(f"cap_{tag}", "olive", (px, 1.84, pz), 0.040, 0.028, 0.040, n_lat=8, n_lon=12)
+          for tag, px, pz in (("fl", 0.09, 0.11), ("fr", 1.91, 0.11), ("bl", 0.09, 0.89), ("br", 1.91, 0.89))],
+        # Headboard & footboard cross-bars at both ends
+        *[make_tube(f"endbar_{side}_{i}", "olive", (px, y, 0.11), (px, y, 0.89), 0.022, n_seg=10)
+          for side, px in (("l", 0.09), ("r", 1.91))
+          for i, y in enumerate((0.56, 0.78, 1.44, 1.66))],
+        # Lower bunk steel frame, mattress & pillow (generous headroom below upper bunk!)
+        make_beveled_box("frame_lo", "olive", 0.07, 0.28, 0.09, 1.93, 0.36, 0.91, bevel=0.012),
+        make_beveled_box("matt_lo", "fabric_olive", 0.12, 0.35, 0.13, 1.88, 0.50, 0.87, bevel=0.036, segs=3),
+        make_beveled_box("pil_lo", "pillow", 1.46, 0.48, 0.20, 1.84, 0.59, 0.80, bevel=0.032, segs=3),
+        # Upper bunk steel frame, mattress & pillow
+        make_beveled_box("frame_hi", "olive", 0.07, 1.14, 0.09, 1.93, 1.22, 0.91, bevel=0.012),
+        make_beveled_box("matt_hi", "fabric_olive", 0.12, 1.21, 0.13, 1.88, 1.36, 0.87, bevel=0.036, segs=3),
+        make_beveled_box("pil_hi", "pillow", 1.46, 1.34, 0.20, 1.84, 1.45, 0.80, bevel=0.032, segs=3),
+        # Upper bunk safety guardrails (full rear rail, front rail leaving ladder gap x=0.22..0.64)
+        make_tube("rail_back", "olive", (0.09, 1.56, 0.89), (1.91, 1.56, 0.89), 0.020, n_seg=10),
+        make_tube("rail_back_lo", "olive", (0.09, 1.40, 0.89), (1.91, 1.40, 0.89), 0.016, n_seg=10),
+        make_tube("rail_front", "olive", (0.64, 1.56, 0.11), (1.91, 1.56, 0.11), 0.020, n_seg=10),
+        make_tube("rail_front_lo", "olive", (0.64, 1.40, 0.11), (1.91, 1.40, 0.11), 0.016, n_seg=10),
+        make_tube("rail_post_mid", "olive", (0.64, 1.20, 0.11), (0.64, 1.58, 0.11), 0.020, n_seg=10),
+        make_tube("rail_post_fr", "olive", (1.28, 1.20, 0.11), (1.28, 1.58, 0.11), 0.018, n_seg=10),
+        make_tube("rail_post_bk", "olive", (1.00, 1.20, 0.89), (1.00, 1.58, 0.89), 0.018, n_seg=10),
+        # Sturdy vertical steel access ladder mounted on front-left
+        make_tube("lad_l", "steel_dark", (0.28, 0.0, 0.06), (0.28, 1.42, 0.06), 0.018, n_seg=10),
+        make_tube("lad_r", "steel_dark", (0.58, 0.0, 0.06), (0.58, 1.42, 0.06), 0.018, n_seg=10),
+        # Top hooks tying ladder into upper bunk rail
+        make_tube("lad_hook_l", "steel_dark", (0.28, 1.20, 0.06), (0.28, 1.20, 0.12), 0.016, n_seg=8),
+        make_tube("lad_hook_r", "steel_dark", (0.58, 1.20, 0.06), (0.58, 1.20, 0.12), 0.016, n_seg=8),
+        *[make_tube(f"rung_{i}", "steel_dark", (0.28, y, 0.06), (0.58, y, 0.06), 0.015, n_seg=8)
+          for i, y in enumerate((0.26, 0.52, 0.78, 1.04, 1.30))],
     ]
+    return parts
 
 
 def build_toilet():
@@ -208,9 +227,9 @@ def build_field_radio():
 def build_tree_stump():
     parts = [
         make_lathe("trunk", "bark", [
-            (0.42, 0.0), (0.37, 0.14), (0.33, 0.32), (0.32, 0.56), (0.30, 0.56),
+            (0.42, 0.0), (0.37, 0.14), (0.33, 0.32), (0.32, 0.56),
         ], n_seg=24, center=(0.50, 0.0, 0.48), cap_top=False),
-        make_tube("cut_top", "heartwood", (0.50, 0.535, 0.48), (0.50, 0.565, 0.48), 0.31, n_seg=24),
+        make_tube("cut_top", "heartwood", (0.50, 0.535, 0.48), (0.50, 0.562, 0.48), 0.32, n_seg=24),
     ]
     # 5 organic root flares radiating to ground
     for i in range(5):

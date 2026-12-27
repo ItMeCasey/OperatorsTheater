@@ -22,6 +22,7 @@ sys.path.insert(0, SCRIPT_DIR)
 
 from core import export_prop, UV_MIN, UV_MAX
 from textures import MATERIALS
+from props_interior import INTERIOR_PROPS
 from props_tier2_downtown import TIER2_DOWNTOWN_PROPS
 from props_tier3_metro import TIER3_METRO_PROPS
 from props_tier5_office_tac import TIER5_OFFICE_TAC_PROPS
@@ -46,6 +47,7 @@ SHOWCASE_PATH = r"C:\Users\casey\.gemini\antigravity\brain\a879349a-595d-4cec-ab
 def collect_builders():
     all_b = {}
     for d in (
+        INTERIOR_PROPS,
         TIER2_DOWNTOWN_PROPS,
         TIER3_METRO_PROPS,
         TIER5_OFFICE_TAC_PROPS,

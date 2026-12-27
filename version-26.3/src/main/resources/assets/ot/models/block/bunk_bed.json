@@ -7,6 +7,7 @@
   "textures": {
     "particle": "ot:block/prop_obj/prop_olive",
     "olive": "ot:block/prop_obj/prop_olive",
+    "rubber": "ot:block/prop_obj/prop_rubber",
     "fabric_olive": "ot:block/prop_obj/prop_fabric_olive",
     "pillow": "ot:block/prop_obj/prop_pillow",
     "steel_dark": "ot:block/prop_obj/prop_steel_dark"

@@ -63,29 +63,119 @@ def _heartwood(path, size=256):
     dy = y - 0.5
     r = np.hypot(dx, dy) * 2.0
     ang = np.arctan2(dy, dx)
-    wobble = 0.04 * np.sin(ang * 5.0) + 0.02 * np.cos(ang * 9.0)
-    rings = 0.5 + 0.5 * np.sin((r + wobble) * 34.0)
-    core = np.clip(1.0 - r * 0.55, 0.25, 1.0)
-    val = np.clip(rings * 0.55 + core * 0.45, 0.0, 1.0)
-    c0 = np.array([108, 76, 46], dtype=np.float32)
-    c1 = np.array([188, 148, 102], dtype=np.float32)
-    rgb = c0[None, None, :] * (1.0 - val[:, :, None]) + c1[None, None, :] * val[:, :, None]
-    # Bark rim
-    bark_mask = (r > 0.88).astype(np.float32)[:, :, None]
-    rgb = rgb * (1.0 - bark_mask) + np.array([62, 46, 34], dtype=np.float32) * bark_mask
+    # Smooth isotropic noise (no horizontal scanline jitter!)
+    n_low = _tileable_fbm(size, size, [(4, 4, 0.55), (8, 8, 0.30), (16, 16, 0.15)], seed=71)
+    n_fine = _tileable_fbm(size, size, [(16, 16, 0.50), (32, 32, 0.35), (64, 64, 0.15)], seed=72)
+    wobble = 0.055 * (n_low - 0.5) + 0.018 * np.sin(ang * 3.0 + 0.7) + 0.010 * np.cos(ang * 7.0 - 0.4)
+    rr = np.clip(r + wobble, 0.0, 1.5)
+    # Natural alternating earlywood/latewood growth rings
+    ring_phase = (rr * 10.5) % 1.0
+    latewood = np.exp(-((ring_phase - 0.14) / 0.11) ** 2)
+    heart_darken = np.clip(1.0 - np.exp(-r * 2.2), 0.0, 1.0)
+    # Subtle radial drying checks (hairline cracks)
+    cracks = np.zeros_like(r)
+    for ca, cw in ((0.42, 0.016), (2.35, 0.012), (-1.45, 0.011)):
+        da = np.abs(np.arctan2(np.sin(ang - ca), np.cos(ang - ca)))
+        cracks = np.maximum(cracks, np.clip(1.0 - da / cw, 0.0, 1.0) * np.clip((r - 0.15) * 1.3, 0.0, 1.0))
+    earlywood = np.array([188, 152, 108], dtype=np.float32)
+    latewood_col = np.array([116, 82, 52], dtype=np.float32)
+    pith_col = np.array([96, 68, 42], dtype=np.float32)
+    rgb = earlywood[None, None, :] * (1.0 - 0.72 * latewood[:, :, None]) + latewood_col[None, None, :] * (0.72 * latewood[:, :, None])
+    rgb *= (0.88 + 0.16 * heart_darken[:, :, None]) * (0.90 + 0.20 * n_fine[:, :, None])
+    pith_mask = np.clip(1.0 - r / 0.14, 0.0, 1.0)[:, :, None]
+    rgb = rgb * (1.0 - 0.40 * pith_mask) + pith_col[None, None, :] * (0.40 * pith_mask)
+    rgb = rgb * (1.0 - 0.65 * cracks[:, :, None]) + np.array([40, 28, 20], dtype=np.float32) * (0.65 * cracks[:, :, None])
+    # Outer dark bark rim matching _bark palette
+    bark_mask = np.clip((r + 0.03 * (n_low - 0.5) - 0.90) / 0.04, 0.0, 1.0)[:, :, None]
+    rgb = rgb * (1.0 - bark_mask) + np.array([58, 46, 36], dtype=np.float32) * bark_mask
     _save_rgb(rgb, path)
 
 
+def _tileable_fbm(h, w, octaves, seed):
+    """Tileable multi-octave value noise with independent X/Y base frequencies."""
+    rng = np.random.default_rng(seed)
+    acc = np.zeros((h, w), dtype=np.float32)
+    amp_sum = 0.0
+    for fx, fy, amp in octaves:
+        grid = rng.random((fy, fx), dtype=np.float32)
+        ys = (np.arange(h, dtype=np.float32) / h) * fy
+        xs = (np.arange(w, dtype=np.float32) / w) * fx
+        y0 = np.floor(ys).astype(np.int32) % fy
+        x0 = np.floor(xs).astype(np.int32) % fx
+        y1 = (y0 + 1) % fy
+        x1 = (x0 + 1) % fx
+        ty = ys - np.floor(ys)
+        tx = xs - np.floor(xs)
+        sy = ty * ty * (3.0 - 2.0 * ty)
+        sx = tx * tx * (3.0 - 2.0 * tx)
+        v00 = grid[y0[:, None], x0[None, :]]
+        v10 = grid[y0[:, None], x1[None, :]]
+        v01 = grid[y1[:, None], x0[None, :]]
+        v11 = grid[y1[:, None], x1[None, :]]
+        val = (v00 * (1.0 - sx[None, :]) + v10 * sx[None, :]) * (1.0 - sy[:, None]) + \
+              (v01 * (1.0 - sx[None, :]) + v11 * sx[None, :]) * sy[:, None]
+        acc += val * amp
+        amp_sum += amp
+    return acc / max(amp_sum, 1e-6)
+
+
 def _bark(path, size=256):
-    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    """Realistic furrowed oak/pine bark with braided vertical ridges & narrow dark cracks (zero sine stripes or blobs)."""
     rng = np.random.default_rng(77)
-    furrow = np.power(0.5 + 0.5 * np.sin(x * math.tau * 18.0 + np.sin(y * math.tau * 3.0) * 1.6), 1.4)
-    n = _fbm_rows(size, size, seed=78)
-    g = rng.normal(0.0, 0.04, (size, size)).astype(np.float32)
-    t = np.clip(0.65 * furrow + 0.35 * n + g, 0.0, 1.0)
-    c0 = np.array([44, 34, 26], dtype=np.float32)
-    c1 = np.array([98, 76, 56], dtype=np.float32)
-    _save_rgb(c0[None, None, :] * (1.0 - t[:, :, None]) + c1[None, None, :] * t[:, :, None], path)
+    # Domain-warp X slightly using isotropic noise so vertical ridges weave organically
+    warp = _tileable_fbm(size, size, [(4, 4, 0.55), (8, 8, 0.30), (16, 16, 0.15)], seed=74) - 0.5
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    xw = (xx + warp * 0.045) % 1.0
+
+    # Sample vertical ridge plates via warped coordinates (continuous up & down trunk!)
+    def sample_vert_noise(u, v, fx, fy, seed):
+        r = np.random.default_rng(seed)
+        g = r.random((fy, fx), dtype=np.float32)
+        ux = u * fx
+        vy = v * fy
+        x0 = np.floor(ux).astype(np.int32) % fx
+        y0 = np.floor(vy).astype(np.int32) % fy
+        x1 = (x0 + 1) % fx
+        y1 = (y0 + 1) % fy
+        tx = ux - np.floor(ux)
+        ty = vy - np.floor(vy)
+        sx = tx * tx * (3.0 - 2.0 * tx)
+        sy = ty * ty * (3.0 - 2.0 * ty)
+        return ((g[y0, x0] * (1.0 - sx) + g[y0, x1] * sx) * (1.0 - sy) +
+                (g[y1, x0] * (1.0 - sx) + g[y1, x1] * sx) * sy)
+
+    # Ridged multifractal vertical bark plates (abs(2*n - 1) creates crisp narrow valleys between broad ridges!)
+    r1 = np.abs(2.0 * sample_vert_noise(xw, yy, 24, 3, 91) - 1.0)
+    r2 = np.abs(2.0 * sample_vert_noise(xw, yy, 48, 6, 92) - 1.0)
+    r3 = np.abs(2.0 * sample_vert_noise(xw, yy, 96, 12, 93) - 1.0)
+    ridged = 0.56 * r1 + 0.30 * r2 + 0.14 * r3
+    # Crisp dark narrow crevices ONLY along the ridge valleys
+    fissure = np.clip((0.26 - ridged) / 0.26, 0.0, 1.0) ** 1.25
+    # Fine vertical wood-bark fibers on top of plates
+    fiber = _tileable_fbm(size, size, [(96, 8, 0.55), (128, 24, 0.45)], seed=94)
+    # Subtle broad weathering & tonal variation across trunk
+    weather = _tileable_fbm(size, size, [(6, 6, 0.60), (12, 12, 0.40)], seed=95)
+    # Subtle horizontal plate breaks (short thin cracks between bark scales)
+    hcrack_n = _tileable_fbm(size, size, [(14, 24, 0.65), (28, 48, 0.35)], seed=96)
+    hcrack = np.clip((0.21 - hcrack_n) / 0.12, 0.0, 1.0) * 0.35 * (1.0 - fissure)
+
+    height = np.clip(0.58 * ridged + 0.30 * fiber + 0.12 * weather - 0.55 * fissure - hcrack, 0.0, 1.0)
+    grain = rng.normal(0.0, 0.022, (size, size)).astype(np.float32)
+    t = np.clip(height + grain, 0.0, 1.0)
+
+    # Natural weathered grey-brown oak bark palette
+    c_crevice = np.array([34, 26, 20], dtype=np.float32)
+    c_mid = np.array([78, 63, 50], dtype=np.float32)
+    c_ridge = np.array([122, 102, 82], dtype=np.float32)
+    lo = np.clip(t * 2.0, 0.0, 1.0)[:, :, None]
+    hi = np.clip((t - 0.5) * 2.0, 0.0, 1.0)[:, :, None]
+    rgb = c_crevice[None, None, :] * (1.0 - lo) + c_mid[None, None, :] * lo
+    rgb = rgb * (1.0 - hi) + c_ridge[None, None, :] * hi
+
+    # Very subtle moss/lichen dusting on high outer ridges
+    lichen = np.clip((weather - 0.72) / 0.22, 0.0, 1.0) * np.clip((t - 0.55) / 0.30, 0.0, 1.0)
+    rgb = rgb * (1.0 - 0.22 * lichen[:, :, None]) + np.array([92, 98, 78], dtype=np.float32) * (0.22 * lichen[:, :, None])
+    _save_rgb(rgb, path)
 
 
 def _hazard_stripes(path, size=256, yellow=(228, 178, 34), black=(32, 34, 38), stripe_w=32):

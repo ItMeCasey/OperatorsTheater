@@ -48,6 +48,10 @@ MULTIBLOCK_SPECS = {
     "digital_arrival_sign": {"w": 2, "l": 1, "h": 1, "target_size": (1.88, 0.58, 0.28), "y_align": "top"},
     "rooftop_skylight_unit": {"w": 2, "l": 1, "h": 1, "target_size": (1.88, 0.52, 0.90)},
 
+    # ---- LARGE 2x1x2 (2 props) ----
+    "bunk_bed": {"w": 2, "l": 1, "h": 2, "target_size": (1.88, 1.88, 0.88)},
+    "dumpster_lid_prop": {"w": 2, "l": 1, "h": 2, "target_size": (1.86, 1.18, 0.88)},
+
     # ---- LARGE 2x2x2 (1 prop) ----
     "dumpster_compactor": {"w": 2, "l": 2, "h": 2, "target_size": (1.84, 1.68, 1.84)},
 }

@@ -9,6 +9,15 @@ d 1.0
 illum 2
 map_Kd #olive
 
+newmtl rubber
+Ka 0.150 0.150 0.150
+Kd 0.140 0.150 0.160
+Ks 0.080 0.080 0.080
+Ns 12.0
+d 1.0
+illum 2
+map_Kd #rubber
+
 newmtl fabric_olive
 Ka 0.150 0.150 0.150
 Kd 0.400 0.440 0.320

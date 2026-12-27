@@ -57,19 +57,25 @@ def build_office_chair_mesh():
 
 
 def build_computer_monitor():
+    ang = 0.28  # ~16 deg concave inward toe-in facing user at -Z
+    piv_l = (0.492, 0.35, 0.47)
+    piv_r = (0.508, 0.35, 0.47)
     parts = [
-        # Minimal brushed aluminum stand base & arm
-        make_beveled_box("base", "steel", 0.34, 0.0, 0.42, 0.66, 0.024, 0.66, bevel=0.008),
-        make_beveled_box("neck", "steel_dark", 0.47, 0.02, 0.54, 0.53, 0.36, 0.58, bevel=0.006),
-        make_beveled_box("arm_l", "steel_dark", 0.26, 0.28, 0.53, 0.74, 0.33, 0.57, bevel=0.006),
-        # Dual slightly angled ultrawide LCD panels
-        make_beveled_box("mon_l", "iron", 0.04, 0.16, 0.42, 0.50, 0.54, 0.47, bevel=0.01).rotate_y(0.16, pivot=(0.48, 0.35, 0.45)),
-        make_face_plate("scr_l", "screen_atm", 0.06, 0.185, 0.414, 0.48, 0.515, 0.43).rotate_y(0.16, pivot=(0.48, 0.35, 0.45)),
-        make_beveled_box("mon_r", "iron", 0.50, 0.16, 0.42, 0.96, 0.54, 0.47, bevel=0.01).rotate_y(-0.16, pivot=(0.52, 0.35, 0.45)),
-        make_face_plate("scr_r", "screen_metro", 0.52, 0.185, 0.414, 0.94, 0.515, 0.43).rotate_y(-0.16, pivot=(0.52, 0.35, 0.45)),
+        # Minimal brushed aluminum stand base & central column
+        make_beveled_box("base", "steel", 0.34, 0.0, 0.44, 0.66, 0.024, 0.68, bevel=0.008),
+        make_beveled_box("neck", "steel_dark", 0.47, 0.02, 0.54, 0.53, 0.37, 0.58, bevel=0.006),
+        # Angled V-shaped dual monitor support arms connecting cleanly behind both monitors
+        make_tube("arm_l", "steel_dark", (0.50, 0.33, 0.55), (0.28, 0.33, 0.46), 0.018, n_seg=10),
+        make_tube("arm_r", "steel_dark", (0.50, 0.33, 0.55), (0.72, 0.33, 0.46), 0.018, n_seg=10),
+        # Dual concave-angled ultrawide LCD panels tilted INWARD toward viewer (-Z)
+        # Note: rotate_y(-ang) pulls -X forward (-Z); rotate_y(+ang) pulls +X forward (-Z)
+        make_beveled_box("mon_l", "iron", 0.04, 0.16, 0.45, 0.495, 0.54, 0.49, bevel=0.01).rotate_y(-ang, pivot=piv_l),
+        make_face_plate("scr_l", "screen_atm", 0.06, 0.185, 0.444, 0.478, 0.515, 0.46).rotate_y(-ang, pivot=piv_l),
+        make_beveled_box("mon_r", "iron", 0.505, 0.16, 0.45, 0.96, 0.54, 0.49, bevel=0.01).rotate_y(ang, pivot=piv_r),
+        make_face_plate("scr_r", "screen_metro", 0.522, 0.185, 0.444, 0.94, 0.515, 0.46).rotate_y(ang, pivot=piv_r),
         # Slim keyboard & wireless mouse in front
-        make_beveled_box("keyboard", "steel_dark", 0.24, 0.0, 0.18, 0.72, 0.026, 0.34, bevel=0.006),
-        make_beveled_box("mouse", "iron", 0.78, 0.0, 0.22, 0.85, 0.032, 0.33, bevel=0.014, segs=3),
+        make_beveled_box("keyboard", "steel_dark", 0.24, 0.0, 0.16, 0.72, 0.026, 0.32, bevel=0.006),
+        make_beveled_box("mouse", "iron", 0.78, 0.0, 0.20, 0.85, 0.032, 0.31, bevel=0.014, segs=3),
     ]
     return parts
 
