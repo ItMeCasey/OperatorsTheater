@@ -158,18 +158,18 @@
   "locks": [
     {
       "at": [
-        116,
+        79,
         64,
-        67
+        51
       ],
       "key": "ot:key_metro_vault",
       "chance": 0.5
     },
     {
       "at": [
-        271,
+        290,
         64,
-        50
+        42
       ],
       "key": "ot:key_metro_store",
       "chance": 0.5

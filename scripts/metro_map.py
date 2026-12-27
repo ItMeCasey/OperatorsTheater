@@ -14,7 +14,7 @@ A, B = (40, 46), (64, 70)
 w = None
 TILES = [("metro_tiles", 0), ("cracked_concrete", .08)]
 GREEN = [("green_metro_tiles", 0), ("metro_tiles", .06)]
-PAVED = [("floor_tiles", 0), ("cracked_floor_tiles", .25)]
+PAVED = [("granite_paver", 0), ("floor_tiles", .28), ("cracked_floor_tiles", .14)]
 
 
 def main():
@@ -109,27 +109,103 @@ def ribs():
 
 
 def station(x0, x1, name):
-    """An island platform with a track on each side; above it a hall with ticket gates; from there stairs up to the street."""
-    z0, z1, mid = A[0], B[1], 55
+    """An island platform with two barrel-vaulted track bays, a flat coffered seating ceiling,
+    parallel bench rows flanking a wide central walkway, and a hall with ticket gates above."""
+    z0, z1 = A[0], B[1]
+    # Solid backing shell up to y=52 so the upper ticket hall floor (y=53) sits solidly on top
     w.fill(x0, 38, z0 - 2, x1, 52, z1 + 2, CONCRETE)
-    w.clear(x0, TRACK_Y, z0, x1, 51, z1)
-    for z in (z0 - 1, z1 + 1):
-        w.fill(x0, TRACK_Y, z, x1, 51, z, TILES)
-        w.fill(x0, 44, z, x1, 44, z, GREEN)
-    for x in (x0 - 1, x1 + 1):
-        w.fill(x, TRACK_Y, z0 - 1, x, 51, z1 + 1, TILES)
+    # Track beds & platform deck (ballast y=39, rails y=40, platform top y=40, standing y=41)
     w.fill(x0, 39, z0, x1, 39, z1, "ballast")
+    w.clear(x0, TRACK_Y, z0, x1, 44, z1)
+    # Carve central flat coffered seating bay (z=49..61, clear y=41..45 = 5 blocks headroom)
+    w.clear(x0, 41, 49, x1, 45, 61)
+    # Barrel-vault curve profile: (z, top_clear_y, block_y, kind_suffix, facing)
+    vault = (
+        # North track bay (z=40..47, crown at z=43..44, underside y=47.5)
+        (40, 44, 45, "stairs", "north"),
+        (41, 45, 46, "stairs", "north"),
+        (42, 46, 47, "stairs", "north"),
+        (43, 46, 47, "slab", None),
+        (44, 46, 47, "slab", None),
+        (45, 46, 47, "stairs", "south"),
+        (46, 45, 46, "stairs", "south"),
+        (47, 44, 45, "stairs", "south"),
+        # South track bay (z=63..70, crown at z=66..67, underside y=47.5)
+        (63, 44, 45, "stairs", "north"),
+        (64, 45, 46, "stairs", "north"),
+        (65, 46, 47, "stairs", "north"),
+        (66, 46, 47, "slab", None),
+        (67, 46, 47, "slab", None),
+        (68, 46, 47, "stairs", "south"),
+        (69, 45, 46, "stairs", "south"),
+        (70, 44, 45, "stairs", "south"),
+    )
+    for z, clear_top, vy, kind, facing in vault:
+        w.clear(x0, TRACK_Y, z, x1, clear_top, z)
+        if kind == "stairs":
+            body = state("stained_concrete_stairs", facing=facing, half="top", shape="straight", waterlogged=False)
+        else:
+            body = state("stained_concrete_slab", type="top", waterlogged=False)
+        w.fill(x0, vy, z, x1, vy, z, body)
+    # Recessed flat coffered ceiling over central seating area (y=46, top slab -> underside 46.5)
+    w.fill(x0, 46, 49, x1, 46, 61, state("architectural_white_slab", type="top", waterlogged=False))
+    # Longitudinal arch beams framing the two track vaults (z=48 and z=62 at y=45..46)
+    for z in (48, 62):
+        w.fill(x0, 45, z, x1, 45, z, "limestone_curb")
+        w.fill(x0, 46, z, x1, 46, z, "charcoal_cladding")
+    # Outer tiled track walls (z=39 and z=71) with dark curb and eye-level green stripe
+    for z in (z0 - 1, z1 + 1):
+        w.fill(x0, TRACK_Y, z, x1, 45, z, TILES)
+        w.fill(x0, TRACK_Y, z, x1, TRACK_Y, z, "charcoal_cladding")
+        w.fill(x0, 43, z, x1, 43, z, GREEN)
+    # Station end walls with crisp tube portal trim
+    for x in (x0 - 1, x1 + 1):
+        w.fill(x, TRACK_Y, z0 - 1, x, 48, z1 + 1, TILES)
+        w.fill(x, 43, z0 - 1, x, 43, z1 + 1, GREEN)
+        for tz0, tz1 in (A, B):
+            w.fill(x, TRACK_Y, tz0 - 1, x, 46, tz1 + 1, "charcoal_cladding")
+    # Platform deck (granite paver & tiles) with yellow safety edges and central walkway trim
     w.fill(x0, TRACK_Y, A[1] + 1, x1, TRACK_Y, B[0] - 1, PAVED)
     for z in (A[1] + 1, B[0] - 1):
         w.fill(x0, TRACK_Y, z, x1, TRACK_Y, z, "platform_edge")
-    for x in range(x0 + 6, x1 - 2, 10):
-        for z in (50, 60):
-            w.fill(x, 41, z, x, 51, z, GREEN)
-        prop(x + 4, 41, 51, "park_bench", "north")
-        if chance(.6):
-            prop(x + 4, 41, 59, pick(["park_bench", "wooden_crate", "metal_scrap"]), "south")
+    for z in (53, 57):
+        w.fill(x0 + 2, TRACK_Y, z, x1 - 2, TRACK_Y, z, "limestone_curb")
+    # Structural columns, matching vault arch ribs, flat ceiling cross-beams, and parallel bench banks
+    pillars = list(range(x0 + 6, x1 - 2, 10))
+    for x in pillars:
+        # Columns directly under the longitudinal arch beams (z=48 and z=62)
+        for z in (48, 62):
+            w.set(x, 41, z, "charcoal_cladding")
+            w.fill(x, 42, z, x, 44, z, GREEN)
+            w.set(x, 45, z, "limestone_curb")
+        # Bright limestone coffer cross-beam spanning the flat central roof
+        w.fill(x, 46, 48, x, 46, 62, "limestone_curb")
+        # Matching limestone arch rib across both track barrel vaults
+        for z, _, vy, kind, facing in vault:
+            if kind == "stairs":
+                rib = state("limestone_curb_stairs", facing=facing, half="top", shape="straight", waterlogged=False)
+            else:
+                rib = state("limestone_curb_slab", type="top", waterlogged=False)
+            w.set(x, vy, z, rib)
+        # Parallel bench rows (facing outward toward tracks) leaving z=53..57 central aisle clear!
+        for bx in (x + 3, x + 4, x + 5):
+            if bx >= x1 - 2:
+                continue
+            # Keep clear of platform roadblocks (x0+14, x0+80)
+            if abs(bx - (x0 + 14)) <= 3 or abs(bx - (x0 + 80)) <= 3:
+                continue
+            prop(bx, 41, 51, "park_bench", "north")
+            prop(bx, 41, 59, "park_bench", "south")
     ground(41)
-    lamps(x0 + 3, 49, x1 - 2, 62, 51, 5, .45)
+    # Recessed linear lighting strips running parallel to the station on the flat coffered ceiling
+    for x in range(x0 + 3, x1 - 2, 5):
+        for z in (52, 55, 58):
+            if w.free(x, 45, z):
+                w.set(x, 45, z, state("tube_light" if chance(.65) else "broken_tube_light", facing="east"))
+    # Subtle track-bay work lights under the vault crowns
+    for x in range(x0 + 10, x1 - 5, 16):
+        for z in (43, 67):
+            w.set(x, 46, z, state("tube_light" if chance(.55) else "broken_tube_light", facing="east"))
     for z in (43, 67):
         for x in range(x0, x1 + 1):
             w.set(x, TRACK_Y, z, state("railway_track", axis="x"))
@@ -154,12 +230,13 @@ def station(x0, x1, name):
                 w.fill(gate, HALL_Y, z, gate, HALL_Y + 1, z, "steel_plate")
             else:
                 w.set(gate, HALL_Y + 1, z, "industrial_window")
-    # stairs to the platform behind the gates
-    w.flight(x0 + 60, 41, 54, "west", 13, 4)
+    # stairs to the platform centered in the central aisle (z=54..57)
+    w.flight(x0 + 60, 41, 57, "west", 13, 4)
     for z in (53, 58):
         for x in range(x0 + 48, x0 + 61):
             w.set(x, HALL_Y, z, state("railing", north=z == 58, south=z == 53, east=False, west=False), over=False)
-    w.clear(x0 + 47, HALL_Y, 53, x0 + 47, HALL_Y + 2, 58)
+    w.clear(x0 + 47, HALL_Y, 54, x0 + 47, HALL_Y + 2, 57)
+    w.set(x0 + 61, 44, 55, state("exit_sign", facing="east"), over=False)
     # and to the street in front of them
     for z, way in ((41, "west"), (66, "west")):
         w.flight(x0 + 20, HALL_Y, z, way, 10, 4)
@@ -170,9 +247,11 @@ def station(x0, x1, name):
         w.set(hx0 + 14, 57, z, state("exit_sign", facing="east"), over=False)
     nest(gate + 6, 52, "west", HALL_Y)
     ground(41)
-    scatter(x0 + 2, 48, x1 - 2, 62, 41, JUNK, 20)
+    # Keep the central walking aisle (z=53..57) free of junk clutter
+    scatter(x0 + 2, 48, x1 - 2, 50, 41, JUNK, 8)
+    scatter(x0 + 2, 60, x1 - 2, 62, 41, JUNK, 8)
     nest(x0 + 74, 50, "east", 41)
-    nest(x0 + 74, 57, "east", 41)
+    nest(x0 + 74, 60, "east", 41)
     ROOMS.extend([(name, x1 - 6, 41, 55), (f"{name} hall", gate + 4, HALL_Y, 48)])
 
 
