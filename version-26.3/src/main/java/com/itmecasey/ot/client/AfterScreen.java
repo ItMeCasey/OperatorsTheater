@@ -2,6 +2,7 @@ package com.itmecasey.ot.client;
 
 import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.screen.CoreScreen;
+import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import com.itmecasey.ot.raid.AfterPayload;
@@ -11,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -159,19 +159,22 @@ public final class AfterScreen extends CoreScreen {
             Component label = healed
                 ? text("healed_button")
                 : text("heal_button", Drak.amount(healCost));
-            Button healBtn = Button.builder(label, b -> {
+            TextButton[] healRef = new TextButton[1];
+            TextButton healBtn = new TextButton(x + 8, btnY, 178, label, () -> {
                 if (!healed) {
                     healed = true;
                     BarelyCorePayloads.sendToServer(new PostRaidHealPayload(healCost));
-                    b.setMessage(text("healed_button"));
-                    b.active = false;
+                    if (healRef[0] != null) {
+                        healRef[0].setMessage(text("healed_button"));
+                        healRef[0].active = false;
+                    }
                 }
-            }).bounds(x + 8, btnY, 178, 20).build();
+            });
+            healRef[0] = healBtn;
             healBtn.active = !healed;
             addRenderableWidget(healBtn);
         }
-        addRenderableWidget(Button.builder(text("continue"), b -> onClose())
-            .bounds(x + WIDTH - 108, btnY, 100, 20).build());
+        addRenderableWidget(new TextButton(x + WIDTH - 108, btnY, 100, text("continue"), this::onClose));
     }
 
     /** Whether a raid report is waiting to be shown. */
