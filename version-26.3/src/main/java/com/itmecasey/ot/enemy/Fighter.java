@@ -92,6 +92,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
     private static final long OPENING_SHOT_WINDOW = 20 * 10;
     private static final int RUN = 100;
     private static final int RUN_AGAIN = 600;
+    private boolean pendingCorpse;
+    private @Nullable List<ItemStackWithSlot> pendingCorpseGear;
 
     private record OpeningHit(long tick, float floor) {
     }
@@ -540,9 +542,36 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             for (Fighter friend : friends(24)) {
                 friend.fell(this, source.getEntity());
             }
-            // the body lies there in their place
+            // keep the entity alive during DeathAnim (SETTLE_TICKS), then swap to a Mannequin corpse in tickDeath()
+        }
+    }
+
+    @Override
+    protected void tickDeath() {
+        super.tickDeath();
+        if (pendingCorpse && deathTime >= (int) DeathAnim.SETTLE_TICKS && level() instanceof ServerLevel server) {
+            spawnCorpse(server);
             discard();
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (pendingCorpse && level() instanceof ServerLevel server && (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {
+            spawnCorpse(server);
+        }
+        super.remove(reason);
+    }
+
+    private void spawnCorpse(ServerLevel server) {
+        if (!pendingCorpse) {
+            return;
+        }
+        pendingCorpse = false;
+        List<ItemStackWithSlot> gear = pendingCorpseGear == null ? List.of() : pendingCorpseGear;
+        pendingCorpseGear = null;
+        String kind = BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
+        Bodies.fallen(server, this, getType().getDescriptionId(), Ids.id("entity/" + kind + "/" + (look() + 1)), gear);
     }
 
     private void fell(Fighter friend, @Nullable Object by) {
@@ -679,8 +708,8 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
             }
         }
         EquipmentSlot.VALUES.forEach(equipment -> setItemSlot(equipment, ItemStack.EMPTY));
-        String kind = BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
-        Bodies.fallen(level, this, getType().getDescriptionId(), Ids.id("entity/" + kind + "/" + (look() + 1)), gear);
+        pendingCorpseGear = gear;
+        pendingCorpse = true;
     }
 
     // the rest
