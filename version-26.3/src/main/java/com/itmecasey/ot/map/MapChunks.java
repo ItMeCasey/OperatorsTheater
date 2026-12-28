@@ -30,7 +30,7 @@ public final class MapChunks {
     private static final java.util.Map<String, String> LEGACY_BLOCKS = java.util.Map.of(
         "ot:rusted_plate_conex_door", "ot:gray_conex_door",
         "ot:shelf", "ot:metal_shelf",
-        "ot:cash_register", "ot:reception_counter"
+        "ot:cash_register", "ot:wooden_crate"
     );
 
     private MapChunks() {
@@ -45,7 +45,7 @@ public final class MapChunks {
                     String replacement = LEGACY_BLOCKS.get(name);
                     if (replacement != null) {
                         entry.putString(key, replacement);
-                        if (replacement.equals("ot:gray_conex_door") || replacement.equals("ot:reception_counter")) {
+                        if (replacement.equals("ot:gray_conex_door")) {
                             entry.remove("properties");
                             entry.remove("Properties");
                         }
