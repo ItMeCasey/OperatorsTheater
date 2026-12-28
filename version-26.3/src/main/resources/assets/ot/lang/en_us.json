@@ -1487,5 +1487,7 @@
   "subtitles.ot.voice.widow.miss_1": "Widow: The wind favors you. Once.",
   "subtitles.ot.voice.widow.sexton_dies_1": "Widow: My love? Answer me. Answer me!",
   "subtitles.ot.voice.widow.sexton_dies_2": "Widow: Now I have nothing left to be careful for.",
-  "subtitles.ot.voice.widow.spot_1": "Widow: I see you, little one."
+  "subtitles.ot.voice.widow.spot_1": "Widow: I see you, little one.",
+  "gui.ot.body.searched": "Searched",
+  "gui.ot.body.searching": "Searching... %s/%s"
 }

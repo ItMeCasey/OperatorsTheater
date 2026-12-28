@@ -254,9 +254,9 @@ public final class Bodies {
                 }
                 if (showOverlay) {
                     if (!hasHidden()) {
-                        searcher.sendOverlayMessage(Component.literal("Searched"));
+                        searcher.sendOverlayMessage(Component.translatable("gui.ot.body.searched"));
                     } else {
-                        searcher.sendOverlayMessage(Component.literal("Searching... " + revealed + "/" + totalInitial));
+                        searcher.sendOverlayMessage(Component.translatable("gui.ot.body.searching", revealed, totalInitial));
                     }
                 }
             }
