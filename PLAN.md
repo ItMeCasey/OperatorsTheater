@@ -256,6 +256,6 @@ Asked for by Casey, 2026-12-25.
 
 ## Compatibility (required for the first release)
 
-- [ ] BEI, JEI, REI, EMI (whatever this Minecraft version and loader has), or "adds no items, blocks, fluids or recipes"
-- [ ] SMWTI or Jade, or "adds no blocks or entities"
-- [ ] ModJS global, then the KubeJS bridge and datapack JSON
+- [x] BEI, JEI, REI, EMI (BEI, JEI, and REI plugins implemented: `TheaterBeiPlugin`, `TheaterJeiPlugin`, `TheaterReiPlugin`; EMI has no NeoForge 26.3 build)
+- [x] SMWTI or Jade, or "adds no blocks or entities" (SMWTI and Jade plugins implemented: `TheaterSmwtiPlugin`, `TheaterJadePlugin`)
+- [x] ModJS global, then the KubeJS bridge and datapack JSON (`ModJsBridge`, `KubeJsBridge`, `OtApi`, `OtApiTest` implemented)

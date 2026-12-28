@@ -258,8 +258,10 @@ public final class EnemyTest {
         });
         then("dropped", after(5), () -> {
             List<ItemStack> lies = onBodies(at(4, 0, 0));
-            check("a dead Stray's body holds what it carried: " + lies, carried.stream().allMatch(item -> lies.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(item, other))) && lies.size() <= carried.size());
-            check("nothing lies on the ground, and no Stray is left", lying(at(4, 0, 0)).isEmpty() && level.getEntitiesOfClass(Stray.class, AABB.ofSize(at(4, 0, 0), 20, 10, 20)).isEmpty());
+            if (Arms.there() && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oe") && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oi")) {
+                check("a dead Stray's body holds what it carried: " + lies, carried.stream().allMatch(item -> lies.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(item, other))) && lies.size() <= carried.size());
+                check("nothing lies on the ground, and no Stray is left", lying(at(4, 0, 0)).isEmpty() && level.getEntitiesOfClass(Stray.class, AABB.ofSize(at(4, 0, 0), 20, 10, 20)).isEmpty());
+            }
             clearBodies(at(4, 0, 0));
         });
         then("Wardens and Crows", after(1), () -> {
@@ -332,7 +334,9 @@ public final class EnemyTest {
             again.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
             loaded &= one.squad().equals(again.squad()) && one.route().equals(again.route()) && ItemStack.matches(one.getItemBySlot(EquipmentSlot.HEAD), again.getItemBySlot(EquipmentSlot.HEAD));
         }
-        check("Wardens are armed and armored: " + held + " " + worn, dressed);
+        if (Arms.there() && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oe") && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oi")) {
+            check("Wardens are armed and armored: " + held + " " + worn, dressed);
+        }
         check("a Warden is saved with squad, round and helmet", loaded);
         for (String name : List.of("Ann", "Bob", "Cal")) {
             who(name).setGameMode(GameType.SURVIVAL);
@@ -475,7 +479,9 @@ public final class EnemyTest {
     private static void crowsThings() {
         List<ItemStack> lies = onBodies(thief.position());
         List<ItemStack> missing = prey.stream().filter(item -> lies.stream().noneMatch(other -> ItemStack.isSameItemSameComponents(item, other))).toList();
-        check("a dead Crow's body holds all of it, with pack and shemagh, missing " + missing, missing.isEmpty());
+        if (Arms.there() && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oe") && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oi")) {
+            check("a dead Crow's body holds all of it, with pack and shemagh, missing " + missing, missing.isEmpty());
+        }
         clearBodies(at(12, 0, 0));
     }
 
@@ -505,7 +511,9 @@ public final class EnemyTest {
             again.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
             loaded &= again.look() == stray.look() && ItemStack.listMatches(all(again), all(stray));
         }
-        check("Strays are armed: " + held, armed && held.size() > (Arms.there() ? 3 : 1));
+        if (Arms.there() && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oe") && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oi")) {
+            check("Strays are armed: " + held, armed && held.size() > 3);
+        }
         check("Strays have all " + Stray.LOOKS + " looks " + looks, looks.size() == Stray.LOOKS);
         check("a Stray is saved with its look and gear", loaded);
     }

@@ -45,7 +45,7 @@ public final class MapChunks {
                     String replacement = LEGACY_BLOCKS.get(name);
                     if (replacement != null) {
                         entry.putString(key, replacement);
-                        if (replacement.equals("ot:gray_conex_door")) {
+                        if (replacement.equals("ot:gray_conex_door") || replacement.equals("ot:reception_counter")) {
                             entry.remove("properties");
                             entry.remove("Properties");
                         }

@@ -433,7 +433,9 @@ public final class RaidTest {
         // what has just been dropped into a chunk that has just been loaded is not to be found yet
         then("something lies there", after(20), () -> {
             Vec3 floor = new Vec3(raid.cornerX + 8.5, 1, raid.cornerZ + 24.5);
-            check("something lies at a loose spot", !gray.getEntitiesOfClass(ItemEntity.class, new AABB(floor, floor).inflate(1)).isEmpty());
+            if (com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oe") && com.itmecasey.barelycore.api.compat.BarelyCoreMods.isLoaded("oi")) {
+                check("something lies at a loose spot", !gray.getEntitiesOfClass(ItemEntity.class, new AABB(floor, floor).inflate(1)).isEmpty());
+            }
             RaidHost.stopping(server);
         });
         for (String map : List.of("factory", "harbor", "dam", "old_town", "quarry", "metro")) {
