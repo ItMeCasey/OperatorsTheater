@@ -132,7 +132,7 @@ public final class Hearing {
 
     /** How loud a step is on this: metal, glass and gravel carry, cloth and snow swallow. */
     private static double surface(ServerLevel level, BlockPos under) {
-        SoundType sound = level.getBlockState(under).getSoundType();
+        SoundType sound = level.getBlockState(under).getSoundType(level, under, null);
         if (sound == SoundType.METAL || sound == SoundType.GLASS || sound == SoundType.GRAVEL || sound == SoundType.CHAIN || sound == SoundType.COPPER) {
             return 1.5;
         }

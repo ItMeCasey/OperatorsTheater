@@ -163,7 +163,7 @@ final class MapAmbience {
                 }
                 int z = oz + dz;
                 cursor.set(x, oy, z);
-                if (!level.hasChunkAt(cursor)) {
+                if (!level.isLoaded(cursor)) {
                     continue;
                 }
                 for (int dy = WATER_SCAN_MIN_Y; dy <= WATER_SCAN_MAX_Y; dy += WATER_SCAN_STEP_Y) {

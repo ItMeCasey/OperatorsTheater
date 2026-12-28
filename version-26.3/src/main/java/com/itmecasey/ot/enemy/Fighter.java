@@ -736,7 +736,7 @@ public abstract class Fighter extends Monster implements InventoryCarrier {
 
     @Override
     protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        if (!state.liquid()) {
+        if (state.getFluidState().isEmpty()) {
             var soundType = state.getSoundType(level(), pos, this);
             playSound(soundType.getStepSound(), soundType.getVolume() * 0.65F + 0.25F, soundType.getPitch() * (0.94F + getRandom().nextFloat() * 0.12F));
         }
