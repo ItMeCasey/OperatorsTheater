@@ -26,10 +26,12 @@ public record PostRaidHealPayload(int cost) implements CustomPacketPayload { // 
     }
 
     public static void handle(PostRaidHealPayload payload, ServerPlayer player) {
-        if (!player.isAlive() || payload.cost() < 0 || payload.cost() > 100_000) {
+        if (!player.isAlive()) {
             return;
         }
-        int cost = payload.cost();
+        // Always compute heal cost server-side from missing health (never trust client-supplied cost).
+        int missing = (int) Math.ceil(Math.max(0.0F, player.getMaxHealth() - player.getHealth()));
+        int cost = Math.min(100_000, missing * 250);
         if (cost > 0 && Scrip.there()) {
             long have = Scrip.balance(player);
             if (have < cost || !Scrip.pay(player, cost)) {

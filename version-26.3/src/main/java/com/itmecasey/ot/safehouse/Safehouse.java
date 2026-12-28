@@ -74,6 +74,9 @@ public final class Safehouse {
 
     /** Prevents discharging firearms inside the Safehouse except on the firing range lane. */
     private static void registerFireGuard() {
+        if (!BarelyCoreMods.isLoaded("oa")) {
+            return;
+        }
         try {
             Class<?> armory = Class.forName("com.itmecasey.oa.api.Armory");
             java.util.function.Predicate<ServerPlayer> guard = Safehouse::canFire;

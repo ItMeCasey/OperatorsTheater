@@ -262,6 +262,7 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> { // c
             int clickButton = switch (event.button()) {
                 case InputConstants.MOUSE_BUTTON_LEFT -> 0;
                 case InputConstants.MOUSE_BUTTON_RIGHT -> 1;
+                case InputConstants.MOUSE_BUTTON_MIDDLE -> 2;
                 default -> event.button();
             };
             ContainerInput input = event.hasShiftDown() ? ContainerInput.QUICK_MOVE
