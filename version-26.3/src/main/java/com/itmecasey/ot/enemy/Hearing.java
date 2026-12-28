@@ -119,7 +119,7 @@ public final class Hearing {
             radius = OtConfig.footstepNoise.get() * surface(level, player.getOnPos()) * (player.isSprinting() ? OtConfig.sprintNoise.get() : 1);
         } else if (event.is(GameEvent.BLOCK_OPEN.key()) || event.is(GameEvent.BLOCK_CLOSE.key())) {
             radius = OtConfig.doorNoise.get();
-        } else if (event.is(GameEvent.BLOCK_DESTROY.key()) && state != null && (state.getSoundType() == SoundType.GLASS || state.is(BlockTags.IMPERMEABLE))) {
+        } else if (event.is(GameEvent.BLOCK_DESTROY.key()) && state != null && (state.getSoundType(level, BlockPos.containing(at), null) == SoundType.GLASS || state.is(BlockTags.IMPERMEABLE))) {
             radius = OtConfig.glassNoise.get();
         } else if (event.is(GameEvent.EXPLODE.key())) {
             radius = OtConfig.explosionNoise.get();
