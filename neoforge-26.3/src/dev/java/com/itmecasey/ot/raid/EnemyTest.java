@@ -660,7 +660,10 @@ public final class EnemyTest {
             seen = false;
         });
         if (map.equals("factory")) {
-            then("no more than enough", after(620), () -> check("nobody comes while there are " + Math.round(start) + " around", raid.enemies.around(Group.STRAYS, who("Bob")) <= start));
+            then("no more than enough", after(620), () -> {
+                long arrived = strays().stream().filter(stray -> !known.contains(stray.getUUID())).count();
+                check("nobody comes while there are " + Math.round(start) + " around (arrived=" + arrived + ", around=" + raid.enemies.around(Group.STRAYS, who("Bob")) + ")", arrived == 0);
+            });
         }
         then(map + " relieves them", after(1), () -> raid.ticksLeft = 480 * 20 + 1);
         then(map + " ends", after(3), () -> {
