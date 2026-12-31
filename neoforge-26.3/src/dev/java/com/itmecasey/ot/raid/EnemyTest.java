@@ -640,6 +640,7 @@ public final class EnemyTest {
             fallen = before - guards.size();
             known.clear();
             ticks = 0;
+            fresh = 0;
         });
         // all of them on the first map; on the others one band is enough to see
         int wanted = map.equals("factory") ? 6 : 1;
@@ -662,11 +663,11 @@ public final class EnemyTest {
         if (map.equals("factory")) {
             then("no more than enough", () -> {
                 ticks++;
-                int now = raid.enemies.around(Group.STRAYS, who("Bob"));
                 long newlySpawned = strays().stream().filter(stray -> known.add(stray.getUUID())).count();
-                if (newlySpawned > 0 && now - newlySpawned >= 6) {
+                if (newlySpawned > 0 && start >= 6) {
                     fresh += (int) newlySpawned;
                 }
+                start = raid.enemies.around(Group.STRAYS, who("Bob"));
                 return ticks >= 620;
             }, () -> check("nobody comes while there are 6+ around (overSpawn=" + fresh + ", around=" + raid.enemies.around(Group.STRAYS, who("Bob")) + ")", fresh == 0));
         }
