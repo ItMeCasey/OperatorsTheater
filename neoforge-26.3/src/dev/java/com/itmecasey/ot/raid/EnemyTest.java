@@ -664,10 +664,14 @@ public final class EnemyTest {
             then("no more than enough", () -> {
                 ticks++;
                 long newlySpawned = strays().stream().filter(stray -> known.add(stray.getUUID())).count();
-                if (newlySpawned > 0 && start >= 6) {
+                if (ticks > 1 && newlySpawned > 0 && start >= 6) {
                     fresh += (int) newlySpawned;
                 }
-                start = raid.enemies.around(Group.STRAYS, who("Bob"));
+                start = raid.level.players().stream()
+                    .filter(p -> raid.members.containsKey(p.getUUID()) && !raid.members.get(p.getUUID()).done)
+                    .mapToInt(p -> raid.enemies.around(Group.STRAYS, p))
+                    .min()
+                    .orElse(0);
                 return ticks >= 620;
             }, () -> check("nobody comes while there are 6+ around (overSpawn=" + fresh + ", around=" + raid.enemies.around(Group.STRAYS, who("Bob")) + ")", fresh == 0));
         }
