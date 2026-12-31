@@ -24,5 +24,13 @@
   "maven_api": {
     "artifact": "ot-api",
     "package": "com/itmecasey/ot/api/"
+  },
+  "log_gate": {
+    "expected": [
+      {
+        "match": "^There is no map file for ot:gray$",
+        "reason": "RaidTest creates the synthetic ot:gray test dimension in memory without a shipped map file"
+      }
+    ]
   }
 }
