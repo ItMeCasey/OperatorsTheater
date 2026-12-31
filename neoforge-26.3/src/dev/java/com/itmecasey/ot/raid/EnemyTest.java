@@ -284,7 +284,7 @@ public final class EnemyTest {
             check("a squad walks its round, " + corners.size() + " corners", corners.size() >= 3);
             check("and stays together: " + squad.stream().map(one -> Math.round(one.distanceTo(first))).toList(), squad.stream().allMatch(one -> one.distanceTo(first) < 14));
             Vec3 post = Vec3.atBottomCenterOf(guard.getHomePosition());
-            check("a guard goes back to the post (dist=" + String.format(Locale.ROOT, "%.2f", guard.position().distanceTo(post)) + " alive=" + guard.isAlive() + " target=" + guard.getTarget() + " search=" + (guard.search != null) + ")", guard.position().distanceTo(post) < 2);
+            check("a guard goes back to the post (dist=" + Math.round(guard.position().distanceTo(post) * 100) / 100.0 + " alive=" + guard.isAlive() + " target=" + guard.getTarget() + ")", guard.position().distanceTo(post) < 2);
             check("Wardens and Strays fight: " + duel.stream().map(one -> one.group().id() + " " + one.getHealth()).toList(), hurt);
             squad.forEach(Entity::discard);
             duel.forEach(Entity::discard);
