@@ -5,7 +5,7 @@ on:
   pull_request:
 jobs:
   ci:
-    uses: ItMeCasey/mod-ci/.github/workflows/build.yml@v2026.12.28
+    uses: ItMeCasey/mod-ci/.github/workflows/build.yml@v2026.12.29
     with:
-      ci_ref: v2026.12.28
+      ci_ref: v2026.12.29
     secrets: inherit
